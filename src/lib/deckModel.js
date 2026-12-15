@@ -110,6 +110,22 @@ export function summarize(s, months) {
   }
 }
 
+// Total seluruh sales (untuk kartu statistik di sampul).
+export function overall(deck, months) {
+  let total = 0
+  let target = 0
+  let has = false
+  for (const s of deck.sales || []) {
+    const st = summarize(s, months)
+    if (st.total != null) {
+      has = true
+      total += st.total
+      target += st.target
+    }
+  }
+  return { total: has ? total : null, target, pct: has && target > 0 ? total / target : null }
+}
+
 function chunkEven(list, max) {
   if (list.length === 0) return [[]]
   const pages = Math.ceil(list.length / max)
@@ -129,5 +145,8 @@ export function buildSlides(deck) {
     out.push({ key: `sum:${s.id}`, kind: 'summary', salesId: s.id })
   }
   out.push({ key: 'closing', kind: 'closing' })
+  out.forEach((s, i) => {
+    s.no = i + 1 // nomor halaman; juga dipakai memilih variasi posisi bola hijau
+  })
   return out
 }
