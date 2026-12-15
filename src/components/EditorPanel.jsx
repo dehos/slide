@@ -131,12 +131,25 @@ function SalesPanel({ slide, deck, canEdit, updateSales }) {
 }
 
 export function EditorPanel({ slide, deck, canEdit, updateSales, updateTop }) {
+  const isSummary = slide.kind === 'summary'
+  const sales = isSummary ? deck.sales.find((s) => s.id === slide.salesId) : null
   return (
     <div className="space-y-4">
-      {!canEdit && (
+      {!canEdit && !isSummary && (
         <p className="rounded-xl bg-black/5 p-3 text-xs text-muted">
           Mode lihat saja. Login untuk mengubah slide ini.
         </p>
+      )}
+      {isSummary && (
+        <div className="space-y-2">
+          <div>
+            <div className="text-xs text-muted">Kesimpulan</div>
+            <div className="text-base font-semibold">{sales?.name}</div>
+          </div>
+          <p className="rounded-xl bg-black/5 p-3 text-xs text-muted">
+            Dihitung otomatis dari data semua brand sales ini. Ubah omzet atau target di slide brand, dan kesimpulan ikut berubah.
+          </p>
+        </div>
       )}
       {slide.kind === 'cover' && <CoverPanel deck={deck} canEdit={canEdit} updateTop={updateTop} />}
       {slide.kind === 'closing' && <ClosingPanel deck={deck} canEdit={canEdit} updateTop={updateTop} />}
