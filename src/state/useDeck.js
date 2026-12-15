@@ -1,0 +1,118 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { fetchDeckPublic, saveAsAdmin, saveAsSales } from '../services/deckService'
+
+// Satu sumber data deck untuk editor, preview, mode presentasi, dan export.
+// Pembaruan hanya menyalin bagian yang berubah (deck bisa beberapa MB karena logo/foto).
+export function useDeck(session) {
+  const [deck, setDeck] = useState(null)
+  const [loadError, setLoadError] = useState(null)
+  const [status, setStatus] = useState('idle') // idle | dirty | saving | saved | error
+  const deckRef = useRef(null)
+  const sessionRef = useRef(session)
+  const dirty = useRef({ sales: new Set(), top: new Set() })
+  const timer = useRef(null)
+  const saving = useRef(false)
+  const flushRef = useRef(() => {})
+
+  useEffect(() => {
+    sessionRef.current = session
+  }, [session])
+
+  const load = useCallback(() => {
+    setLoadError(null)
+    fetchDeckPublic()
+      .then((d) => {
+        deckRef.current = d
+        setDeck(d)
+      })
+      .catch((e) => setLoadError(e.message || 'Gagal memuat data'))
+  }, [])
+
+  useEffect(() => {
+    load()
+  }, [load])
+
+  const schedule = useCallback((delay = 1200) => {
+    setStatus('dirty')
+    clearTimeout(timer.current)
+    timer.current = setTimeout(() => flushRef.current(), delay)
+  }, [])
+
+  flushRef.current = async () => {
+    const sess = sessionRef.current
+    if (!sess) return
+    if (saving.current) {
+      schedule(500)
+      return
+    }
+    const d = deckRef.current
+    const salesIds = [...dirty.current.sales]
+    const topKeys = [...dirty.current.top]
+    if (!d || (!salesIds.length && !topKeys.length)) return
+    dirty.current = { sales: new Set(), top: new Set() }
+    saving.current = true
+    setStatus('saving')
+    try {
+      if (sess.role === 'admin') {
+        await saveAsAdmin({
+          sales: salesIds.map((id) => d.sales.find((s) => s.id === id)).filter(Boolean),
+          top: Object.fromEntries(topKeys.map((k) => [k, d[k]])),
+        })
+      } else {
+        for (const id of salesIds) {
+          const item = d.sales.find((s) => s.id === id)
+          if (item) await saveAsSales(sess.name, sess.pass, item)
+        }
+      }
+      setStatus(dirty.current.sales.size || dirty.current.top.size ? 'dirty' : 'saved')
+    } catch {
+      salesIds.forEach((i) => dirty.current.sales.add(i))
+      topKeys.forEach((k) => dirty.current.top.add(k))
+      setStatus('error')
+      schedule(6000)
+    } finally {
+      saving.current = false
+    }
+  }
+
+  const apply = useCallback((updater) => {
+    setDeck((prev) => {
+      const next = updater(prev)
+      deckRef.current = next
+      return next
+    })
+  }, [])
+
+  const updateSales = useCallback(
+    (id, fn) => {
+      apply((d) => ({ ...d, sales: d.sales.map((s) => (s.id === id ? fn(s) : s)) }))
+      dirty.current.sales.add(id)
+      schedule()
+    },
+    [apply, schedule],
+  )
+
+  const updateTop = useCallback(
+    (key, value) => {
+      apply((d) => ({ ...d, [key]: value }))
+      dirty.current.top.add(key)
+      schedule()
+    },
+    [apply, schedule],
+  )
+
+  const saveNow = useCallback(() => {
+    clearTimeout(timer.current)
+    flushRef.current()
+  }, [])
+
+  useEffect(() => {
+    const warn = (e) => {
+      if (status === 'dirty' || status === 'saving' || status === 'error') e.preventDefault()
+    }
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [status])
+
+  return { deck, loadError, status, updateSales, updateTop, saveNow, reload: load }
+}
