@@ -7,13 +7,14 @@ Mobile-first: di smartphone kanvas di atas, daftar slide di bawahnya, dan panel 
 ## Jejak Agen
 Aturan: baca bagian ini sebelum mulai, lalu tinggalkan catatan (terbaru di atas) setelah selesai.
 
-- **2026-12-15 · Agen andin** (workflow deploy): `.github/workflows/deploy.yml` ditambahkan (build Vite lalu deploy ke GitHub Pages saat push ke `main`). Agar jalan: Settings → Pages → Source harus **GitHub Actions**. Hasil run pertama belum diperiksa (tidak ada akses ke tab Actions dari sini); kalau gagal, cek log build di tab Actions, karena `npm run build` memang belum pernah diuji.
+- **2026-12-15 · Agen andin** (login admin tanpa email): tab Admin sekarang meminta **username** (bukan email). Dikirim ke edge function Supabase yang sudah ada, `login-username` (mencari email di `app_admins`, membatasi percobaan, mengembalikan sesi), lalu sesi dipasang dengan `supabase.auth.setSession`. Function itu hanya mengizinkan origin `https://dehos.github.io` dan `https://coronakamuh.github.io`, jadi aplikasi ini harus tetap di salah satu domain itu. Username harus huruf/angka 2-32 karakter dan password minimal 8 karakter (aturan function). Setelah login, `lp_is_admin()` tetap dicek: hanya email yang ada di `lp_admin` yang jadi admin presentasi (saat ini cocok untuk username `Toni`). Belum diuji dengan login sungguhan.
+- **2026-12-15 · Agen andin** (workflow deploy): `.github/workflows/deploy.yml` ditambahkan (build Vite lalu deploy ke GitHub Pages saat push ke `main`). Pages: Settings → Pages → Source = **GitHub Actions**. Deploy pertama sudah hijau.
 - **2026-12-15 · Agen andin** (v0.1.0, fondasi): semua kode awal di-push ke `main`.
   - **Audit** (hanya baca, database tidak diubah): Supabase project `lebwxqkbpjqqszzvmnas`. Aplikasi lama **Presentasi Dhouse** (`dehos/presentasi`, JS tanpa bundler) memakai tabel `lp_deck` (satu baris `id='utama'`, kolom `data` jsonb: `cover`, `closing`, `range`, `sales[]`, `logos`, `photos`, `slideTheme`, dst). Tabel lain di project yang sama dipakai aplikasi lain (`lot_*`, `rb_*`, `es_*`, `fl_*`, `barang/brand/penjualan/transaksi`). Tidak disentuh.
-  - **Auth** (dipertahankan dari aplikasi lama): sales memilih nama + password lewat fungsi `lp_sales_names`, `lp_sales_login`, `lp_sales_save`; admin memakai Supabase Auth email + password yang terdaftar di `lp_admin` (dicek `lp_is_admin()`); tampilan publik memakai `lp_deck_publik()`. RLS `lp_deck`: hanya admin yang boleh select/insert/update langsung.
+  - **Auth** (dipertahankan dari aplikasi lama): sales memilih nama + password lewat fungsi `lp_sales_names`, `lp_sales_login`, `lp_sales_save`; admin lewat username (lihat catatan di atas); tampilan publik memakai `lp_deck_publik()`. RLS `lp_deck`: hanya admin yang boleh select/insert/update langsung.
   - **Dibuat**: kanvas 16:9, daftar slide, panel edit (slide langsung berubah saat input diketik), simpan otomatis ~1 detik, mode presentasi layar penuh (ketuk kiri/kanan di HP), export PPTX objek asli (admin). Satu sumber tata letak `src/lib/layout.js` dipakai renderer web dan export PPTX.
   - **Aturan data**: target hanya dihitung bila omzet bulan itu terisi; sales hanya bisa mengubah slide miliknya; admin bisa semua. Simpan admin mengambil data terbaru dulu lalu mengganti hanya bagian yang berubah (foto, logo, dismissed tidak tertimpa).
-  - **Belum dikerjakan / belum diuji**: kode ditulis tanpa bisa menjalankan `npm install` dan `vite build`, jadi build belum diuji, begitu juga login dan simpan ke database sungguhan dan membuka PPTX di PowerPoint asli. Belum ada: logo brand, foto sales, tema (Glass/Skeuomorph/Sage), slide Catatan/Canvasing, tambah/hapus/urutkan slide dan brand, slide Kesimpulan, undo. Login admin memakai email (aplikasi lama memetakan username ke email di `app.jsx`, belum ditelusuri).
+  - **Belum dikerjakan / belum diuji**: login dan simpan ke database sungguhan, serta membuka PPTX di PowerPoint asli. Belum ada: logo brand, foto sales, tema (Glass/Skeuomorph/Sage), slide Catatan/Canvasing, tambah/hapus/urutkan slide dan brand, slide Kesimpulan, undo.
 
 ## Menjalankan
 
@@ -22,7 +23,7 @@ npm install
 npm run dev
 ```
 
-Konfigurasi Supabase ada di `src/lib/supabase.js` (kunci publishable, boleh publik) dan bisa ditimpa dengan `VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY`.
+Konfigurasi Supabase ada di `src/lib/supabase.js` (kunci publishable, boleh publik) dan bisa ditimpa dengan `VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY`. Catatan: login admin lewat `login-username` ditolak dari `localhost` karena pembatasan origin.
 
 ## Struktur
 
