@@ -11,13 +11,28 @@ Versi tampil di header aplikasi (lencana kecil di samping judul), dibaca dari `"
 
 | Versi | Tanggal | Perubahan |
 | --- | --- | --- |
+| v1.3 | 2026-12-15 | Slide **Kesimpulan** per sales (otomatis, setelah slide brand terakhir sales itu): total semua brand per bulan, persen capaian, naik/turun vs bulan sebelumnya, brand tertinggi dan brand yang perlu perhatian; ikut ke export PPTX |
 | v1.2 | 2026-12-15 | Tampilan: kanvas slide memenuhi ruang layar (menyesuaikan lebar dan tinggi, rasio 16:9); tombol slide sebelumnya/berikutnya di HP; panah keyboard pindah slide; tombol "perbesar kanvas" di desktop untuk menyembunyikan daftar slide dan panel |
 | v1.1 | 2026-12-15 | Perbaikan mode presentasi: tidak lagi keluar dari layar penuh setiap pindah slide |
 | v1.0 | 2026-12-15 | Rilis awal: editor slide, data dari Supabase (`lp_deck`), login sales (nama + password) dan admin (username), simpan otomatis, mode presentasi, export PPTX, deploy GitHub Pages, tampilan versi |
 
+## Belum ada dibanding aplikasi lama (`dehos/presentasi`)
+Acuan lengkap perilaku aplikasi lama ada di README repo itu. Yang belum dibuat di sini:
+
+- Tema slide (Glass, Skeuomorph, Kain Sage) dan pemilih tema; bawaan di sini satu tema krem-hijau
+- Logo brand (`deck.logos`, folder `logos/`) dan foto sales (`deck.photos`) di slide
+- Tambah/hapus/urutkan slide sales, tambah/hapus brand, atur urutan sales
+- Slide **Catatan dari Sales** (tabel `lp_notes`) dan **Canvasing** (tabel `lp_canvas`, ada foto)
+- Menu admin: Peringatan dan rangkuman (temuan input kosong/target beda, `deck.dismissed`), Riwayat dan progres (`lp_activity`), Akses sales (blokir via `lp_sales_blokir`)
+- Selisih naik/turun per brand di slide brand, tampilan padat untuk brand lebih dari 5, grafik gelas
+- Transisi Morph, font disematkan di PPTX, klik elemen slide untuk lompat ke kolom isian
+- Toast dan dialog konfirmasi, tombol "Slide saya", cadangan localStorage untuk admin
+- Slide Kesimpulan versi lama menggabung ke slide brand bila sales hanya punya 1-2 brand; di sini selalu slide terpisah
+
 ## Jejak Agen
 Aturan: baca bagian ini sebelum mulai, lalu tinggalkan catatan (terbaru di atas) setelah selesai.
 
+- **2026-12-15 · Agen andin** (v1.3, Kesimpulan): `buildSlides` menambah slide `kind: 'summary'` setelah halaman brand terakhir tiap sales; `summarize()` di `deckModel.js` menghitung total per bulan, persen, perubahan vs bulan berisi data sebelumnya, brand tertinggi dan terendah (hanya di dalam satu sales). Aturan sama dengan slide brand: bulan `skip` diabaikan, target hanya dihitung bila omzet bulan itu terisi. Tata letak di `layout.js` (`summary()`), jadi web dan PPTX sama. Panel edit hanya menampilkan keterangan karena isinya otomatis. Belum dibandingkan angkanya dengan aplikasi lama dan belum dilihat di perangkat.
 - **2026-12-15 · Agen andin** (v1.2, tampilan): di `App.jsx` area kanvas dijadikan container query (`container-type: size`) dan lebar slide `min(100cqw, 100cqh * 16/9)`, sehingga slide selalu sebesar mungkin tanpa terpotong di semua ukuran layar (batas `max-w-5xl` dihapus). Bilah bawah HP kini punya tombol sebelumnya/berikutnya + penanda posisi. Panah keyboard pindah slide (dimatikan saat mengetik di kolom isian atau dialog terbuka). Tombol di header (hanya desktop) menyembunyikan daftar slide dan panel untuk kanvas penuh. Belum dicoba di perangkat sungguhan, terutama HP mode lanskap.
 - **2026-12-15 · Agen andin** (v1.1, perbaikan bug): `PresentMode.jsx` memasang efek layar penuh dengan dependensi `onClose`, yang dibuat baru setiap `App` dirender (tiap pindah slide), sehingga fullscreen keluar-masuk dan presentasi bisa tertutup sendiri. Sekarang `onClose` disimpan di ref dan efek fullscreen hanya jalan sekali. Belum diuji di perangkat sungguhan.
 - **2026-12-15 · Agen andin** (v1.0, tampilan versi): ditambahkan `src/lib/version.js` dan lencana versi di header `App.jsx`. `vite.config.js` menyuntik `__APP_VERSION__` dari `package.json`. Aturan menaikkan versi ada di bagian "Versi" di atas.
@@ -28,7 +43,6 @@ Aturan: baca bagian ini sebelum mulai, lalu tinggalkan catatan (terbaru di atas)
   - **Auth** (dipertahankan dari aplikasi lama): sales memilih nama + password lewat fungsi `lp_sales_names`, `lp_sales_login`, `lp_sales_save`; admin lewat username (lihat catatan di atas); tampilan publik memakai `lp_deck_publik()`. RLS `lp_deck`: hanya admin yang boleh select/insert/update langsung.
   - **Dibuat**: kanvas 16:9, daftar slide, panel edit (slide langsung berubah saat input diketik), simpan otomatis ~1 detik, mode presentasi layar penuh (ketuk kiri/kanan di HP), export PPTX objek asli (admin). Satu sumber tata letak `src/lib/layout.js` dipakai renderer web dan export PPTX.
   - **Aturan data**: target hanya dihitung bila omzet bulan itu terisi; sales hanya bisa mengubah slide miliknya; admin bisa semua. Simpan admin mengambil data terbaru dulu lalu mengganti hanya bagian yang berubah (foto, logo, dismissed tidak tertimpa).
-  - **Belum dikerjakan / belum diuji**: login dan simpan ke database sungguhan, serta membuka PPTX di PowerPoint asli. Belum ada: logo brand, foto sales, tema (Glass/Skeuomorph/Sage), slide Catatan/Canvasing, tambah/hapus/urutkan slide dan brand, slide Kesimpulan, undo.
 
 ## Menjalankan
 
@@ -43,7 +57,7 @@ Konfigurasi Supabase ada di `src/lib/supabase.js` (kunci publishable, boleh publ
 
 | Lokasi | Isi |
 | --- | --- |
-| `src/lib/deckModel.js` | Model data deck, bulan, aturan persen, pembagian slide |
+| `src/lib/deckModel.js` | Model data deck, bulan, aturan persen, ringkasan, pembagian slide |
 | `src/lib/layout.js` | Tata letak slide (inci), sumber tunggal renderer dan export |
 | `src/lib/exportPptx.js` | Export PPTX dengan PptxGenJS |
 | `src/lib/version.js` | Teks versi yang tampil di header |
