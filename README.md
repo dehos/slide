@@ -11,6 +11,7 @@ Versi tampil di header aplikasi (lencana kecil di samping judul), dibaca dari `"
 
 | Versi | Tanggal | Perubahan |
 | --- | --- | --- |
+| v1.5 | 2026-12-15 | Tema slide **Glassmorphism** (acuan: gambar template hijau-abu dari pengguna): latar abu muda, kartu kaca putih tembus pandang, bola hijau bergradasi terpotong di tepi, judul dua warna (gelap + hijau), angka statistik hijau besar, tombol panah bulat, logo kecil kiri atas, nomor halaman dalam lingkaran putih kanan bawah. Sampul kini punya kartu total omzet semua sales; slide brand punya angka besar capaian bulan terakhir; slide penutup bergaya "Thank You". Ikut ke export PPTX |
 | v1.4 | 2026-12-15 | Editor lebih ramah: di HP slide tetap terlihat di atas dan panel edit menempel di bawahnya (tidak menutupi slide), tab Edit/Slide dengan kisi thumbnail; persen capaian langsung muncul saat mengetik; tombol "Pakai target bulan lalu"; "Lewati bulan ini" per brand; kolom Rp rata kanan, pilih semua saat disentuh, Enter pindah ke kolom berikutnya; tombol "Masuk untuk mengedit" di panel; hitung karakter catatan |
 | v1.3 | 2026-12-15 | Slide **Kesimpulan** per sales (otomatis, setelah slide brand terakhir sales itu): total semua brand per bulan, persen capaian, naik/turun vs bulan sebelumnya, brand tertinggi dan brand yang perlu perhatian; ikut ke export PPTX |
 | v1.2 | 2026-12-15 | Tampilan: kanvas slide memenuhi ruang layar (menyesuaikan lebar dan tinggi, rasio 16:9); tombol slide sebelumnya/berikutnya di HP; panah keyboard pindah slide; tombol "perbesar kanvas" di desktop untuk menyembunyikan daftar slide dan panel |
@@ -20,12 +21,12 @@ Versi tampil di header aplikasi (lencana kecil di samping judul), dibaca dari `"
 ## Belum ada dibanding aplikasi lama (`dehos/presentasi`)
 Acuan lengkap perilaku aplikasi lama ada di README repo itu. Yang belum dibuat di sini:
 
-- Tema slide (Glass, Skeuomorph, Kain Sage) dan pemilih tema; bawaan di sini satu tema krem-hijau
-- Logo brand (`deck.logos`, folder `logos/`) dan foto sales (`deck.photos`) di slide
+- Tema lain (Skeuomorph, Kain Sage) dan pemilih tema; sekarang hanya ada Glassmorphism
+- Logo brand (`deck.logos`, folder `logos/`) dan foto sales (`deck.photos`) di slide (tema kaca punya tempat untuk foto bulat seperti slide "Expert Team" di gambar acuan)
 - Tambah/hapus/urutkan slide sales, tambah/hapus brand, atur urutan sales
 - Slide **Catatan dari Sales** (tabel `lp_notes`) dan **Canvasing** (tabel `lp_canvas`, ada foto)
 - Menu admin: Peringatan dan rangkuman (temuan input kosong/target beda, `deck.dismissed`), Riwayat dan progres (`lp_activity`), Akses sales (blokir via `lp_sales_blokir`)
-- Selisih naik/turun per brand di slide brand, tampilan padat untuk brand lebih dari 5, grafik gelas
+- Selisih naik/turun per brand di slide brand, tampilan padat untuk brand lebih dari 5, grafik donat/panah ala template
 - Transisi Morph, font disematkan di PPTX, klik elemen slide untuk lompat ke kolom isian
 - Toast dan dialog konfirmasi, tombol "Slide saya", cadangan localStorage untuk admin
 - Slide Kesimpulan versi lama menggabung ke slide brand bila sales hanya punya 1-2 brand; di sini selalu slide terpisah
@@ -34,6 +35,7 @@ Acuan lengkap perilaku aplikasi lama ada di README repo itu. Yang belum dibuat d
 ## Jejak Agen
 Aturan: baca bagian ini sebelum mulai, lalu tinggalkan catatan (terbaru di atas) setelah selesai.
 
+- **2026-12-15 · Agen andin** (v1.5, tema Glassmorphism): `layout.js` ditulis ulang. Jenis elemen kini `rect` (fill, `alpha`, `line`, `lineAlpha`, `radius`, `shadow`, `blur`), `text` (`text` atau `runs[{text,color,bold,br}]`, `valign`), dan `orb` (bola gradasi). Palet di objek `C`, gradasi bola di `ORB` (dipakai CSS `radial-gradient(circle farthest-side at 35% 30%)` di web dan canvas di export, jadi sama). `buildSlides` memberi `slide.no` (nomor halaman) yang juga memilih salah satu dari 4 set posisi bola (`ORB_SETS`) agar tiap slide variasi. `SlideView`: `backdrop-filter: blur` untuk kartu kaca, `lite` (tanpa blur/bayangan) dipakai thumbnail. PPTX: bola = PNG dari canvas (PptxGenJS tidak punya gradasi bentuk), kaca = isian transparan + bayangan (blur latar tidak ada di PowerPoint, jadi sedikit beda dari web), judul dua warna = run teks asli. Font tetap Arial (aman di PowerPoint). Hal yang BELUM dicek di perangkat atau di PowerPoint asli: posisi bola yang bertabrakan dengan teks pada data nyata, teks panjang yang meluber di kartu 5 brand, tampilan transparansi dan bayangan di PowerPoint.
 - **2026-12-15 · Agen andin** (v1.4, editor lebih ramah): `App.jsx` kini memilih satu dari dua tata letak lewat `useIsDesktop()` (>= 1024px), bukan CSS ganda, supaya panel hanya dirender sekali. HP: kanvas `36dvh` (52dvh saat lanskap) di atas, di bawahnya dock dengan tombol sebelumnya/berikutnya dan tab Edit/Slide (tab Slide = kisi thumbnail, `SlideList variant="grid"`); bottom sheet dihapus dari alur edit karena menutupi slide yang sedang diubah (`ui/sheet.jsx` masih dipakai `LoginDialog`). `EditorPanel.jsx`: kolom `MoneyInput` berawalan Rp, rata kanan, `select()` saat fokus; Enter pindah ke input `data-nav` berikutnya; `Progress` menampilkan persen dan bar langsung; tombol "Pakai target <bulan lalu>" muncul bila target kosong dan bulan sebelumnya punya target; kotak "Lewati bulan ini" mengisi `skip` (field yang sama dengan aplikasi lama); tombol Masuk di panel bila belum login. Belum dilihat di perangkat sungguhan; yang paling perlu dicek adalah tinggi kanvas dan dock di HP saat keyboard terbuka.
 - **2026-12-15 · Agen andin** (v1.3, Kesimpulan): `buildSlides` menambah slide `kind: 'summary'` setelah halaman brand terakhir tiap sales; `summarize()` di `deckModel.js` menghitung total per bulan, persen, perubahan vs bulan berisi data sebelumnya, brand tertinggi dan terendah (hanya di dalam satu sales). Aturan sama dengan slide brand: bulan `skip` diabaikan, target hanya dihitung bila omzet bulan itu terisi. Tata letak di `layout.js` (`summary()`), jadi web dan PPTX sama. Panel edit hanya menampilkan keterangan karena isinya otomatis. Belum dibandingkan angkanya dengan aplikasi lama dan belum dilihat di perangkat.
 - **2026-12-15 · Agen andin** (v1.2, tampilan): di `App.jsx` area kanvas dijadikan container query (`container-type: size`) dan lebar slide `min(100cqw, 100cqh * 16/9)`, sehingga slide selalu sebesar mungkin tanpa terpotong di semua ukuran layar (batas `max-w-5xl` dihapus). Panah keyboard pindah slide (dimatikan saat mengetik di kolom isian atau dialog terbuka). Tombol di header (hanya desktop) menyembunyikan daftar slide dan panel untuk kanvas penuh.
@@ -61,7 +63,7 @@ Konfigurasi Supabase ada di `src/lib/supabase.js` (kunci publishable, boleh publ
 | Lokasi | Isi |
 | --- | --- |
 | `src/lib/deckModel.js` | Model data deck, bulan, aturan persen, ringkasan, pembagian slide |
-| `src/lib/layout.js` | Tata letak slide (inci), sumber tunggal renderer dan export |
+| `src/lib/layout.js` | Tema Glassmorphism dan tata letak slide (inci), sumber tunggal renderer dan export |
 | `src/lib/exportPptx.js` | Export PPTX dengan PptxGenJS |
 | `src/lib/version.js` | Teks versi yang tampil di header |
 | `src/services/deckService.js` | Semua akses Supabase |
