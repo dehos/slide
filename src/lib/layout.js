@@ -1,4 +1,4 @@
-import { cell, monthLabel, monthsInRange, pctOf, rupiah, toNum } from './deckModel'
+import { cell, monthLabel, monthsInRange, pctOf, rupiah, summarize, toNum } from './deckModel'
 
 // Satu-satunya sumber tata letak slide. Satuan: inci pada kanvas 13,333 x 7,5.
 // Renderer web dan export PPTX sama-sama membaca daftar elemen ini.
@@ -104,8 +104,69 @@ function sales(slide, deck) {
   return { bg: C.bg, elements: els }
 }
 
+// Slide Kesimpulan: total semua brand per bulan + persen capaian + naik/turun vs bulan sebelumnya,
+// lalu brand tertinggi dan brand yang perlu perhatian (hanya dibandingkan di dalam satu sales).
+function summary(slide, deck) {
+  const s = (deck.sales || []).find((x) => x.id === slide.salesId)
+  if (!s) return { bg: C.bg, elements: [] }
+  const months = monthsInRange(deck.range?.from, deck.range?.to)
+  const st = summarize(s, months)
+  const els = []
+  els.push(rect('!!band', 0, 0, 0.35, H, { fill: C.accent }))
+  els.push(text('!!title', 0.8, 0.4, 11, 0.8, `Kesimpulan · ${s.name}`, { size: 30, bold: true, color: C.ink }))
+  els.push(text('sub', 0.8, 1.15, 11, 0.4, `Total semua brand · ${rangeLabel(deck.range)}`, { size: 13, color: C.muted }))
+
+  els.push(rect('card-total', 0.8, 1.8, 7.4, 4.35, { fill: C.card, line: C.line, radius: 0.15 }))
+  els.push(text('total-head', 1.05, 1.95, 6.9, 0.4, 'Total semua brand per bulan', { size: 14, bold: true, color: C.accent }))
+  const rh = Math.min(0.62, (4.35 - 0.9) / Math.max(st.perMonth.length, 1))
+  st.perMonth.forEach((m, j) => {
+    const y = 2.55 + j * rh
+    els.push(text(`t-m-${j}`, 1.05, y, 1.1, 0.3, monthLabel(m.mk), { size: 11, color: C.muted }))
+    els.push(text(`t-v-${j}`, 2.15, y, 1.9, 0.3, m.total == null ? '—' : rupiah(m.total), { size: 11, bold: true, align: 'right', color: C.ink }))
+    els.push(rect(`t-tr-${j}`, 4.2, y + 0.09, 1.6, 0.12, { fill: C.track, radius: 0.06 }))
+    if (m.pct != null && m.pct > 0) {
+      els.push(rect(`t-bar-${j}`, 4.2, y + 0.09, 1.6 * Math.min(m.pct, 1), 0.12, { fill: pctColor(m.pct), radius: 0.06 }))
+    }
+    els.push(text(`t-p-${j}`, 5.85, y, 0.75, 0.3, m.pct == null ? '' : `${Math.round(m.pct * 100)}%`, { size: 11, bold: true, align: 'right', color: C.ink }))
+    if (m.change != null) {
+      const up = m.change >= 0
+      els.push(
+        text(`t-c-${j}`, 6.7, y, 1.3, 0.3, `${up ? '▲' : '▼'} ${Math.abs(Math.round(m.change * 100))}%`, {
+          size: 11,
+          bold: true,
+          align: 'right',
+          color: up ? '2E9E5B' : 'D9534F',
+        }),
+      )
+    }
+  })
+
+  const bx = 8.5
+  const bw = W - 0.5 - bx
+  const brandCard = (id, y, label, b, color) => {
+    els.push(rect(`${id}-card`, bx, y, bw, 2.05, { fill: C.card, line: C.line, radius: 0.15 }))
+    els.push(text(`${id}-l`, bx + 0.25, y + 0.2, bw - 0.5, 0.3, label, { size: 11, color: C.muted }))
+    if (b) {
+      els.push(text(`${id}-n`, bx + 0.25, y + 0.6, bw - 0.5, 0.5, b.name, { size: 20, bold: true, color }))
+      els.push(text(`${id}-p`, bx + 0.25, y + 1.2, bw - 0.5, 0.65, `${Math.round(b.pct * 100)}% dari target\n${rupiah(b.total)}`, { size: 12, color: C.muted }))
+    } else {
+      els.push(text(`${id}-n`, bx + 0.25, y + 0.6, bw - 0.5, 0.5, '—', { size: 20, bold: true, color: C.muted }))
+    }
+  }
+  brandCard('top', 1.8, 'Brand tertinggi', st.top, '2E9E5B')
+  brandCard('low', 4.1, 'Perlu perhatian', st.low, 'D9534F')
+
+  const note =
+    st.total != null
+      ? `Total ${rangeLabel(deck.range)}: ${rupiah(st.total)} dari target ${rupiah(st.target)}${st.pct != null ? ` (${Math.round(st.pct * 100)}%)` : ''}.`
+      : 'Belum ada omzet yang terisi untuk sales ini.'
+  els.push(text('note', 0.8, 6.4, W - 1.3, 0.8, note, { size: 12, color: C.muted }))
+  return { bg: C.bg, elements: els }
+}
+
 export function layoutSlide(slide, deck) {
   if (slide.kind === 'cover') return cover(deck)
   if (slide.kind === 'closing') return closing(deck)
+  if (slide.kind === 'summary') return summary(slide, deck)
   return sales(slide, deck)
 }
