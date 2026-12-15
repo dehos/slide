@@ -1,0 +1,67 @@
+import { supabase } from '../lib/supabase'
+
+// Semua akses memakai objek dan fungsi database yang sudah dipakai aplikasi Presentasi Dhouse.
+// Tabel: public.lp_deck (satu baris, id 'utama'). Tidak ada perubahan skema.
+
+export async function fetchDeckPublic() {
+  const { data, error } = await supabase.rpc('lp_deck_publik')
+  if (error) throw error
+  if (!data) throw new Error('Deck belum ada di database.')
+  return data
+}
+
+export async function fetchSalesNames() {
+  const { data, error } = await supabase.rpc('lp_sales_names')
+  if (error) throw error
+  return data || []
+}
+
+// Mengembalikan deck bila nama + password benar, null bila salah/diblokir.
+export async function loginSales(name, pass) {
+  const { data, error } = await supabase.rpc('lp_sales_login', { p_name: name, p_pass: pass })
+  if (error) throw error
+  return data
+}
+
+export async function loginAdmin(email, password) {
+  const { error } = await supabase.auth.signInWithPassword({ email, password })
+  if (error) throw error
+  const { data: ok, error: e2 } = await supabase.rpc('lp_is_admin')
+  if (e2 || !ok) {
+    await supabase.auth.signOut()
+    throw new Error('Akun ini bukan admin.')
+  }
+}
+
+export async function currentAdminEmail() {
+  const { data } = await supabase.auth.getSession()
+  if (!data?.session) return null
+  const { data: ok } = await supabase.rpc('lp_is_admin')
+  return ok ? data.session.user.email : null
+}
+
+export async function logoutAdmin() {
+  await supabase.auth.signOut()
+}
+
+// Sales hanya boleh menyimpan slide miliknya sendiri (ditegakkan di fungsi database).
+export async function saveAsSales(name, pass, item) {
+  const { data, error } = await supabase.rpc('lp_sales_save', { p_name: name, p_pass: pass, p_sales: item })
+  if (error) throw error
+  if (!data) throw new Error('Simpan ditolak oleh database.')
+}
+
+// Admin: ambil data terbaru, ganti hanya bagian yang diubah, lalu tulis kembali
+// (supaya perubahan orang lain, foto, logo, dan field lain tidak tertimpa).
+export async function saveAsAdmin({ sales, top }) {
+  const { data: row, error } = await supabase.from('lp_deck').select('data').eq('id', 'utama').single()
+  if (error) throw error
+  const d = { ...row.data }
+  d.sales = (d.sales || []).map((s) => sales.find((x) => x.id === s.id) || s)
+  Object.assign(d, top)
+  const { error: e2 } = await supabase
+    .from('lp_deck')
+    .update({ data: d, updated_at: new Date().toISOString() })
+    .eq('id', 'utama')
+  if (e2) throw e2
+}
