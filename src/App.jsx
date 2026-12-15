@@ -1,7 +1,18 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Download, LogIn, LogOut, Pencil, Play } from 'lucide-react'
+import {
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  LogIn,
+  LogOut,
+  Pencil,
+  PanelRightClose,
+  PanelRightOpen,
+  Play,
+} from 'lucide-react'
 import { buildSlides } from './lib/deckModel'
 import { exportPptx } from './lib/exportPptx'
+import { cn } from './lib/utils'
 import { APP_VERSION } from './lib/version'
 import { currentAdminEmail, logoutAdmin } from './services/deckService'
 import { useDeck } from './state/useDeck'
@@ -36,6 +47,7 @@ export default function App() {
   const [sheetOpen, setSheetOpen] = useState(false)
   const [presenting, setPresenting] = useState(false)
   const [exporting, setExporting] = useState(false)
+  const [focus, setFocus] = useState(false) // desktop: sembunyikan daftar slide dan panel agar kanvas lebih besar
 
   useEffect(() => {
     if (!session) currentAdminEmail().then((email) => email && setSession({ role: 'admin', email }))
@@ -52,6 +64,25 @@ export default function App() {
     const s = deck.sales.find((x) => x.id === slide.salesId)
     return !!s && s.name.trim().toLowerCase() === session.name.trim().toLowerCase()
   }, [session, slide, deck])
+
+  // Panah kiri/kanan pindah slide (tidak aktif saat mengetik di kolom isian atau ada dialog terbuka).
+  useEffect(() => {
+    const onKey = (e) => {
+      if (presenting || loginOpen || sheetOpen) return
+      const t = e.target
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return
+      const max = slides.length - 1
+      if (['ArrowRight', 'ArrowDown', 'PageDown'].includes(e.key)) {
+        e.preventDefault()
+        setIndex((i) => Math.min(Math.min(i, max) + 1, max))
+      } else if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) {
+        e.preventDefault()
+        setIndex((i) => Math.max(Math.min(i, max) - 1, 0))
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [presenting, loginOpen, sheetOpen, slides.length])
 
   function onSession(s) {
     setSession(s)
@@ -98,6 +129,8 @@ export default function App() {
     )
   }
 
+  const go = (d) => setIndex(Math.max(0, Math.min(slides.length - 1, safeIndex + d)))
+
   const panel = (
     <EditorPanel key={slide.key} slide={slide} deck={deck} canEdit={canEdit} updateSales={updateSales} updateTop={updateTop} />
   )
@@ -120,6 +153,16 @@ export default function App() {
             {STATUS_TEXT[status] || `Slide ${safeIndex + 1} dari ${slides.length}`}
           </div>
         </div>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="hidden lg:inline-flex"
+          onClick={() => setFocus((f) => !f)}
+          aria-label={focus ? 'Tampilkan daftar slide dan panel' : 'Perbesar kanvas'}
+          title={focus ? 'Tampilkan daftar slide dan panel' : 'Perbesar kanvas'}
+        >
+          {focus ? <PanelRightOpen /> : <PanelRightClose />}
+        </Button>
         <Button variant="secondary" size="sm" onClick={() => setPresenting(true)}>
           <Play /> <span className="hidden sm:inline">Presentasi</span>
         </Button>
@@ -140,24 +183,55 @@ export default function App() {
       </header>
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-        <aside className="order-3 border-t border-line bg-cream lg:order-1 lg:w-56 lg:shrink-0 lg:border-r lg:border-t-0 lg:overflow-y-auto">
+        <aside
+          className={cn(
+            'order-3 border-t border-line bg-cream lg:order-1 lg:w-56 lg:shrink-0 lg:border-r lg:border-t-0 lg:overflow-y-auto',
+            focus && 'lg:hidden',
+          )}
+        >
           <SlideList slides={slides} deck={deck} index={safeIndex} onSelect={setIndex} />
         </aside>
 
-        <main className="order-1 flex min-h-0 flex-1 items-center justify-center p-3 lg:order-2 lg:p-8">
-          <div className="w-full max-w-5xl overflow-hidden rounded-2xl border border-line shadow-lg">
-            <SlideView slide={slide} deck={deck} />
+        {/* Kanvas mengisi seluruh ruang yang tersedia: lebar dan tinggi sama-sama dibatasi (rasio 16:9). */}
+        <main className="order-1 min-h-0 min-w-0 flex-1 p-2 [container-type:size] lg:order-2 lg:p-5">
+          <div className="flex h-full w-full items-center justify-center">
+            <div
+              className="overflow-hidden rounded-xl border border-line shadow-lg lg:rounded-2xl"
+              style={{ width: 'min(100cqw, calc(100cqh * 16 / 9))' }}
+            >
+              <SlideView slide={slide} deck={deck} />
+            </div>
           </div>
         </main>
 
-        <aside className="scroll-thin order-4 hidden overflow-y-auto border-l border-line bg-ivory p-4 lg:order-3 lg:block lg:w-80 lg:shrink-0">
+        <aside
+          className={cn(
+            'scroll-thin order-4 hidden overflow-y-auto border-l border-line bg-ivory p-4 lg:order-3 lg:w-80 lg:shrink-0',
+            !focus && 'lg:block',
+          )}
+        >
           {panel}
         </aside>
       </div>
 
-      <div className="border-t border-line bg-ivory p-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] lg:hidden">
-        <Button className="w-full" onClick={() => setSheetOpen(true)}>
+      <div className="flex items-center gap-2 border-t border-line bg-ivory p-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] lg:hidden">
+        <Button variant="outline" size="icon" onClick={() => go(-1)} disabled={safeIndex === 0} aria-label="Slide sebelumnya">
+          <ChevronLeft />
+        </Button>
+        <Button className="flex-1" onClick={() => setSheetOpen(true)}>
           <Pencil /> {canEdit ? 'Edit slide' : 'Detail slide'}
+          <span className="text-xs opacity-70">
+            {safeIndex + 1}/{slides.length}
+          </span>
+        </Button>
+        <Button
+          variant="outline"
+          size="icon"
+          onClick={() => go(1)}
+          disabled={safeIndex === slides.length - 1}
+          aria-label="Slide berikutnya"
+        >
+          <ChevronRight />
         </Button>
       </div>
 
