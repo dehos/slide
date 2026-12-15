@@ -2,7 +2,7 @@
 
 Editor presentasi berbasis web ala PowerPoint untuk laporan penjualan. React 19, Vite, Tailwind CSS v4, shadcn/ui (Radix), Lucide, Supabase, PptxGenJS.
 
-Mobile-first: di smartphone kanvas di atas, daftar slide di bawahnya, dan panel edit berupa bottom sheet. Di desktop: daftar slide, kanvas, dan panel edit berdampingan.
+Mobile-first: di smartphone slide di atas dan panel edit menempel di bawahnya (tab Edit / Slide). Di desktop: daftar slide, kanvas, dan panel edit berdampingan.
 
 ## Versi
 Versi tampil di header aplikasi (lencana kecil di samping judul), dibaca dari `"version"` di `package.json`.
@@ -11,6 +11,7 @@ Versi tampil di header aplikasi (lencana kecil di samping judul), dibaca dari `"
 
 | Versi | Tanggal | Perubahan |
 | --- | --- | --- |
+| v1.4 | 2026-12-15 | Editor lebih ramah: di HP slide tetap terlihat di atas dan panel edit menempel di bawahnya (tidak menutupi slide), tab Edit/Slide dengan kisi thumbnail; persen capaian langsung muncul saat mengetik; tombol "Pakai target bulan lalu"; "Lewati bulan ini" per brand; kolom Rp rata kanan, pilih semua saat disentuh, Enter pindah ke kolom berikutnya; tombol "Masuk untuk mengedit" di panel; hitung karakter catatan |
 | v1.3 | 2026-12-15 | Slide **Kesimpulan** per sales (otomatis, setelah slide brand terakhir sales itu): total semua brand per bulan, persen capaian, naik/turun vs bulan sebelumnya, brand tertinggi dan brand yang perlu perhatian; ikut ke export PPTX |
 | v1.2 | 2026-12-15 | Tampilan: kanvas slide memenuhi ruang layar (menyesuaikan lebar dan tinggi, rasio 16:9); tombol slide sebelumnya/berikutnya di HP; panah keyboard pindah slide; tombol "perbesar kanvas" di desktop untuk menyembunyikan daftar slide dan panel |
 | v1.1 | 2026-12-15 | Perbaikan mode presentasi: tidak lagi keluar dari layar penuh setiap pindah slide |
@@ -28,12 +29,14 @@ Acuan lengkap perilaku aplikasi lama ada di README repo itu. Yang belum dibuat d
 - Transisi Morph, font disematkan di PPTX, klik elemen slide untuk lompat ke kolom isian
 - Toast dan dialog konfirmasi, tombol "Slide saya", cadangan localStorage untuk admin
 - Slide Kesimpulan versi lama menggabung ke slide brand bila sales hanya punya 1-2 brand; di sini selalu slide terpisah
+- Belum ada undo/redo
 
 ## Jejak Agen
 Aturan: baca bagian ini sebelum mulai, lalu tinggalkan catatan (terbaru di atas) setelah selesai.
 
+- **2026-12-15 · Agen andin** (v1.4, editor lebih ramah): `App.jsx` kini memilih satu dari dua tata letak lewat `useIsDesktop()` (>= 1024px), bukan CSS ganda, supaya panel hanya dirender sekali. HP: kanvas `36dvh` (52dvh saat lanskap) di atas, di bawahnya dock dengan tombol sebelumnya/berikutnya dan tab Edit/Slide (tab Slide = kisi thumbnail, `SlideList variant="grid"`); bottom sheet dihapus dari alur edit karena menutupi slide yang sedang diubah (`ui/sheet.jsx` masih dipakai `LoginDialog`). `EditorPanel.jsx`: kolom `MoneyInput` berawalan Rp, rata kanan, `select()` saat fokus; Enter pindah ke input `data-nav` berikutnya; `Progress` menampilkan persen dan bar langsung; tombol "Pakai target <bulan lalu>" muncul bila target kosong dan bulan sebelumnya punya target; kotak "Lewati bulan ini" mengisi `skip` (field yang sama dengan aplikasi lama); tombol Masuk di panel bila belum login. Belum dilihat di perangkat sungguhan; yang paling perlu dicek adalah tinggi kanvas dan dock di HP saat keyboard terbuka.
 - **2026-12-15 · Agen andin** (v1.3, Kesimpulan): `buildSlides` menambah slide `kind: 'summary'` setelah halaman brand terakhir tiap sales; `summarize()` di `deckModel.js` menghitung total per bulan, persen, perubahan vs bulan berisi data sebelumnya, brand tertinggi dan terendah (hanya di dalam satu sales). Aturan sama dengan slide brand: bulan `skip` diabaikan, target hanya dihitung bila omzet bulan itu terisi. Tata letak di `layout.js` (`summary()`), jadi web dan PPTX sama. Panel edit hanya menampilkan keterangan karena isinya otomatis. Belum dibandingkan angkanya dengan aplikasi lama dan belum dilihat di perangkat.
-- **2026-12-15 · Agen andin** (v1.2, tampilan): di `App.jsx` area kanvas dijadikan container query (`container-type: size`) dan lebar slide `min(100cqw, 100cqh * 16/9)`, sehingga slide selalu sebesar mungkin tanpa terpotong di semua ukuran layar (batas `max-w-5xl` dihapus). Bilah bawah HP kini punya tombol sebelumnya/berikutnya + penanda posisi. Panah keyboard pindah slide (dimatikan saat mengetik di kolom isian atau dialog terbuka). Tombol di header (hanya desktop) menyembunyikan daftar slide dan panel untuk kanvas penuh. Belum dicoba di perangkat sungguhan, terutama HP mode lanskap.
+- **2026-12-15 · Agen andin** (v1.2, tampilan): di `App.jsx` area kanvas dijadikan container query (`container-type: size`) dan lebar slide `min(100cqw, 100cqh * 16/9)`, sehingga slide selalu sebesar mungkin tanpa terpotong di semua ukuran layar (batas `max-w-5xl` dihapus). Panah keyboard pindah slide (dimatikan saat mengetik di kolom isian atau dialog terbuka). Tombol di header (hanya desktop) menyembunyikan daftar slide dan panel untuk kanvas penuh.
 - **2026-12-15 · Agen andin** (v1.1, perbaikan bug): `PresentMode.jsx` memasang efek layar penuh dengan dependensi `onClose`, yang dibuat baru setiap `App` dirender (tiap pindah slide), sehingga fullscreen keluar-masuk dan presentasi bisa tertutup sendiri. Sekarang `onClose` disimpan di ref dan efek fullscreen hanya jalan sekali. Belum diuji di perangkat sungguhan.
 - **2026-12-15 · Agen andin** (v1.0, tampilan versi): ditambahkan `src/lib/version.js` dan lencana versi di header `App.jsx`. `vite.config.js` menyuntik `__APP_VERSION__` dari `package.json`. Aturan menaikkan versi ada di bagian "Versi" di atas.
 - **2026-12-15 · Agen andin** (login admin tanpa email): tab Admin sekarang meminta **username** (bukan email). Dikirim ke edge function Supabase yang sudah ada, `login-username` (mencari email di `app_admins`, membatasi percobaan, mengembalikan sesi), lalu sesi dipasang dengan `supabase.auth.setSession`. Function itu hanya mengizinkan origin `https://dehos.github.io` dan `https://coronakamuh.github.io`, jadi aplikasi ini harus tetap di salah satu domain itu. Username harus huruf/angka 2-32 karakter dan password minimal 8 karakter (aturan function). Setelah login, `lp_is_admin()` tetap dicek: hanya email yang ada di `lp_admin` yang jadi admin presentasi (saat ini cocok untuk username `Toni`). Belum diuji dengan login sungguhan.
