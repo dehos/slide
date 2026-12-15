@@ -11,11 +11,13 @@ Versi tampil di header aplikasi (lencana kecil di samping judul), dibaca dari `"
 
 | Versi | Tanggal | Perubahan |
 | --- | --- | --- |
+| v1.1 | 2026-12-15 | Perbaikan mode presentasi: tidak lagi keluar dari layar penuh setiap pindah slide |
 | v1.0 | 2026-12-15 | Rilis awal: editor slide, data dari Supabase (`lp_deck`), login sales (nama + password) dan admin (username), simpan otomatis, mode presentasi, export PPTX, deploy GitHub Pages, tampilan versi |
 
 ## Jejak Agen
 Aturan: baca bagian ini sebelum mulai, lalu tinggalkan catatan (terbaru di atas) setelah selesai.
 
+- **2026-12-15 · Agen andin** (v1.1, perbaikan bug): `PresentMode.jsx` memasang efek layar penuh dengan dependensi `onClose`, yang dibuat baru setiap `App` dirender (tiap pindah slide), sehingga fullscreen keluar-masuk dan presentasi bisa tertutup sendiri. Sekarang `onClose` disimpan di ref dan efek fullscreen hanya jalan sekali. Belum diuji di perangkat sungguhan.
 - **2026-12-15 · Agen andin** (v1.0, tampilan versi): ditambahkan `src/lib/version.js` dan lencana versi di header `App.jsx`. `vite.config.js` menyuntik `__APP_VERSION__` dari `package.json`. Aturan menaikkan versi ada di bagian "Versi" di atas.
 - **2026-12-15 · Agen andin** (login admin tanpa email): tab Admin sekarang meminta **username** (bukan email). Dikirim ke edge function Supabase yang sudah ada, `login-username` (mencari email di `app_admins`, membatasi percobaan, mengembalikan sesi), lalu sesi dipasang dengan `supabase.auth.setSession`. Function itu hanya mengizinkan origin `https://dehos.github.io` dan `https://coronakamuh.github.io`, jadi aplikasi ini harus tetap di salah satu domain itu. Username harus huruf/angka 2-32 karakter dan password minimal 8 karakter (aturan function). Setelah login, `lp_is_admin()` tetap dicek: hanya email yang ada di `lp_admin` yang jadi admin presentasi (saat ini cocok untuk username `Toni`). Belum diuji dengan login sungguhan.
 - **2026-12-15 · Agen andin** (workflow deploy): `.github/workflows/deploy.yml` ditambahkan (build Vite lalu deploy ke GitHub Pages saat push ke `main`). Pages: Settings → Pages → Source = **GitHub Actions**. Deploy pertama sudah hijau.
