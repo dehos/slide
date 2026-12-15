@@ -53,6 +53,63 @@ export function pctOf(c) {
   return t / g
 }
 
+// Ringkasan satu sales untuk slide Kesimpulan. Hanya membandingkan brand di dalam sales yang sama.
+// Aturan sama dengan slide brand: bulan "skip" diabaikan, dan target hanya dihitung bila omzet bulan itu terisi.
+export function summarize(s, months) {
+  const brands = s.brands || []
+  const perMonth = months.map((mk) => {
+    let total = 0
+    let target = 0
+    let n = 0
+    for (const b of brands) {
+      const c = cell(s, mk, b.id)
+      if (c.skip) continue
+      const t = toNum(c.total)
+      if (t == null) continue
+      n += 1
+      total += t
+      target += toNum(c.target) || 0
+    }
+    return { mk, total: n ? total : null, target, pct: n && target > 0 ? total / target : null, change: null }
+  })
+  perMonth.forEach((m, i) => {
+    const prev = perMonth
+      .slice(0, i)
+      .reverse()
+      .find((p) => p.total != null)
+    if (m.total != null && prev && prev.total > 0) m.change = m.total / prev.total - 1
+  })
+
+  const perBrand = brands.map((b) => {
+    let total = 0
+    let target = 0
+    let n = 0
+    for (const mk of months) {
+      const c = cell(s, mk, b.id)
+      if (c.skip) continue
+      const t = toNum(c.total)
+      if (t == null) continue
+      n += 1
+      total += t
+      target += toNum(c.target) || 0
+    }
+    return { id: b.id, name: b.name, total, target, pct: n && target > 0 ? total / target : null }
+  })
+  const ranked = perBrand.filter((b) => b.pct != null).sort((a, b) => b.pct - a.pct)
+
+  const withData = perMonth.filter((m) => m.total != null)
+  const total = withData.length ? withData.reduce((a, m) => a + m.total, 0) : null
+  const target = withData.reduce((a, m) => a + m.target, 0)
+  return {
+    perMonth,
+    top: ranked[0] || null,
+    low: ranked.length > 1 ? ranked[ranked.length - 1] : null,
+    total,
+    target,
+    pct: total != null && target > 0 ? total / target : null,
+  }
+}
+
 function chunkEven(list, max) {
   if (list.length === 0) return [[]]
   const pages = Math.ceil(list.length / max)
@@ -69,6 +126,7 @@ export function buildSlides(deck) {
     pages.forEach((brands, i) =>
       out.push({ key: `s:${s.id}:${i}`, kind: 'sales', salesId: s.id, brands, page: i, pages: pages.length }),
     )
+    out.push({ key: `sum:${s.id}`, kind: 'summary', salesId: s.id })
   }
   out.push({ key: 'closing', kind: 'closing' })
   return out
