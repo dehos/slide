@@ -1,1 +1,36 @@
-# slide
+# Slide
+
+Editor presentasi berbasis web ala PowerPoint untuk laporan penjualan. React 19, Vite, Tailwind CSS v4, shadcn/ui (Radix), Lucide, Supabase, PptxGenJS.
+
+Mobile-first: di smartphone kanvas di atas, daftar slide di bawahnya, dan panel edit berupa bottom sheet. Di desktop: daftar slide, kanvas, dan panel edit berdampingan.
+
+## Jejak Agen
+Aturan: baca bagian ini sebelum mulai, lalu tinggalkan catatan (terbaru di atas) setelah selesai.
+
+- **2026-12-15 · Agen andin** (v0.1.0, fondasi): semua kode awal di-push ke `main`.
+  - **Audit** (hanya baca, database tidak diubah): Supabase project `lebwxqkbpjqqszzvmnas`. Aplikasi lama **Presentasi Dhouse** (`dehos/presentasi`, JS tanpa bundler) memakai tabel `lp_deck` (satu baris `id='utama'`, kolom `data` jsonb: `cover`, `closing`, `range`, `sales[]`, `logos`, `photos`, `slideTheme`, dst). Tabel lain di project yang sama dipakai aplikasi lain (`lot_*`, `rb_*`, `es_*`, `fl_*`, `barang/brand/penjualan/transaksi`). Tidak disentuh.
+  - **Auth** (dipertahankan dari aplikasi lama): sales memilih nama + password lewat fungsi `lp_sales_names`, `lp_sales_login`, `lp_sales_save`; admin memakai Supabase Auth email + password yang terdaftar di `lp_admin` (dicek `lp_is_admin()`); tampilan publik memakai `lp_deck_publik()`. RLS `lp_deck`: hanya admin yang boleh select/insert/update langsung.
+  - **Dibuat**: kanvas 16:9, daftar slide, panel edit (slide langsung berubah saat input diketik), simpan otomatis ~1 detik, mode presentasi layar penuh (ketuk kiri/kanan di HP), export PPTX objek asli (admin). Satu sumber tata letak `src/lib/layout.js` dipakai renderer web dan export PPTX.
+  - **Aturan data**: target hanya dihitung bila omzet bulan itu terisi; sales hanya bisa mengubah slide miliknya; admin bisa semua. Simpan admin mengambil data terbaru dulu lalu mengganti hanya bagian yang berubah (foto, logo, dismissed tidak tertimpa).
+  - **Belum dikerjakan / belum diuji**: kode ditulis tanpa bisa menjalankan `npm install` dan `vite build`, jadi build belum diuji, begitu juga login dan simpan ke database sungguhan dan membuka PPTX di PowerPoint asli. Belum ada: logo brand, foto sales, tema (Glass/Skeuomorph/Sage), slide Catatan/Canvasing, tambah/hapus/urutkan slide dan brand, slide Kesimpulan, undo. File workflow `.github/workflows/deploy.yml` belum ada karena konektor GitHub belum punya izin workflow; sampai itu ditambahkan, deploy ke GitHub Pages belum jalan. Login admin memakai email (aplikasi lama memetakan username ke email di `app.jsx`, belum ditelusuri).
+
+## Menjalankan
+
+```bash
+npm install
+npm run dev
+```
+
+Konfigurasi Supabase ada di `src/lib/supabase.js` (kunci publishable, boleh publik) dan bisa ditimpa dengan `VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY`.
+
+## Struktur
+
+| Lokasi | Isi |
+| --- | --- |
+| `src/lib/deckModel.js` | Model data deck, bulan, aturan persen, pembagian slide |
+| `src/lib/layout.js` | Tata letak slide (inci), sumber tunggal renderer dan export |
+| `src/lib/exportPptx.js` | Export PPTX dengan PptxGenJS |
+| `src/services/deckService.js` | Semua akses Supabase |
+| `src/state/useDeck.js` | State deck, perubahan, simpan otomatis |
+| `src/components/` | SlideView, SlideList, EditorPanel, LoginDialog, PresentMode |
+| `src/components/ui/` | Komponen gaya shadcn/ui |
