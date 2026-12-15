@@ -2,6 +2,7 @@ import { cn } from '../lib/utils'
 import { SlideView } from './SlideView'
 
 // variant "rail": kolom vertikal di desktop. variant "grid": kisi thumbnail di HP.
+// Thumbnail memakai SlideView lite (tanpa blur latar dan bayangan) agar daftar panjang tetap ringan.
 export function SlideList({ slides, deck, index, onSelect, variant = 'rail' }) {
   const grid = variant === 'grid'
   return (
@@ -30,7 +31,7 @@ export function SlideList({ slides, deck, index, onSelect, variant = 'rail' }) {
               grid ? 'w-full' : 'min-w-0 flex-1',
             )}
           >
-            <SlideView slide={s} deck={deck} />
+            <SlideView slide={s} deck={deck} lite />
           </span>
         </button>
       ))}
