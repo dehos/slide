@@ -7,13 +7,13 @@ import { Sheet, SheetContent } from './ui/sheet'
 import { Tabs, TabsList, TabsTrigger } from './ui/tabs'
 
 // Memakai sistem login lama: sales = nama + password (fungsi lp_sales_login),
-// admin = Supabase Auth (email + password) yang terdaftar di lp_admin.
+// admin = username + password (edge function login-username, tanpa email).
 export function LoginDialog({ open, onOpenChange, onSession }) {
   const [tab, setTab] = useState('sales')
   const [names, setNames] = useState([])
   const [name, setName] = useState('')
   const [pass, setPass] = useState('')
-  const [email, setEmail] = useState('')
+  const [username, setUsername] = useState('')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
 
@@ -31,8 +31,8 @@ export function LoginDialog({ open, onOpenChange, onSession }) {
         if (!d) return setErr('Nama atau password salah, atau akses dihentikan admin.')
         onSession({ role: 'sales', name, pass })
       } else {
-        await loginAdmin(email.trim(), pass)
-        onSession({ role: 'admin', email: email.trim() })
+        await loginAdmin(username, pass)
+        onSession({ role: 'admin', username: username.trim().toLowerCase() })
       }
       setPass('')
       onOpenChange(false)
@@ -65,8 +65,19 @@ export function LoginDialog({ open, onOpenChange, onSession }) {
             </div>
           ) : (
             <div className="space-y-1.5">
-              <Label htmlFor="lg-email">Email admin</Label>
-              <Input id="lg-email" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required />
+              <Label htmlFor="lg-user">Username admin</Label>
+              <Input
+                id="lg-user"
+                type="text"
+                autoComplete="username"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                maxLength={32}
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                required
+              />
             </div>
           )}
           <div className="space-y-1.5">
