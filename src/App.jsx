@@ -5,7 +5,6 @@ import {
   Download,
   LogIn,
   LogOut,
-  Pencil,
   PanelRightClose,
   PanelRightOpen,
   Play,
@@ -17,7 +16,6 @@ import { APP_VERSION } from './lib/version'
 import { currentAdminEmail, logoutAdmin } from './services/deckService'
 import { useDeck } from './state/useDeck'
 import { Button } from './components/ui/button'
-import { Sheet, SheetContent } from './components/ui/sheet'
 import { SlideView } from './components/SlideView'
 import { SlideList } from './components/SlideList'
 import { EditorPanel } from './components/EditorPanel'
@@ -33,6 +31,19 @@ const STATUS_TEXT = {
   error: 'Gagal menyimpan, mencoba lagi…',
 }
 
+// true bila layar selebar desktop (>= 1024px). Hanya satu tata letak yang dirender dalam satu waktu.
+function useIsDesktop() {
+  const query = '(min-width: 1024px)'
+  const [value, setValue] = useState(() => window.matchMedia(query).matches)
+  useEffect(() => {
+    const m = window.matchMedia(query)
+    const onChange = () => setValue(m.matches)
+    m.addEventListener('change', onChange)
+    return () => m.removeEventListener('change', onChange)
+  }, [])
+  return value
+}
+
 export default function App() {
   const [session, setSession] = useState(() => {
     try {
@@ -42,9 +53,10 @@ export default function App() {
     }
   })
   const { deck, loadError, status, updateSales, updateTop, saveNow, reload } = useDeck(session)
+  const isDesktop = useIsDesktop()
   const [index, setIndex] = useState(0)
+  const [tab, setTab] = useState('edit') // HP: 'edit' atau 'slide'
   const [loginOpen, setLoginOpen] = useState(false)
-  const [sheetOpen, setSheetOpen] = useState(false)
   const [presenting, setPresenting] = useState(false)
   const [exporting, setExporting] = useState(false)
   const [focus, setFocus] = useState(false) // desktop: sembunyikan daftar slide dan panel agar kanvas lebih besar
@@ -65,10 +77,10 @@ export default function App() {
     return !!s && s.name.trim().toLowerCase() === session.name.trim().toLowerCase()
   }, [session, slide, deck])
 
-  // Panah kiri/kanan pindah slide (tidak aktif saat mengetik di kolom isian atau ada dialog terbuka).
+  // Panah kiri/kanan pindah slide (tidak aktif saat mengetik di kolom isian atau dialog terbuka).
   useEffect(() => {
     const onKey = (e) => {
-      if (presenting || loginOpen || sheetOpen) return
+      if (presenting || loginOpen) return
       const t = e.target
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return
       const max = slides.length - 1
@@ -82,7 +94,7 @@ export default function App() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [presenting, loginOpen, sheetOpen, slides.length])
+  }, [presenting, loginOpen, slides.length])
 
   function onSession(s) {
     setSession(s)
@@ -91,7 +103,10 @@ export default function App() {
       const mine = slides.findIndex(
         (x) => x.kind === 'sales' && deck.sales.find((y) => y.id === x.salesId)?.name.trim().toLowerCase() === s.name.trim().toLowerCase(),
       )
-      if (mine >= 0) setIndex(mine)
+      if (mine >= 0) {
+        setIndex(mine)
+        setTab('edit')
+      }
     }
   }
 
@@ -132,118 +147,165 @@ export default function App() {
   const go = (d) => setIndex(Math.max(0, Math.min(slides.length - 1, safeIndex + d)))
 
   const panel = (
-    <EditorPanel key={slide.key} slide={slide} deck={deck} canEdit={canEdit} updateSales={updateSales} updateTop={updateTop} />
+    <EditorPanel
+      key={slide.key}
+      slide={slide}
+      deck={deck}
+      canEdit={canEdit}
+      loggedIn={!!session}
+      onLogin={() => setLoginOpen(true)}
+      updateSales={updateSales}
+      updateTop={updateTop}
+    />
   )
 
-  return (
-    <div className="flex h-full flex-col pt-[env(safe-area-inset-top)]">
-      <header className="flex items-center gap-2 border-b border-line bg-ivory px-3 py-2">
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-1.5">
-            <div className="truncate text-sm font-semibold">{deck.cover?.title || 'Presentasi'}</div>
-            <span
-              className="shrink-0 rounded-full bg-brand-soft px-1.5 py-0.5 text-[10px] font-medium text-brand"
-              title="Versi aplikasi"
-            >
-              {APP_VERSION}
-            </span>
-          </div>
-          <div className="truncate text-[11px] text-muted">
-            {session ? `${session.role === 'admin' ? 'Admin' : session.name} · ` : 'Lihat saja · '}
-            {STATUS_TEXT[status] || `Slide ${safeIndex + 1} dari ${slides.length}`}
-          </div>
+  const header = (
+    <header className="flex items-center gap-2 border-b border-line bg-ivory px-3 py-2">
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-1.5">
+          <div className="truncate text-sm font-semibold">{deck.cover?.title || 'Presentasi'}</div>
+          <span
+            className="shrink-0 rounded-full bg-brand-soft px-1.5 py-0.5 text-[10px] font-medium text-brand"
+            title="Versi aplikasi"
+          >
+            {APP_VERSION}
+          </span>
         </div>
+        <div className="truncate text-[11px] text-muted">
+          {session ? `${session.role === 'admin' ? 'Admin' : session.name} · ` : 'Lihat saja · '}
+          {STATUS_TEXT[status] || `Slide ${safeIndex + 1} dari ${slides.length}`}
+        </div>
+      </div>
+      {isDesktop && (
         <Button
           variant="ghost"
           size="icon"
-          className="hidden lg:inline-flex"
           onClick={() => setFocus((f) => !f)}
           aria-label={focus ? 'Tampilkan daftar slide dan panel' : 'Perbesar kanvas'}
           title={focus ? 'Tampilkan daftar slide dan panel' : 'Perbesar kanvas'}
         >
           {focus ? <PanelRightOpen /> : <PanelRightClose />}
         </Button>
-        <Button variant="secondary" size="sm" onClick={() => setPresenting(true)}>
-          <Play /> <span className="hidden sm:inline">Presentasi</span>
+      )}
+      <Button variant="secondary" size="sm" onClick={() => setPresenting(true)}>
+        <Play /> <span className="hidden sm:inline">Presentasi</span>
+      </Button>
+      {session?.role === 'admin' && (
+        <Button variant="outline" size="sm" onClick={download} disabled={exporting}>
+          <Download /> <span className="hidden sm:inline">{exporting ? 'Membuat…' : 'PPTX'}</span>
         </Button>
-        {session?.role === 'admin' && (
-          <Button variant="outline" size="sm" onClick={download} disabled={exporting}>
-            <Download /> <span className="hidden sm:inline">{exporting ? 'Membuat…' : 'PPTX'}</span>
-          </Button>
-        )}
-        {session ? (
-          <Button variant="ghost" size="icon" onClick={logout} aria-label="Keluar">
-            <LogOut />
-          </Button>
-        ) : (
-          <Button size="sm" onClick={() => setLoginOpen(true)}>
-            <LogIn /> Masuk
-          </Button>
-        )}
-      </header>
+      )}
+      {session ? (
+        <Button variant="ghost" size="icon" onClick={logout} aria-label="Keluar">
+          <LogOut />
+        </Button>
+      ) : (
+        <Button size="sm" onClick={() => setLoginOpen(true)}>
+          <LogIn /> Masuk
+        </Button>
+      )}
+    </header>
+  )
 
-      <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-        <aside
-          className={cn(
-            'order-3 border-t border-line bg-cream lg:order-1 lg:w-56 lg:shrink-0 lg:border-r lg:border-t-0 lg:overflow-y-auto',
-            focus && 'lg:hidden',
-          )}
-        >
-          <SlideList slides={slides} deck={deck} index={safeIndex} onSelect={setIndex} />
-        </aside>
-
-        {/* Kanvas mengisi seluruh ruang yang tersedia: lebar dan tinggi sama-sama dibatasi (rasio 16:9). */}
-        <main className="order-1 min-h-0 min-w-0 flex-1 p-2 [container-type:size] lg:order-2 lg:p-5">
-          <div className="flex h-full w-full items-center justify-center">
-            <div
-              className="overflow-hidden rounded-xl border border-line shadow-lg lg:rounded-2xl"
-              style={{ width: 'min(100cqw, calc(100cqh * 16 / 9))' }}
-            >
-              <SlideView slide={slide} deck={deck} />
-            </div>
-          </div>
-        </main>
-
-        <aside
-          className={cn(
-            'scroll-thin order-4 hidden overflow-y-auto border-l border-line bg-ivory p-4 lg:order-3 lg:w-80 lg:shrink-0',
-            !focus && 'lg:block',
-          )}
-        >
-          {panel}
-        </aside>
+  // Slide sebesar mungkin di ruang yang tersedia (lebar dan tinggi dibatasi, rasio 16:9).
+  const canvas = (
+    <div className="flex h-full w-full items-center justify-center">
+      <div
+        className="overflow-hidden rounded-xl border border-line shadow-lg lg:rounded-2xl"
+        style={{ width: 'min(100cqw, calc(100cqh * 16 / 9))' }}
+      >
+        <SlideView slide={slide} deck={deck} />
       </div>
+    </div>
+  )
 
-      <div className="flex items-center gap-2 border-t border-line bg-ivory p-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] lg:hidden">
-        <Button variant="outline" size="icon" onClick={() => go(-1)} disabled={safeIndex === 0} aria-label="Slide sebelumnya">
-          <ChevronLeft />
-        </Button>
-        <Button className="flex-1" onClick={() => setSheetOpen(true)}>
-          <Pencil /> {canEdit ? 'Edit slide' : 'Detail slide'}
-          <span className="text-xs opacity-70">
-            {safeIndex + 1}/{slides.length}
-          </span>
-        </Button>
-        <Button
-          variant="outline"
-          size="icon"
-          onClick={() => go(1)}
-          disabled={safeIndex === slides.length - 1}
-          aria-label="Slide berikutnya"
-        >
-          <ChevronRight />
-        </Button>
-      </div>
-
-      <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
-        <SheetContent title={`Slide ${safeIndex + 1}`}>{panel}</SheetContent>
-      </Sheet>
-
+  const overlays = (
+    <>
       <LoginDialog open={loginOpen} onOpenChange={setLoginOpen} onSession={onSession} />
-
       {presenting && (
         <PresentMode slides={slides} deck={deck} index={safeIndex} onIndex={setIndex} onClose={() => setPresenting(false)} />
       )}
+    </>
+  )
+
+  if (isDesktop) {
+    return (
+      <div className="flex h-full flex-col pt-[env(safe-area-inset-top)]">
+        {header}
+        <div className="flex min-h-0 flex-1">
+          {!focus && (
+            <aside className="w-56 shrink-0 overflow-y-auto border-r border-line bg-cream">
+              <SlideList slides={slides} deck={deck} index={safeIndex} onSelect={setIndex} />
+            </aside>
+          )}
+          <main className="min-h-0 min-w-0 flex-1 p-5 [container-type:size]">{canvas}</main>
+          {!focus && (
+            <aside className="scroll-thin w-80 shrink-0 overflow-y-auto border-l border-line bg-ivory p-4">{panel}</aside>
+          )}
+        </div>
+        {overlays}
+      </div>
+    )
+  }
+
+  // HP: slide selalu terlihat di atas, panel edit menempel di bawahnya (tidak menutupi slide),
+  // jadi perubahan angka langsung kelihatan saat mengetik.
+  return (
+    <div className="flex h-full flex-col pt-[env(safe-area-inset-top)]">
+      {header}
+      <main className="h-[36dvh] shrink-0 bg-cream p-2 [container-type:size] landscape:h-[52dvh]">{canvas}</main>
+      <section className="flex min-h-0 flex-1 flex-col rounded-t-2xl border-t border-line bg-ivory shadow-[0_-4px_12px_rgba(0,0,0,0.05)]">
+        <div className="flex items-center gap-2 border-b border-line p-2">
+          <Button variant="outline" size="icon" onClick={() => go(-1)} disabled={safeIndex === 0} aria-label="Slide sebelumnya">
+            <ChevronLeft />
+          </Button>
+          <div className="flex flex-1 rounded-xl bg-black/5 p-1" role="tablist">
+            {[
+              ['edit', canEdit ? 'Edit' : 'Detail'],
+              ['slide', `Slide ${safeIndex + 1}/${slides.length}`],
+            ].map(([key, label]) => (
+              <button
+                key={key}
+                role="tab"
+                aria-selected={tab === key}
+                onClick={() => setTab(key)}
+                className={cn(
+                  'flex-1 rounded-lg px-2 py-2 text-xs font-medium transition',
+                  tab === key ? 'bg-ivory text-brand shadow-sm' : 'text-muted',
+                )}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={() => go(1)}
+            disabled={safeIndex === slides.length - 1}
+            aria-label="Slide berikutnya"
+          >
+            <ChevronRight />
+          </Button>
+        </div>
+        <div className="scroll-thin min-h-0 flex-1 overflow-y-auto p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+          {tab === 'edit' ? (
+            panel
+          ) : (
+            <SlideList
+              variant="grid"
+              slides={slides}
+              deck={deck}
+              index={safeIndex}
+              onSelect={(i) => {
+                setIndex(i)
+                setTab('edit')
+              }}
+            />
+          )}
+        </div>
+      </section>
+      {overlays}
     </div>
   )
 }
