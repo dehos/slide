@@ -1,4 +1,4 @@
-import { supabase } from '../lib/supabase'
+import { supabase, SUPABASE_KEY, SUPABASE_URL } from '../lib/supabase'
 
 // Semua akses memakai objek dan fungsi database yang sudah dipakai aplikasi Presentasi Dhouse.
 // Tabel: public.lp_deck (satu baris, id 'utama'). Tidak ada perubahan skema.
@@ -23,13 +23,33 @@ export async function loginSales(name, pass) {
   return data
 }
 
-export async function loginAdmin(email, password) {
-  const { error } = await supabase.auth.signInWithPassword({ email, password })
+// Admin login dengan USERNAME (tanpa email), lewat edge function lama `login-username`.
+// Function itu mencari email di tabel app_admins, memeriksa batas percobaan, lalu mengembalikan sesi.
+export async function loginAdmin(username, password) {
+  const uname = String(username || '').trim().toLowerCase()
+  let res
+  try {
+    res = await fetch(`${SUPABASE_URL}/functions/v1/login-username`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY },
+      body: JSON.stringify({ username: uname, password }),
+    })
+  } catch {
+    throw new Error('Tidak bisa terhubung ke server login.')
+  }
+  const body = await res.json().catch(() => ({}))
+  if (!res.ok || !body.access_token) throw new Error(body.error || 'Username atau password salah.')
+
+  const { error } = await supabase.auth.setSession({
+    access_token: body.access_token,
+    refresh_token: body.refresh_token,
+  })
   if (error) throw error
+
   const { data: ok, error: e2 } = await supabase.rpc('lp_is_admin')
   if (e2 || !ok) {
     await supabase.auth.signOut()
-    throw new Error('Akun ini bukan admin.')
+    throw new Error('Akun ini bukan admin untuk aplikasi presentasi.')
   }
 }
 
