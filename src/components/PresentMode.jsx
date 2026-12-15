@@ -4,31 +4,36 @@ import { SlideView } from './SlideView'
 
 export function PresentMode({ slides, deck, index, onIndex, onClose }) {
   const ref = useRef(null)
+  // onClose dibuat baru setiap App dirender; simpan di ref supaya efek layar penuh
+  // hanya berjalan sekali dan tidak keluar-masuk fullscreen tiap pindah slide.
+  const closeRef = useRef(onClose)
+  useEffect(() => {
+    closeRef.current = onClose
+  })
   const last = slides.length - 1
   const go = useCallback((i) => onIndex(Math.max(0, Math.min(last, i))), [last, onIndex])
 
   useEffect(() => {
-    const el = ref.current
-    el?.requestFullscreen?.().catch(() => {})
+    ref.current?.requestFullscreen?.().catch(() => {})
     const onFs = () => {
-      if (!document.fullscreenElement) onClose()
+      if (!document.fullscreenElement) closeRef.current()
     }
     document.addEventListener('fullscreenchange', onFs)
     return () => {
       document.removeEventListener('fullscreenchange', onFs)
       if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {})
     }
-  }, [onClose])
+  }, [])
 
   useEffect(() => {
     const onKey = (e) => {
-      if (e.key === 'Escape') onClose()
+      if (e.key === 'Escape') closeRef.current()
       else if (['ArrowRight', 'ArrowDown', 'PageDown', ' '].includes(e.key)) go(index + 1)
       else if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) go(index - 1)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [go, index, onClose])
+  }, [go, index])
 
   // Ketuk sisi kiri = mundur, sisi kanan = maju (untuk smartphone).
   const tap = (e) => {
