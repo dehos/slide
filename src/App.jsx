@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Download, LogIn, LogOut, Pencil, Play } from 'lucide-react'
 import { buildSlides } from './lib/deckModel'
 import { exportPptx } from './lib/exportPptx'
+import { APP_VERSION } from './lib/version'
 import { currentAdminEmail, logoutAdmin } from './services/deckService'
 import { useDeck } from './state/useDeck'
 import { Button } from './components/ui/button'
@@ -84,11 +85,17 @@ export default function App() {
       <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
         <p className="text-sm text-muted">Data presentasi gagal dimuat: {loadError}</p>
         <Button onClick={reload}>Coba lagi</Button>
+        <span className="text-[11px] text-muted">{APP_VERSION}</span>
       </div>
     )
   }
   if (!deck || !slide) {
-    return <div className="flex h-full items-center justify-center text-sm text-muted">Memuat presentasi…</div>
+    return (
+      <div className="flex h-full flex-col items-center justify-center gap-1 text-sm text-muted">
+        <span>Memuat presentasi…</span>
+        <span className="text-[11px]">{APP_VERSION}</span>
+      </div>
+    )
   }
 
   const panel = (
@@ -99,7 +106,15 @@ export default function App() {
     <div className="flex h-full flex-col pt-[env(safe-area-inset-top)]">
       <header className="flex items-center gap-2 border-b border-line bg-ivory px-3 py-2">
         <div className="min-w-0 flex-1">
-          <div className="truncate text-sm font-semibold">{deck.cover?.title || 'Presentasi'}</div>
+          <div className="flex items-center gap-1.5">
+            <div className="truncate text-sm font-semibold">{deck.cover?.title || 'Presentasi'}</div>
+            <span
+              className="shrink-0 rounded-full bg-brand-soft px-1.5 py-0.5 text-[10px] font-medium text-brand"
+              title="Versi aplikasi"
+            >
+              {APP_VERSION}
+            </span>
+          </div>
           <div className="truncate text-[11px] text-muted">
             {session ? `${session.role === 'admin' ? 'Admin' : session.name} · ` : 'Lihat saja · '}
             {STATUS_TEXT[status] || `Slide ${safeIndex + 1} dari ${slides.length}`}
