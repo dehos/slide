@@ -96,3 +96,25 @@ export async function fetchActivity(limit = 60) {
   if (error) throw error
   return data || []
 }
+
+// Nama di lp_sales_blokir selalu huruf kecil tanpa spasi tepi (CHECK nama = lower(btrim(nama))).
+export const blokirKey = (name) => String(name || '').trim().toLowerCase()
+
+// Daftar sales yang diblokir (kunci sudah dinormalisasi). Hanya admin yang boleh (RLS lp_sales_blokir_admin).
+export async function fetchBlocked() {
+  const { data, error } = await supabase.from('lp_sales_blokir').select('nama')
+  if (error) throw error
+  return (data || []).map((r) => r.nama)
+}
+
+// Blokir atau buka blokir satu sales. Sales yang diblokir tidak bisa masuk dan tidak bisa menyimpan
+// (keduanya memanggil lp_sales_ok). Data dan slide mereka tidak berubah.
+export async function setSalesBlocked(name, blocked) {
+  const nama = blokirKey(name)
+  if (!nama) throw new Error('Nama sales kosong.')
+  const q = blocked
+    ? supabase.from('lp_sales_blokir').upsert({ nama }, { onConflict: 'nama' })
+    : supabase.from('lp_sales_blokir').delete().eq('nama', nama)
+  const { error } = await q
+  if (error) throw error
+}
