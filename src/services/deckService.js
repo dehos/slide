@@ -85,3 +85,14 @@ export async function saveAsAdmin({ sales, top }) {
     .eq('id', 'utama')
   if (e2) throw e2
 }
+
+// Riwayat aktivitas (tabel lp_activity). Hanya admin yang boleh membaca (RLS lp_activity_select).
+export async function fetchActivity(limit = 60) {
+  const { data, error } = await supabase
+    .from('lp_activity')
+    .select('id,at,last_at,actor,action,detail')
+    .order('last_at', { ascending: false })
+    .limit(limit)
+  if (error) throw error
+  return data || []
+}
