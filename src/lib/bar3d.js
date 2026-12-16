@@ -1,6 +1,6 @@
-// Resep batang 3D halus (silinder): dipakai CSS di web (SlideView) dan canvas di export PPTX (exportPptx),
-// supaya tampilannya sama. Batang = gradasi horizontal gelap-terang-gelap, kilau putih tipis di sisi kiri,
-// ujung atas membulat, bayangan lembut di bawah.
+// Resep batang halus: dipakai CSS di web (SlideView) dan canvas di export PPTX (exportPptx), supaya tampilannya sama.
+// Sengaja tipis: gradasi cahaya lembut dari kiri (sedikit lebih terang) ke kanan (sedikit lebih gelap), kilau hampir
+// tak terlihat, sudut atas sedikit membulat, bayangan tipis. Jangan ditebalkan: versi v1.12 (silinder penuh) dinilai lebay.
 
 export function shade(hex, amt) {
   const n = parseInt(hex, 16)
@@ -12,29 +12,30 @@ export const rgbStr = ([r, g, b], a = 1) => `rgba(${r}, ${g}, ${b}, ${a})`
 
 export function barPalette(hex) {
   return {
-    dark: shade(hex, -0.28),
+    dark: shade(hex, -0.09),
     mid: shade(hex, 0),
-    light: shade(hex, 0.32),
+    light: shade(hex, 0.1),
     // [posisi 0-1, warna]
     stops: [
-      [0, 'dark'],
-      [0.3, 'mid'],
-      [0.5, 'light'],
-      [0.7, 'mid'],
+      [0, 'light'],
+      [0.55, 'mid'],
       [1, 'dark'],
     ],
   }
 }
 
-// Kilau putih tipis: [posisi 0-1, alpha]
+// Kilau putih sangat tipis: [posisi 0-1, alpha]
 export const GLOSS = [
-  [0.12, 0],
-  [0.26, 0.34],
-  [0.4, 0],
+  [0.1, 0],
+  [0.22, 0.12],
+  [0.34, 0],
 ]
 
-// Ruang tambahan (inci) di sekeliling gambar batang PPTX untuk bayangan.
-export const BAR_PAD = { x: 0.1, top: 0.04, bottom: 0.16 }
+// Bayangan tipis di bawah batang (dipakai web dan canvas PPTX).
+export const BAR_SHADOW = { webCss: '0 0.15cqw 0.4cqw rgba(15, 40, 30, 0.14)', blurIn: 0.05, offsetIn: 0.02, alpha: 0.14 }
 
-// Radius sudut: atas membulat penuh (setengah lebar), bawah sedikit.
-export const barRadii = (w, h) => ({ top: Math.min(w / 2, h), bottom: w * 0.14 })
+// Ruang tambahan (inci) di sekeliling gambar batang PPTX untuk bayangan.
+export const BAR_PAD = { x: 0.06, top: 0.02, bottom: 0.09 }
+
+// Radius sudut: atas sedikit membulat, bawah hampir siku.
+export const barRadii = (w, h) => ({ top: Math.min(w * 0.28, h), bottom: w * 0.06 })

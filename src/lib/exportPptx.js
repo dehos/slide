@@ -1,13 +1,13 @@
 import { buildSlides } from './deckModel'
 import { FONT, H, ORB, W, layoutSlide } from './layout'
-import { BAR_PAD, GLOSS, barPalette, barRadii, rgbStr } from './bar3d'
+import { BAR_PAD, BAR_SHADOW, GLOSS, barPalette, barRadii, rgbStr } from './bar3d'
 import { MORPH_PPT_MS, morphName } from './morph'
 
 // Export memakai daftar elemen yang sama dengan renderer web (layout.js).
 // Hasilnya objek asli PowerPoint (kotak dan teks), bukan screenshot:
 // - kartu kaca = bentuk dengan isian transparan + bayangan (blur latar tidak ada di PowerPoint)
 // - bola hijau = gambar PNG dengan gradasi yang sama dengan di web (PowerPoint library tidak punya gradasi bentuk)
-// - batang 3D halus = gambar PNG per batang (silinder: gradasi, kilau, bayangan lembut) dengan resep yang sama dengan web
+// - batang halus = gambar PNG per batang (gradasi tipis, bayangan tipis) dengan resep yang sama dengan web (bar3d.js)
 // - foto sales = gambar PNG asli dari database, digambar sebelum kartu target sehingga tertutup kartu transparan
 // - judul dua warna = teks asli dengan beberapa warna, tetap bisa diedit
 // - Morph: nama setiap objek diawali "!!" (PowerPoint mencocokkan objek bernama sama antar slide), dan
@@ -33,7 +33,7 @@ function orbData() {
   return orbCache
 }
 
-// Jalur persegi panjang dengan sudut atas dan bawah berbeda (atas membulat penuh, bawah sedikit).
+// Jalur persegi panjang dengan sudut atas dan bawah berbeda.
 function roundedPath(g, x, y, w, h, rt, rb) {
   const k = Math.min(1, h / (rt + rb || 1))
   const a = rt * k
@@ -51,7 +51,7 @@ function roundedPath(g, x, y, w, h, rt, rb) {
   g.closePath()
 }
 
-// Gambar batang 3D (PNG transparan, 240 piksel per inci agar tajam). Bayangan ikut digambar, jadi gambar
+// Gambar batang (PNG transparan, 240 piksel per inci agar tajam). Bayangan ikut digambar, jadi gambar
 // dibuat lebih besar dari batangnya sebesar BAR_PAD (dipakai lagi saat menempatkan gambar).
 const barCache = new Map()
 function barData(e) {
@@ -70,32 +70,27 @@ function barData(e) {
   roundedPath(g, x, y, w, h, r.top, r.bottom)
 
   if (e.kind === 'track') {
-    g.fillStyle = 'rgba(20, 60, 45, 0.09)'
+    g.fillStyle = 'rgba(20, 60, 45, 0.06)'
     g.fill()
     g.save()
     g.clip()
-    let gr = g.createLinearGradient(0, y, 0, y + Math.min(h, h * 0.12 + 0.02 * S))
-    gr.addColorStop(0, 'rgba(0, 0, 0, 0.16)')
-    gr.addColorStop(1, 'rgba(0, 0, 0, 0)')
-    g.fillStyle = gr
-    g.fillRect(x, y, w, h)
-    gr = g.createLinearGradient(x, 0, x + w * 0.22, 0)
-    gr.addColorStop(0, 'rgba(0, 0, 0, 0.07)')
+    const gr = g.createLinearGradient(0, y, 0, y + Math.min(h, 0.05 * S))
+    gr.addColorStop(0, 'rgba(0, 0, 0, 0.08)')
     gr.addColorStop(1, 'rgba(0, 0, 0, 0)')
     g.fillStyle = gr
     g.fillRect(x, y, w, h)
     g.restore()
     roundedPath(g, x, y, w, h, r.top, r.bottom)
-    g.strokeStyle = 'rgba(255, 255, 255, 0.8)'
+    g.strokeStyle = 'rgba(255, 255, 255, 0.6)'
     g.lineWidth = 1.5
     g.stroke()
   } else {
     const p = barPalette(e.color)
     g.globalAlpha = e.kind === 'flat' ? 0.8 : 1
     g.save()
-    g.shadowColor = 'rgba(15, 40, 30, 0.28)'
-    g.shadowBlur = 0.11 * S
-    g.shadowOffsetY = 0.045 * S
+    g.shadowColor = `rgba(15, 40, 30, ${BAR_SHADOW.alpha})`
+    g.shadowBlur = BAR_SHADOW.blurIn * S
+    g.shadowOffsetY = BAR_SHADOW.offsetIn * S
     g.fillStyle = rgbStr(p.mid)
     g.fill()
     g.restore()
