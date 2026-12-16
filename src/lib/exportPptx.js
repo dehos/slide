@@ -1,11 +1,13 @@
 import { buildSlides } from './deckModel'
 import { FONT, H, ORB, W, layoutSlide } from './layout'
+import { BAR_PAD, GLOSS, barPalette, barRadii, rgbStr } from './bar3d'
 import { MORPH_PPT_MS, morphName } from './morph'
 
 // Export memakai daftar elemen yang sama dengan renderer web (layout.js).
 // Hasilnya objek asli PowerPoint (kotak dan teks), bukan screenshot:
 // - kartu kaca = bentuk dengan isian transparan + bayangan (blur latar tidak ada di PowerPoint)
 // - bola hijau = gambar PNG dengan gradasi yang sama dengan di web (PowerPoint library tidak punya gradasi bentuk)
+// - batang 3D halus = gambar PNG per batang (silinder: gradasi, kilau, bayangan lembut) dengan resep yang sama dengan web
 // - foto sales = gambar PNG asli dari database, digambar sebelum kartu target sehingga tertutup kartu transparan
 // - judul dua warna = teks asli dengan beberapa warna, tetap bisa diedit
 // - Morph: nama setiap objek diawali "!!" (PowerPoint mencocokkan objek bernama sama antar slide), dan
@@ -29,6 +31,87 @@ function orbData() {
   // pptxgenjs menerima "image/png;base64,..." tanpa awalan "data:"
   orbCache = cv.toDataURL('image/png').replace(/^data:/, '')
   return orbCache
+}
+
+// Jalur persegi panjang dengan sudut atas dan bawah berbeda (atas membulat penuh, bawah sedikit).
+function roundedPath(g, x, y, w, h, rt, rb) {
+  const k = Math.min(1, h / (rt + rb || 1))
+  const a = rt * k
+  const b = rb * k
+  g.beginPath()
+  g.moveTo(x + a, y)
+  g.lineTo(x + w - a, y)
+  g.arcTo(x + w, y, x + w, y + a, a)
+  g.lineTo(x + w, y + h - b)
+  g.arcTo(x + w, y + h, x + w - b, y + h, b)
+  g.lineTo(x + b, y + h)
+  g.arcTo(x, y + h, x, y + h - b, b)
+  g.lineTo(x, y + a)
+  g.arcTo(x, y, x + a, y, a)
+  g.closePath()
+}
+
+// Gambar batang 3D (PNG transparan, 240 piksel per inci agar tajam). Bayangan ikut digambar, jadi gambar
+// dibuat lebih besar dari batangnya sebesar BAR_PAD (dipakai lagi saat menempatkan gambar).
+const barCache = new Map()
+function barData(e) {
+  const key = `${e.kind}|${e.color}|${Math.round(e.w * 1000)}|${Math.round(e.h * 1000)}`
+  if (barCache.has(key)) return barCache.get(key)
+  const S = 240
+  const cv = document.createElement('canvas')
+  cv.width = Math.ceil((e.w + 2 * BAR_PAD.x) * S)
+  cv.height = Math.ceil((e.h + BAR_PAD.top + BAR_PAD.bottom) * S)
+  const g = cv.getContext('2d')
+  const x = BAR_PAD.x * S
+  const y = BAR_PAD.top * S
+  const w = e.w * S
+  const h = e.h * S
+  const r = barRadii(w, h)
+  roundedPath(g, x, y, w, h, r.top, r.bottom)
+
+  if (e.kind === 'track') {
+    g.fillStyle = 'rgba(20, 60, 45, 0.09)'
+    g.fill()
+    g.save()
+    g.clip()
+    let gr = g.createLinearGradient(0, y, 0, y + Math.min(h, h * 0.12 + 0.02 * S))
+    gr.addColorStop(0, 'rgba(0, 0, 0, 0.16)')
+    gr.addColorStop(1, 'rgba(0, 0, 0, 0)')
+    g.fillStyle = gr
+    g.fillRect(x, y, w, h)
+    gr = g.createLinearGradient(x, 0, x + w * 0.22, 0)
+    gr.addColorStop(0, 'rgba(0, 0, 0, 0.07)')
+    gr.addColorStop(1, 'rgba(0, 0, 0, 0)')
+    g.fillStyle = gr
+    g.fillRect(x, y, w, h)
+    g.restore()
+    roundedPath(g, x, y, w, h, r.top, r.bottom)
+    g.strokeStyle = 'rgba(255, 255, 255, 0.8)'
+    g.lineWidth = 1.5
+    g.stroke()
+  } else {
+    const p = barPalette(e.color)
+    g.globalAlpha = e.kind === 'flat' ? 0.8 : 1
+    g.save()
+    g.shadowColor = 'rgba(15, 40, 30, 0.28)'
+    g.shadowBlur = 0.11 * S
+    g.shadowOffsetY = 0.045 * S
+    g.fillStyle = rgbStr(p.mid)
+    g.fill()
+    g.restore()
+    const body = g.createLinearGradient(x, 0, x + w, 0)
+    p.stops.forEach(([o, k]) => body.addColorStop(o, rgbStr(p[k])))
+    g.fillStyle = body
+    g.fill()
+    const gloss = g.createLinearGradient(x, 0, x + w, 0)
+    GLOSS.forEach(([o, a]) => gloss.addColorStop(o, `rgba(255, 255, 255, ${a})`))
+    g.fillStyle = gloss
+    g.fill()
+    g.globalAlpha = 1
+  }
+  const data = cv.toDataURL('image/png').replace(/^data:/, '')
+  barCache.set(key, data)
+  return data
 }
 
 const transparency = (alpha) => Math.round((1 - (alpha ?? 1)) * 100)
@@ -86,6 +169,15 @@ export async function exportPptx(deck) {
       const objectName = morphName(e.id)
       if (e.type === 'orb') {
         sl.addImage({ data: orbData(), x: e.x, y: e.y, w: e.w, h: e.h, objectName })
+      } else if (e.type === 'bar') {
+        sl.addImage({
+          data: barData(e),
+          x: e.x - BAR_PAD.x,
+          y: e.y - BAR_PAD.top,
+          w: e.w + 2 * BAR_PAD.x,
+          h: e.h + BAR_PAD.top + BAR_PAD.bottom,
+          objectName,
+        })
       } else if (e.type === 'photo') {
         sl.addImage({ data: e.src.replace(/^data:/, ''), x: e.x, y: e.y, w: e.w, h: e.h, objectName })
       } else if (e.type === 'rect') {

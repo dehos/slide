@@ -1,6 +1,7 @@
 import { memo, useEffect, useRef, useState } from 'react'
 import { cn } from '../lib/utils'
 import { H, ORB, W, FONT, layoutSlide } from '../lib/layout'
+import { GLOSS, barPalette, barRadii, rgbStr } from '../lib/bar3d'
 import { MORPH_MS } from '../lib/morph'
 
 const pc = (v, total) => `${(v / total) * 100}%`
@@ -77,6 +78,32 @@ function useMorph(elements, slideKey, enabled) {
   return order.current.filter((id) => byId.has(id)).map((id) => byId.get(id))
 }
 
+// Batang 3D halus (silinder). Resep warna dan bentuk dari bar3d.js, sama dengan gambar batang di export PPTX.
+function barStyle(e, box, lite) {
+  const r = barRadii(e.w, e.h)
+  const radius = `${(r.top / W) * 100}cqw ${(r.top / W) * 100}cqw ${(r.bottom / W) * 100}cqw ${(r.bottom / W) * 100}cqw`
+  if (e.kind === 'track') {
+    return {
+      ...box,
+      boxSizing: 'border-box',
+      borderRadius: radius,
+      background: 'rgba(20, 60, 45, 0.09)',
+      border: '1px solid rgba(255, 255, 255, 0.8)',
+      boxShadow: lite ? undefined : 'inset 0 0.25cqw 0.55cqw rgba(0, 0, 0, 0.16), inset 0.15cqw 0 0.35cqw rgba(0, 0, 0, 0.07)',
+    }
+  }
+  const p = barPalette(e.color)
+  const body = `linear-gradient(90deg, ${p.stops.map(([o, k]) => `${rgbStr(p[k])} ${o * 100}%`).join(', ')})`
+  const gloss = `linear-gradient(90deg, ${GLOSS.map(([o, a]) => `rgba(255, 255, 255, ${a}) ${o * 100}%`).join(', ')})`
+  return {
+    ...box,
+    borderRadius: radius,
+    background: `${gloss}, ${body}`,
+    opacity: e.kind === 'flat' ? 0.8 : undefined,
+    boxShadow: lite ? undefined : '0 0.45cqw 1.1cqw rgba(15, 40, 30, 0.28)',
+  }
+}
+
 function renderEl(e, lite, cls, z) {
   const box = {
     position: 'absolute',
@@ -89,6 +116,10 @@ function renderEl(e, lite, cls, z) {
 
   if (e.type === 'orb') {
     return <div key={e.id} className={cls} style={{ ...box, borderRadius: '50%', background: ORB_BG }} />
+  }
+
+  if (e.type === 'bar') {
+    return <div key={e.id} className={cls} style={barStyle(e, box, lite)} />
   }
 
   if (e.type === 'photo') {

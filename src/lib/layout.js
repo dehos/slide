@@ -1,4 +1,4 @@
-import { cell, monthLabel, monthsInRange, noTargetBrands, overall, rupiah, summarize, toNum } from './deckModel'
+import { cell, monthLabel, monthsInRange, overall, rupiah, summarize, toNum } from './deckModel'
 
 // Satu-satunya sumber tata letak slide. Satuan: inci pada kanvas 13,333 x 7,5.
 // Renderer web (SlideView) dan export PPTX (exportPptx) sama-sama membaca daftar elemen ini.
@@ -11,8 +11,8 @@ import { cell, monthLabel, monthsInRange, noTargetBrands, overall, rupiah, summa
 //   rect : fill, alpha (0-1), line, lineAlpha, radius (inci), shadow, blur (blur latar, hanya web)
 //   text : text atau runs[{text,color,bold,br}], size (pt), color, bold, align, valign ('top'|'middle')
 //   orb  : bola hijau bergradasi (w = h)
-//   photo: gambar (data URL PNG/JPEG) dengan rasio asli; digambar sebelum kartu kaca agar bisa tertutup kartu.
-//          Dipakai untuk foto sales dan untuk grafik donat persentase (ring), yang digambar sebagai PNG.
+//   photo: foto (data URL PNG/JPEG) dengan rasio asli; digambar sebelum kartu kaca agar bisa tertutup kartu
+//   bar  : batang 3D halus (lihat bar3d.js). kind: 'solid' (berwarna), 'flat' (abu, tanpa target), 'track' (jalur target, cekung)
 export const W = 13.333
 export const H = 7.5
 export const FONT = 'Arial'
@@ -28,12 +28,8 @@ export const C = {
   bad: 'D9534F',
 }
 
-// BIRU = brand yang tidak punya target (persen tidak bisa dihitung). Jangan dipakai untuk hal lain.
-export const BLUE = '2F80ED'
-
-// Warna batang brand di grafik omzet (urutan sama dengan urutan brand di slide, maksimal 3 per slide).
-// Sengaja tanpa warna biru, karena biru khusus untuk brand tanpa target.
-const BRAND_COLORS = ['0B7A52', '18B56E', '8FE0B4', 'E8A33D', 'B6C94A']
+// Warna chip brand di bawah batang (urutan sama dengan urutan brand di slide, maksimal 3 per slide).
+const BRAND_COLORS = ['0B7A52', '18B56E', '2B6F8F', '8FE0B4', 'E8A33D']
 
 // Gradasi bola: dipakai CSS (web) dan canvas (PNG untuk PPTX) supaya tampilannya sama.
 export const ORB = {
@@ -62,41 +58,7 @@ const runsText = (id, x, y, w, h, runs, o = {}) => ({
 })
 const orb = (id, x, y, d) => ({ type: 'orb', id, x, y, w: d, h: d })
 const photo = (id, x, y, w, h, src) => ({ type: 'photo', id, x, y, w, h, src })
-
-// Grafik donat persentase: cincin abu (jalur) + busur berwarna sepanjang pct (0-1), mulai dari atas searah jarum jam.
-// Digambar sebagai PNG lewat canvas lalu dipakai sebagai elemen `photo`, sehingga web dan PPTX menampilkan hal yang sama
-// tanpa perubahan di renderer. Hasil disimpan per (persen dibulatkan, warna) agar tidak digambar ulang tiap render.
-const ringCache = new Map()
-function ringSrc(pct, color) {
-  const p = Math.round(Math.max(0, Math.min(1, pct || 0)) * 100)
-  const key = `${p}|${color}`
-  let src = ringCache.get(key)
-  if (!src) {
-    const s = 192
-    const cv = document.createElement('canvas')
-    cv.width = s
-    cv.height = s
-    const g = cv.getContext('2d')
-    const lw = s * 0.17
-    const r = (s - lw) / 2
-    g.lineWidth = lw
-    g.lineCap = 'round'
-    g.strokeStyle = `#${C.track}`
-    g.beginPath()
-    g.arc(s / 2, s / 2, r, 0, Math.PI * 2)
-    g.stroke()
-    if (p > 0) {
-      g.strokeStyle = `#${color}`
-      g.beginPath()
-      g.arc(s / 2, s / 2, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (p / 100))
-      g.stroke()
-    }
-    src = cv.toDataURL('image/png')
-    ringCache.set(key, src)
-  }
-  return src
-}
-const ring = (id, x, y, d, pct, color) => photo(id, x, y, d, d, ringSrc(pct, color))
+const bar = (id, x, y, w, h, kind, color) => ({ type: 'bar', id, x, y, w, h, kind, color })
 
 const glass = (id, x, y, w, h, radius = 0.25, o = {}) =>
   rect(id, x, y, w, h, { fill: 'FFFFFF', alpha: 0.55, line: 'FFFFFF', lineAlpha: 0.9, radius, shadow: true, blur: true, ...o })
@@ -106,10 +68,49 @@ const arrowBtn = (id, x, y, d = 0.38) => [
   text(`${id}-a`, x, y, d, d, '→', { size: 12, bold: true, color: C.green, align: 'center', valign: 'middle' }),
 ]
 
+// ===== Warna persen capaian: merah (0%) lewat kuning ke hijau (100%), mulus. Di atas 100% hijau tua (teal). =====
+function hslHex(h, s, l) {
+  const sat = s / 100
+  const lig = l / 100
+  const k = (n) => (n + h / 30) % 12
+  const a = sat * Math.min(lig, 1 - lig)
+  const f = (n) => lig - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)))
+  const x = (v) => Math.round(v * 255).toString(16).padStart(2, '0')
+  return `${x(f(0))}${x(f(8))}${x(f(4))}`.toUpperCase()
+}
+const clamp01 = (p) => Math.max(0, Math.min(p, 1))
+// "Lewat target" mengikuti angka yang tampil (dibulatkan), supaya 100,3% tidak tampil sebagai "100% ▲".
+const isOver = (p) => Math.round(p * 100) > 100
+// untuk teks angka
 function pctTone(p) {
-  if (p < 0.5) return C.bad
-  if (p < 0.8) return C.warn
-  return C.green
+  return isOver(p) ? hslHex(160, 70, 30) : hslHex(clamp01(p) * 120, 68, 36)
+}
+// untuk batang dan bar (sedikit lebih terang)
+function pctFill(p) {
+  return isOver(p) ? hslHex(160, 70, 32) : hslHex(clamp01(p) * 120, 72, 44)
+}
+// untuk pil: latar muda + teks gelap dengan hue sama
+function pctPill(p) {
+  if (isOver(p)) return { fill: hslHex(160, 50, 88), ink: hslHex(160, 70, 20) }
+  const h = clamp01(p) * 120
+  return { fill: hslHex(h, 70, 90), ink: hslHex(h, 75, 22) }
+}
+
+// Warna teks (gelap/putih) yang terbaca di atas warna latar tertentu.
+function inkOn(hex) {
+  const n = parseInt(hex, 16)
+  const lum = 0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)
+  return lum > 150 ? C.ink : 'FFFFFF'
+}
+
+// Kode singkat brand (huruf awal; bila kembar pakai 2-3 huruf) untuk chip di bawah batang dan legenda.
+function brandCodes(brands) {
+  const names = brands.map((b) => String(b.name || '?').trim().toUpperCase())
+  for (const n of [1, 2, 3]) {
+    const codes = names.map((s) => s.replace(/[^A-Z0-9]/g, '').slice(0, n) || '?')
+    if (new Set(codes).size === codes.length) return codes
+  }
+  return names.map((_, i) => String(i + 1))
 }
 
 function rangeLabel(range) {
@@ -247,28 +248,6 @@ function photoColumn(els, deck, s, contentH) {
   return { colX, colW, cardY, cardH: 3.05, contentY: py + ph + 0.12 }
 }
 
-// Barisan foto SEMUA sales di tepi bawah slide penutup (termasuk sales yang diblokir atau berstatus admin).
-// Foto berdempetan tanpa jarak, rata bawah slide, urutan mengikuti urutan sales. Semua foto setinggi sama
-// (lebar mengikuti rasio asli) sehingga barisan selebar slide dengan margin 0,3 inci; bila sales sedikit,
-// tinggi dibatasi 3,2 inci dan barisan diletakkan di tengah.
-function salesPhotoRow(deck) {
-  const list = []
-  for (const s of deck.sales || []) {
-    const src = deck.photos?.[s.id]
-    if (typeof src === 'string' && src.startsWith('data:image/')) list.push({ id: s.id, src, ar: imageAspect(src) })
-  }
-  if (!list.length) return []
-  const margin = 0.3
-  const sumAr = list.reduce((a, p) => a + p.ar, 0)
-  const h = Math.min((W - margin * 2) / sumAr, 3.2)
-  let x = (W - sumAr * h) / 2
-  return list.map((p) => {
-    const el = photo(`sp-${p.id}`, x, H - h, p.ar * h, h, p.src)
-    x += p.ar * h
-    return el
-  })
-}
-
 function cover(slide, deck) {
   const c = deck.cover || {}
   const months = monthsInRange(deck.range?.from, deck.range?.to)
@@ -284,36 +263,28 @@ function cover(slide, deck) {
   els.push(glass('stat-c', 8.3, 1.9, 4.2, 3.7, 0.3))
   els.push(text('stat-l', 8.6, 2.2, 3.6, 0.3, 'Total omzet semua sales', { size: 12, color: C.muted }))
   els.push(text('stat-v', 8.6, 2.65, 3.6, 0.6, st.total == null ? '—' : rupiah(st.total), { size: 24, bold: true, color: C.green }))
-  els.push(text('stat-t', 8.6, 3.3, 3.6, 0.3, st.total == null ? 'Belum ada omzet yang terisi' : st.target ? `dari target ${rupiah(st.target)}` : 'tanpa target', { size: 11, color: C.muted }))
-  // Capaian sebagai donat. Biru bila omzet ada tetapi tidak ada target sama sekali.
-  const hasP = st.pct != null
-  const blue = !hasP && st.total != null
-  if (st.total != null) {
-    els.push(ring('stat-ring', 8.6, 3.85, 1.3, hasP ? Math.min(st.pct, 1) : 1, hasP ? pctTone(st.pct) : BLUE))
-  }
-  els.push(text('stat-p', 8.6, 3.85, 1.3, 1.3, hasP ? `${Math.round(st.pct * 100)}%` : blue ? compact(st.total) : '', { size: hasP ? 20 : 13, bold: true, color: hasP ? pctTone(st.pct) : BLUE, align: 'center', valign: 'middle' }))
-  els.push(text('stat-pl', 10.1, 4.2, 2.2, 0.6, hasP ? 'capaian terhadap target' : blue ? 'tanpa target' : '', { size: 11, bold: blue, color: blue ? BLUE : C.muted, valign: 'middle' }))
+  els.push(text('stat-t', 8.6, 3.3, 3.6, 0.3, st.total == null ? 'Belum ada omzet yang terisi' : `dari target ${rupiah(st.target)}`, { size: 11, color: C.muted }))
+  els.push(text('stat-p', 8.6, 3.95, 3.6, 0.9, st.pct == null ? '' : `${Math.round(st.pct * 100)}%`, { size: 48, bold: true, color: st.pct == null ? C.muted : pctTone(st.pct) }))
+  els.push(text('stat-pl', 8.6, 4.95, 3.6, 0.3, st.pct == null ? '' : 'capaian terhadap target', { size: 11, color: C.muted }))
   return { bg: C.bg, elements: els }
 }
 
-// Slide penutup. Bila ada foto sales, barisan foto berdempetan memenuhi tepi bawah slide dan judul serta teks
-// penutup naik supaya tidak tertabrak foto. Nomor halaman digambar setelah foto sehingga tetap terlihat.
 function closing(slide, deck) {
   const c = deck.closing || {}
-  const row = salesPhotoRow(deck)
-  const up = row.length > 0
-  const els = [...backdrop(slide), ...row, ...chrome(slide)]
-  els.push(runsText('!!title', 1.6, up ? 1.3 : 2.4, 10.5, 1.4, twoTone(c.title), { size: 58 }))
-  els.push(...arrowBtn('cap-btn', 1.6, up ? 2.9 : 4.2, 0.42))
-  els.push(text('sub', 2.25, up ? 2.99 : 4.2, 9, up ? 1.5 : 1.8, c.sub || '', { size: 14, color: C.muted, valign: up ? 'top' : 'middle' }))
+  const els = [...backdrop(slide), ...chrome(slide)]
+  els.push(runsText('!!title', 1.6, 2.4, 10.5, 1.4, twoTone(c.title), { size: 58 }))
+  els.push(...arrowBtn('cap-btn', 1.6, 4.2, 0.42))
+  els.push(text('sub', 2.25, 4.2, 9, 1.8, c.sub || '', { size: 14, color: C.muted, valign: 'middle' }))
   return { bg: C.bg, elements: els }
 }
 
 // Slide sales (maksimal 3 brand). Semua angka PER BULAN, tanpa akumulasi antar bulan.
-// Sorotan utama: grafik omzet per bulan (kartu besar di kiri). Tiap bulan satu kelompok batang, satu batang per brand
-// (warna sesuai legenda), garis hitam = target, persen capaian di atas batang, nama bulan di bawah sumbu, lalu satu baris
-// per brand berisi omzet / target. Brand TANPA TARGET digambar BIRU. Kolom kanan: foto di atas kartu capaian
-// (donat persentase bulan terakhir yang terisi).
+// Sorotan utama: grafik omzet per bulan (kartu besar di kiri). Tiap bulan satu kelompok batang 3D halus, satu batang
+// per brand. Batang berwarna sesuai persen capaian (merah 0% ke hijau 100%, hijau tua bila lewat 100%) dan tumbuh di
+// dalam jalur cekung setinggi target; bila lewat target, batang menyembul di atas jalur (garis putih tipis = tinggi target).
+// Di atas batang ada pil berisi persen (▲ bila lewat target). Brand tanpa target: batang abu-abu dan pil abu-abu berisi omzet.
+// Di bawah batang: chip kode brand, nama bulan, lalu satu baris per brand berisi omzet / target.
+// Kolom kanan: foto di atas kartu target (capaian bulan terakhir yang terisi).
 // Sales dengan kurang dari 2 brand hanya punya satu slide (slide.merged): kartu kanan berisi Kesimpulan
 // (akumulasi seluruh bulan boleh di sini).
 function sales(slide, deck) {
@@ -322,6 +293,7 @@ function sales(slide, deck) {
   const months = monthsInRange(deck.range?.from, deck.range?.to)
   const brands = slide.brands || []
   const nb = brands.length
+  const codes = brandCodes(brands)
   const els = [...backdrop(slide), ...chrome(slide)]
   els.push(runsText('!!title', 0.8, 0.62, 8.4, 0.65, twoTone(s.name), { size: 30 }))
   const sub = `Omzet dan target per bulan · ${rangeLabel(deck.range)}${slide.pages > 1 ? ` · halaman ${slide.page + 1} dari ${slide.pages}` : ''}`
@@ -341,17 +313,11 @@ function sales(slide, deck) {
   const maxV = Math.max(0, ...per.flatMap((pm) => pm.cells.map((c) => Math.max(c.t || 0, c.g || 0))))
   const { max, step } = niceScale(maxV)
 
-  // Brand tanpa target (di seluruh rentang bulan) -> biru.
-  const blueIds = new Set(noTargetBrands(s, months).map((b) => b.id))
-  const isBlue = brands.map((b) => blueIds.has(b.id))
-  const colorOf = (i) => (isBlue[i] ? BLUE : BRAND_COLORS[i % BRAND_COLORS.length])
-  const anyBlue = isBlue.some(Boolean)
-
   // ===== Grafik omzet (sorotan utama) =====
   const plotX = 1.85
   const plotW = 7.2
   const base = 4.85
-  const plotH = 2.0
+  const plotH = 1.9
   const yOf = (v) => base - (v / max) * plotH
 
   els.push(glass('chart-c', 0.8, 1.75, 8.6, 4.45, 0.25))
@@ -364,26 +330,13 @@ function sales(slide, deck) {
       5.45,
       0.25,
       brands.flatMap((b, i) => [
-        { text: '■ ', color: colorOf(i), bold: true },
-        { text: `${b.name}   `, color: C.ink, bold: true },
+        { text: '● ', color: BRAND_COLORS[i % BRAND_COLORS.length], bold: true },
+        { text: `${codes[i]} ${b.name}   `, color: C.ink, bold: true },
       ]),
       { size: 10, align: 'right' },
     ),
   )
-  els.push(
-    runsText(
-      'chart-s',
-      1.1,
-      2.23,
-      8.0,
-      0.22,
-      [
-        { text: 'Batang = omzet · garis hitam = target · persen = capaian bulan itu', color: C.muted },
-        ...(anyBlue ? [{ text: ' · ', color: C.muted }, { text: 'biru = brand tanpa target', color: BLUE, bold: true }] : []),
-      ],
-      { size: 9 },
-    ),
-  )
+  els.push(text('chart-s', 1.1, 2.23, 8.0, 0.22, 'Batang = omzet · jalur abu = target · pil = capaian bulan itu (merah 0% ke hijau 100%)', { size: 9, color: C.muted }))
 
   if (hasData) {
     for (let k = 0; k * step <= max + 1e-9; k += 1) {
@@ -397,45 +350,53 @@ function sales(slide, deck) {
 
   const gw = plotW / Math.max(months.length, 1)
   const gap = 0.04
-  const bw = Math.max(0.12, Math.min(months.length <= 2 ? 0.9 : 0.6, (gw * 0.8 - (nb - 1) * gap) / Math.max(nb, 1)))
+  const bw = Math.max(0.14, Math.min(months.length <= 2 ? 0.9 : 0.6, (gw * 0.8 - (nb - 1) * gap) / Math.max(nb, 1)))
   const groupW = nb * bw + (nb - 1) * gap
-  const lsize = bw < 0.34 ? 8 : 9
+  const pillSize = 8
+  // Bila pil terlalu lebar untuk batang yang berdekatan, pil batang bernomor ganjil dinaikkan agar tidak bertumpuk.
+  const stagger = 4 * pillSize * 0.0078 + 0.16 > bw + gap
   per.forEach((pm, j) => {
     const gx = plotX + gw * j
-    els.push(text(`mo-${j}`, gx, base + 0.08, gw, 0.22, monthLabel(pm.mk), { size: 10, bold: true, color: C.ink, align: 'center' }))
+    els.push(text(`mo-${j}`, gx, base + 0.3, gw, 0.22, monthLabel(pm.mk), { size: 10, bold: true, color: C.ink, align: 'center' }))
     pm.cells.forEach((c, i) => {
       const x = gx + (gw - groupW) / 2 + i * (bw + gap)
-      const color = colorOf(i)
+      const brandColor = BRAND_COLORS[i % BRAND_COLORS.length]
+      const chipW = Math.min(bw, 0.32)
+      els.push(rect(`ch-${j}-${i}`, x + (bw - chipW) / 2, base + 0.06, chipW, 0.2, { fill: brandColor, radius: 0.05 }))
+      els.push(text(`cl-${j}-${i}`, x + (bw - chipW) / 2, base + 0.06, chipW, 0.2, codes[i], { size: 7.5, bold: true, color: inkOn(brandColor), align: 'center', valign: 'middle' }))
+
       if (c.t == null) {
-        els.push(text(`lb-${j}-${i}`, x - 0.04, base - 0.24, bw + 0.08, 0.2, '—', { size: lsize, color: C.muted, align: 'center' }))
+        els.push(text(`lb-${j}-${i}`, x - 0.04, base - 0.24, bw + 0.08, 0.2, '—', { size: pillSize, color: C.muted, align: 'center' }))
       } else {
-        const h = Math.max((c.t / max) * plotH, 0.02)
-        els.push(rect(`bar-${j}-${i}`, x, base - h, bw, h, { fill: color }))
-        let top = base - h
+        const hT = Math.max((c.t / max) * plotH, 0.03)
+        let topY = base - hT
         if (c.g > 0) {
-          const yT = yOf(c.g)
-          els.push(rect(`tg-${j}-${i}`, x - 0.03, yT - 0.015, bw + 0.06, 0.03, { fill: C.ink }))
-          top = Math.min(top, yT)
+          const hG = Math.max((c.g / max) * plotH, 0.03)
+          els.push(bar(`tr-${j}-${i}`, x, base - hG, bw, hG, 'track', 'DDE3DF'))
+          els.push(bar(`bar-${j}-${i}`, x, base - hT, bw, hT, 'solid', pctFill(c.pct)))
+          if (c.t > c.g) els.push(rect(`tg-${j}-${i}`, x + 0.03, base - hG - 0.01, bw - 0.06, 0.02, { fill: 'FFFFFF', alpha: 0.85 }))
+          topY = base - Math.max(hT, hG)
+        } else {
+          els.push(bar(`bar-${j}-${i}`, x, base - hT, bw, hT, 'flat', 'A9AFAB'))
         }
-        els.push(
-          text(`lb-${j}-${i}`, x - 0.04, top - 0.24, bw + 0.08, 0.2, c.pct != null ? `${Math.round(c.pct * 100)}%` : compact(c.t), {
-            size: lsize,
-            bold: true,
-            color: c.pct != null ? pctTone(c.pct) : isBlue[i] ? BLUE : C.muted,
-            align: 'center',
-          }),
-        )
+        const txt = c.pct != null ? `${Math.round(c.pct * 100)}%${isOver(c.pct) ? ' ▲' : ''}` : compact(c.t)
+        const pw = Math.max(0.36, txt.length * pillSize * 0.0078 + 0.16)
+        const py = topY - 0.27 - (stagger && i % 2 ? 0.22 : 0)
+        const look = c.pct != null ? pctPill(c.pct) : { fill: 'E4E7E5', ink: C.muted }
+        els.push(rect(`pl-${j}-${i}`, x + bw / 2 - pw / 2, py, pw, 0.2, { fill: look.fill, radius: 0.1 }))
+        els.push(text(`lb-${j}-${i}`, x + bw / 2 - pw / 2, py, pw, 0.2, txt, { size: pillSize, bold: true, color: look.ink, align: 'center', valign: 'middle' }))
       }
+
       const line = c.t == null ? '—' : c.g > 0 ? `${compact(c.t)} / ${compact(c.g)}` : compact(c.t)
       els.push(
         runsText(
           `dt-${j}-${i}`,
           gx,
-          base + 0.34 + i * 0.2,
+          base + 0.54 + i * 0.19,
           gw,
-          0.2,
+          0.19,
           [
-            { text: '■ ', color, bold: true },
+            { text: `${codes[i]}  `, color: C.ink, bold: true },
             { text: line, color: C.muted },
           ],
           { size: 7.5, align: 'center' },
@@ -444,7 +405,7 @@ function sales(slide, deck) {
     })
   })
 
-  // ===== Kolom kanan: foto + kartu capaian (donat) =====
+  // ===== Kolom kanan: foto + kartu target =====
   const col = photoColumn(els, deck, s, 1.8)
   els.push(glass('target-c', col.colX, col.cardY, col.colW, col.cardH, 0.25))
   const tx = col.colX + 0.3
@@ -457,66 +418,40 @@ function sales(slide, deck) {
     const st = summarize(s, months)
     const lastM = [...st.perMonth].reverse().find((m) => m.total != null)
     change = lastM?.change ?? null
-    card = { label: 'Kesimpulan', pct: st.pct, total: st.total, target: st.target, noT: 0 }
+    card = { label: 'Kesimpulan', pct: st.pct, total: st.total, target: st.target }
   } else {
     let lastJ = -1
     per.forEach((pm, j) => {
       if (pm.cells.some((c) => c.t != null)) lastJ = j
     })
-    let mt = null // omzet semua brand bulan itu
-    let mtT = 0 // omzet brand yang punya target (pembilang persen)
-    let mg = 0 // target (penyebut persen)
-    let noT = 0
+    let mt = null
+    let mg = 0
     if (lastJ >= 0) {
       per[lastJ].cells.forEach((c) => {
-        if (c.t == null) return
-        mt = (mt || 0) + c.t
-        if (c.g > 0) {
-          mtT += c.t
+        if (c.t != null) {
+          mt = (mt || 0) + c.t
           mg += c.g
-        } else {
-          noT += 1
         }
       })
     }
     card = {
       label: lastJ >= 0 ? `Capaian ${monthLabel(per[lastJ].mk)}` : 'Capaian bulan ini',
-      pct: mg > 0 ? mtT / mg : null,
+      pct: mt != null && mg > 0 ? mt / mg : null,
       total: mt,
       target: mg,
-      noT,
     }
   }
-  const hasP = card.pct != null
-  const blueOnly = !hasP && card.total != null // ada omzet, tetapi tanpa target
-  const rd = 0.95
   els.push(text('target-l', tx, y0, tw, 0.26, card.label, { size: 11, bold: true, color: C.green }))
-  els.push(ring('target-ring', tx, y0 + 0.3, rd, hasP ? Math.min(card.pct, 1) : blueOnly ? 1 : 0, hasP ? pctTone(card.pct) : BLUE))
-  els.push(
-    text('target-p', tx, y0 + 0.3, rd, rd, hasP ? `${Math.round(card.pct * 100)}%` : blueOnly ? compact(card.total) : '—', {
-      size: hasP ? 15 : 11,
-      bold: true,
-      color: hasP ? pctTone(card.pct) : blueOnly ? BLUE : C.muted,
-      align: 'center',
-      valign: 'middle',
-    }),
-  )
-  const rx = tx + rd + 0.15
-  const rw = tw - rd - 0.15
-  els.push(text('target-v', rx, y0 + 0.4, rw, 0.25, card.total == null ? 'Belum ada omzet' : rupiah(card.total), { size: 10.5, bold: true, color: C.ink }))
-  els.push(
-    text('target-t', rx, y0 + 0.68, rw, 0.22, hasP ? `target ${compact(card.target)}` : blueOnly ? 'Tanpa target' : '', {
-      size: 9,
-      bold: blueOnly,
-      color: blueOnly ? BLUE : C.muted,
-    }),
-  )
-  if (!slide.merged && card.noT > 0 && hasP) {
-    els.push(text('target-n', tx, y0 + 1.4, tw, 0.22, `${card.noT} brand tanpa target tidak dihitung`, { size: 8.5, bold: true, color: BLUE }))
+  els.push(text('target-p', tx, y0 + 0.26, tw, 0.62, card.pct == null ? '—' : `${Math.round(card.pct * 100)}%${isOver(card.pct) ? ' ▲' : ''}`, { size: 36, bold: true, color: card.pct == null ? C.muted : pctTone(card.pct) }))
+  els.push(rect('target-tr', tx, y0 + 0.92, tw, 0.12, { fill: C.track, radius: 0.06 }))
+  if (card.pct != null && card.pct > 0) {
+    els.push(rect('target-bar', tx, y0 + 0.92, tw * Math.min(card.pct, 1), 0.12, { fill: pctFill(card.pct), radius: 0.06 }))
   }
+  els.push(text('target-v', tx, y0 + 1.1, tw, 0.25, card.total == null ? 'Belum ada omzet' : rupiah(card.total), { size: 11, bold: true, color: C.ink }))
+  els.push(text('target-t', tx, y0 + 1.33, tw, 0.22, card.total == null || !card.target ? '' : `dari target ${rupiah(card.target)}`, { size: 9, color: C.muted }))
   if (slide.merged && change != null) {
     const up = change >= 0
-    els.push(text('target-d', tx, y0 + 1.4, tw, 0.22, `${up ? '▲' : '▼'} ${Math.abs(Math.round(change * 100))}% dibanding bulan sebelumnya`, { size: 9, bold: true, color: up ? C.green : C.bad }))
+    els.push(text('target-d', tx, y0 + 1.56, tw, 0.22, `${up ? '▲' : '▼'} ${Math.abs(Math.round(change * 100))}% dibanding bulan sebelumnya`, { size: 9, bold: true, color: up ? C.green : C.bad }))
   }
 
   els.push(...notePill(s))
@@ -526,7 +461,6 @@ function sales(slide, deck) {
 // Slide Kesimpulan (sales dengan 2 brand atau lebih): total semua brand per bulan (omzet, target, capaian, naik/turun
 // vs bulan sebelumnya), lalu brand tertinggi dan brand yang perlu perhatian (akumulasi seluruh bulan boleh di sini).
 // Foto sales tetap tampil di atas kartu di kolom kanan, sama seperti slide brand.
-// Capaian per bulan berupa donat kecil; biru bila bulan itu ada omzet tetapi tidak ada target.
 function summary(slide, deck) {
   const s = (deck.sales || []).find((x) => x.id === slide.salesId)
   if (!s) return { bg: C.bg, elements: [] }
@@ -542,27 +476,19 @@ function summary(slide, deck) {
   els.push(text('h-m', 1.1, 2.4, 0.9, 0.22, 'Bulan', head))
   els.push(text('h-v', 2.0, 2.4, 1.9, 0.22, 'Omzet', { ...head, align: 'right' }))
   els.push(text('h-g', 4.0, 2.4, 1.9, 0.22, 'Target', { ...head, align: 'right' }))
-  els.push(text('h-p', 6.3, 2.4, 1.6, 0.22, 'Capaian', head))
+  els.push(text('h-p', 7.4, 2.4, 0.75, 0.22, 'Capaian', { ...head, align: 'right' }))
   els.push(text('h-c', 8.2, 2.4, 1.0, 0.22, 'Vs bulan lalu', { ...head, align: 'right' }))
   const rh = Math.min(0.62, (6.0 - 2.75) / Math.max(st.perMonth.length, 1))
   st.perMonth.forEach((m, j) => {
     const y = 2.75 + j * rh
-    const hasP = m.pct != null
-    const blue = !hasP && m.total != null
     els.push(text(`t-m-${j}`, 1.1, y, 0.9, 0.3, monthLabel(m.mk), { size: 11, color: C.muted }))
     els.push(text(`t-v-${j}`, 2.0, y, 1.9, 0.3, m.total == null ? '—' : rupiah(m.total), { size: 10.5, bold: true, align: 'right', color: C.ink }))
     els.push(text(`t-g-${j}`, 4.0, y, 1.9, 0.3, m.total == null || !m.target ? '—' : rupiah(m.target), { size: 10, align: 'right', color: C.muted }))
-    if (m.total != null) {
-      els.push(ring(`t-r-${j}`, 6.3, y, 0.32, hasP ? Math.min(m.pct, 1) : 1, hasP ? pctTone(m.pct) : BLUE))
+    els.push(rect(`t-tr-${j}`, 6.05, y + 0.1, 1.3, 0.1, { fill: C.track, radius: 0.05 }))
+    if (m.pct != null && m.pct > 0) {
+      els.push(rect(`t-bar-${j}`, 6.05, y + 0.1, 1.3 * Math.min(m.pct, 1), 0.1, { fill: pctFill(m.pct), radius: 0.05 }))
     }
-    els.push(
-      text(`t-p-${j}`, 6.72, y, 1.4, 0.32, hasP ? `${Math.round(m.pct * 100)}%` : blue ? 'Tanpa target' : '', {
-        size: hasP ? 11 : 9,
-        bold: true,
-        color: hasP ? pctTone(m.pct) : blue ? BLUE : C.muted,
-        valign: 'middle',
-      }),
-    )
+    els.push(text(`t-p-${j}`, 7.4, y, 0.75, 0.3, m.pct == null ? '' : `${Math.round(m.pct * 100)}%`, { size: 11, bold: true, align: 'right', color: m.pct == null ? C.muted : pctTone(m.pct) }))
     if (m.change != null) {
       const up = m.change >= 0
       els.push(text(`t-c-${j}`, 8.2, y, 1.0, 0.3, `${up ? '▲' : '▼'} ${Math.abs(Math.round(m.change * 100))}%`, { size: 11, bold: true, align: 'right', color: up ? C.green : C.bad }))
@@ -574,26 +500,23 @@ function summary(slide, deck) {
   els.push(glass('target-c', col.colX, col.cardY, col.colW, col.cardH, 0.25))
   const tx = col.colX + 0.3
   const tw = col.colW - 0.6
-  const statRow = (id, y, label, b, color) => {
+  const statRow = (id, y, label, b) => {
     els.push(text(`${id}-l`, tx, y, tw, 0.22, label, { size: 10, bold: true, color: C.green }))
     if (b) {
       els.push(text(`${id}-n`, tx, y + 0.22, tw - 1.05, 0.3, b.name, { size: 14, bold: true, color: C.ink }))
-      els.push(text(`${id}-p`, tx + tw - 1.0, y + 0.1, 1.0, 0.5, `${Math.round(b.pct * 100)}%`, { size: 24, bold: true, align: 'right', color }))
+      els.push(text(`${id}-p`, tx + tw - 1.0, y + 0.1, 1.0, 0.5, `${Math.round(b.pct * 100)}%`, { size: 24, bold: true, align: 'right', color: pctTone(b.pct) }))
       els.push(text(`${id}-t`, tx, y + 0.54, tw, 0.22, `${compact(b.total)} dari ${compact(b.target)}`, { size: 9, color: C.muted }))
     } else {
       els.push(text(`${id}-n`, tx, y + 0.28, tw, 0.4, '—', { size: 20, bold: true, color: C.muted }))
     }
   }
-  statRow('top', col.contentY, 'Brand tertinggi', st.top, C.green)
-  statRow('low', col.contentY + 0.9, 'Perlu perhatian', st.low, C.bad)
+  statRow('top', col.contentY, 'Brand tertinggi', st.top)
+  statRow('low', col.contentY + 0.9, 'Perlu perhatian', st.low)
 
-  // Brand tanpa target tidak ikut peringkat dan hitungan persen; sebutkan namanya supaya jelas.
-  const noT = noTargetBrands(s, months)
-  let note =
+  const note =
     st.total != null
       ? `Total ${rangeLabel(deck.range)}: ${rupiah(st.total)} dari target ${rupiah(st.target)}${st.pct != null ? ` (${Math.round(st.pct * 100)}%)` : ''}.`
       : 'Belum ada omzet yang terisi untuk sales ini.'
-  if (noT.length) note += ` Tanpa target (biru, tidak dihitung persen): ${noT.map((b) => b.name).join(', ')}.`
   els.push(glass('note-c', 0.8, 6.35, 11.4, 0.62, 0.31))
   els.push(text('note', 1.1, 6.35, 10.8, 0.62, note, { size: 11, color: C.muted, valign: 'middle' }))
   return { bg: C.bg, elements: els }
