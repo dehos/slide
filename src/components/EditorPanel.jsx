@@ -8,6 +8,23 @@ import { Tabs, TabsList, TabsTrigger } from './ui/tabs'
 // Tab bulan cukup nama bulan (Sep, Okt, Nov); rentang maksimal 6 bulan jadi tidak ada nama kembar.
 const monthShort = (key) => monthLabel(key).split(' ')[0]
 
+// Biru = brand tanpa target (sama dengan BLUE di layout.js).
+const BLUE = '#2F80ED'
+
+// Omzet sudah terisi tetapi target kosong: persen tidak bisa dihitung, ditandai biru (di slide juga biru).
+const noTarget = (c) => !c.skip && toNum(c.total) != null && !toNum(c.target)
+
+function BlueDot({ className }) {
+  return (
+    <span
+      className={cn('inline-block size-2.5 rounded-full align-middle', className)}
+      style={{ background: BLUE }}
+      title="Tanpa target (biru di slide)"
+      aria-label="Tanpa target"
+    />
+  )
+}
+
 function Field({ label, htmlFor, children }) {
   return (
     <div className="space-y-1.5">
@@ -69,7 +86,7 @@ function BrandRow({ b, c, month, canEdit, setCell, onTargetBlur }) {
         onBlur={onTargetBlur}
       />
       <div className="text-right text-sm font-bold tabular-nums" style={p == null ? undefined : { color: pctColor(p) }}>
-        {p == null ? <span className="font-normal text-muted">—</span> : Math.round(p * 100)}
+        {p != null ? Math.round(p * 100) : noTarget(c) ? <BlueDot /> : <span className="font-normal text-muted">—</span>}
       </div>
     </div>
   )
@@ -175,6 +192,8 @@ function SalesPanel({ slide, deck, canEdit, updateSales }) {
     else e.target.blur()
   }
 
+  const anyNoTarget = slide.brands.some((b) => noTarget(sales.data?.[month]?.[b.id] || {}))
+
   return (
     <div ref={ref} onKeyDown={onKeyDown} className="space-y-4">
       <div>
@@ -213,6 +232,12 @@ function SalesPanel({ slide, deck, canEdit, updateSales }) {
               onTargetBlur={() => spreadTarget(b.id)}
             />
           ))}
+          {anyNoTarget && (
+            <div className="flex items-center gap-1.5 text-[11px] font-medium" style={{ color: BLUE }}>
+              <BlueDot />
+              Tanpa target: persen tidak dihitung, ditampilkan biru di slide
+            </div>
+          )}
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line pt-2.5 text-[11px] text-muted">
             <span>Lewati bulan ini:</span>
             {slide.brands.map((b) => (
