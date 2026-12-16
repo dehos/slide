@@ -6,6 +6,7 @@ import { MORPH_PPT_MS, morphName } from './morph'
 // Hasilnya objek asli PowerPoint (kotak dan teks), bukan screenshot:
 // - kartu kaca = bentuk dengan isian transparan + bayangan (blur latar tidak ada di PowerPoint)
 // - bola hijau = gambar PNG dengan gradasi yang sama dengan di web (PowerPoint library tidak punya gradasi bentuk)
+// - foto sales = gambar PNG asli dari database, digambar sebelum kartu target sehingga tertutup kartu transparan
 // - judul dua warna = teks asli dengan beberapa warna, tetap bisa diedit
 // - Morph: nama setiap objek diawali "!!" (PowerPoint mencocokkan objek bernama sama antar slide), dan
 //   transisi Morph ditulis langsung ke XML tiap slide (slide ke-2 dan seterusnya) setelah file dibuat.
@@ -85,6 +86,8 @@ export async function exportPptx(deck) {
       const objectName = morphName(e.id)
       if (e.type === 'orb') {
         sl.addImage({ data: orbData(), x: e.x, y: e.y, w: e.w, h: e.h, objectName })
+      } else if (e.type === 'photo') {
+        sl.addImage({ data: e.src.replace(/^data:/, ''), x: e.x, y: e.y, w: e.w, h: e.h, objectName })
       } else if (e.type === 'rect') {
         const circle = e.radius && Math.abs(e.w - e.h) < 0.001 && e.radius >= e.w / 2 - 0.001
         const shape = circle ? pptx.ShapeType.ellipse : e.radius ? pptx.ShapeType.roundRect : pptx.ShapeType.rect

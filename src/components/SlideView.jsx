@@ -91,6 +91,20 @@ function renderEl(e, lite, cls, z) {
     return <div key={e.id} className={cls} style={{ ...box, borderRadius: '50%', background: ORB_BG }} />
   }
 
+  if (e.type === 'photo') {
+    return (
+      <img
+        key={e.id}
+        className={cls}
+        src={e.src}
+        alt=""
+        draggable={false}
+        decoding="async"
+        style={{ ...box, objectFit: 'contain', objectPosition: 'center bottom', pointerEvents: 'none', userSelect: 'none' }}
+      />
+    )
+  }
+
   if (e.type === 'rect') {
     return (
       <div
@@ -169,5 +183,6 @@ export const SlideView = memo(
     (a.slide.kind !== 'cover' || a.deck.sales === b.deck.sales) &&
     a.deck.cover === b.deck.cover &&
     a.deck.closing === b.deck.closing &&
-    a.deck.range === b.deck.range,
+    a.deck.range === b.deck.range &&
+    a.deck.photos === b.deck.photos,
 )
