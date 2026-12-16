@@ -8,6 +8,7 @@ import {
   PanelRightClose,
   PanelRightOpen,
   Play,
+  ShieldCheck,
 } from 'lucide-react'
 import { buildSlides } from './lib/deckModel'
 import { exportPptx } from './lib/exportPptx'
@@ -20,6 +21,7 @@ import { SlideView } from './components/SlideView'
 import { SlideList } from './components/SlideList'
 import { EditorPanel } from './components/EditorPanel'
 import { LoginDialog } from './components/LoginDialog'
+import { AdminDialog } from './components/AdminDialog'
 import { PresentMode } from './components/PresentMode'
 
 const STORE = 'slide.sales'
@@ -57,6 +59,7 @@ export default function App() {
   const [index, setIndex] = useState(0)
   const [tab, setTab] = useState('edit') // HP: 'edit' atau 'slide'
   const [loginOpen, setLoginOpen] = useState(false)
+  const [adminOpen, setAdminOpen] = useState(false)
   const [presenting, setPresenting] = useState(false)
   const [exporting, setExporting] = useState(false)
   const [focus, setFocus] = useState(false) // desktop: sembunyikan daftar slide dan panel agar kanvas lebih besar
@@ -80,7 +83,7 @@ export default function App() {
   // Panah kiri/kanan pindah slide (tidak aktif saat mengetik di kolom isian atau dialog terbuka).
   useEffect(() => {
     const onKey = (e) => {
-      if (presenting || loginOpen) return
+      if (presenting || loginOpen || adminOpen) return
       const t = e.target
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return
       const max = slides.length - 1
@@ -94,7 +97,7 @@ export default function App() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [presenting, loginOpen, slides.length])
+  }, [presenting, loginOpen, adminOpen, slides.length])
 
   function onSession(s) {
     setSession(s)
@@ -114,6 +117,7 @@ export default function App() {
     saveNow()
     sessionStorage.removeItem(STORE)
     if (session?.role === 'admin') await logoutAdmin()
+    setAdminOpen(false)
     setSession(null)
   }
 
@@ -145,6 +149,15 @@ export default function App() {
   }
 
   const go = (d) => setIndex(Math.max(0, Math.min(slides.length - 1, safeIndex + d)))
+
+  // Dipakai menu admin: lompat ke slide brand pertama milik sales tertentu.
+  const gotoSales = (id) => {
+    const i = slides.findIndex((x) => x.kind === 'sales' && x.salesId === id)
+    if (i >= 0) {
+      setIndex(i)
+      setTab('edit')
+    }
+  }
 
   const panel = (
     <EditorPanel
@@ -191,9 +204,14 @@ export default function App() {
         <Play /> <span className="hidden sm:inline">Presentasi</span>
       </Button>
       {session?.role === 'admin' && (
-        <Button variant="outline" size="sm" onClick={download} disabled={exporting}>
-          <Download /> <span className="hidden sm:inline">{exporting ? 'Membuat…' : 'PPTX'}</span>
-        </Button>
+        <>
+          <Button variant="outline" size="sm" onClick={() => setAdminOpen(true)} aria-label="Menu admin">
+            <ShieldCheck /> <span className="hidden sm:inline">Admin</span>
+          </Button>
+          <Button variant="outline" size="sm" onClick={download} disabled={exporting} aria-label="Unduh PPTX">
+            <Download /> <span className="hidden sm:inline">{exporting ? 'Membuat…' : 'PPTX'}</span>
+          </Button>
+        </>
       )}
       {session ? (
         <Button variant="ghost" size="icon" onClick={logout} aria-label="Keluar">
@@ -222,6 +240,9 @@ export default function App() {
   const overlays = (
     <>
       <LoginDialog open={loginOpen} onOpenChange={setLoginOpen} onSession={onSession} />
+      {session?.role === 'admin' && (
+        <AdminDialog open={adminOpen} onOpenChange={setAdminOpen} deck={deck} onGoto={gotoSales} />
+      )}
       {presenting && (
         <PresentMode slides={slides} deck={deck} index={safeIndex} onIndex={setIndex} onClose={() => setPresenting(false)} />
       )}
