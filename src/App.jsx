@@ -72,6 +72,8 @@ export default function App() {
   const safeIndex = Math.min(index, Math.max(slides.length - 1, 0))
   const slide = slides[safeIndex]
 
+  // Editor hanya ada di slide yang boleh diedit pengguna: admin di semua slide, sales hanya di slide brand miliknya.
+  // Di slide lain (sales lain, Kesimpulan, sampul, penutup) tempat editor dihilangkan, pengguna hanya melihat slide.
   const canEdit = useMemo(() => {
     if (!session || !slide || !deck) return false
     if (session.role === 'admin') return true
@@ -165,8 +167,6 @@ export default function App() {
       slide={slide}
       deck={deck}
       canEdit={canEdit}
-      loggedIn={!!session}
-      onLogin={() => setLoginOpen(true)}
       updateSales={updateSales}
       updateTop={updateTop}
     />
@@ -250,6 +250,8 @@ export default function App() {
   )
 
   if (isDesktop) {
+    // Panel kanan hanya terbuka di slide yang boleh diedit; di slide lain lebarnya menutup (kanvas melebar).
+    const showPanel = !focus && canEdit
     return (
       <div className="flex h-full flex-col pt-[env(safe-area-inset-top)]">
         {header}
@@ -260,9 +262,15 @@ export default function App() {
             </aside>
           )}
           <main className="min-h-0 min-w-0 flex-1 p-5 [container-type:size]">{canvas}</main>
-          {!focus && (
-            <aside className="scroll-thin w-80 shrink-0 overflow-y-auto border-l border-line bg-ivory p-4">{panel}</aside>
-          )}
+          <aside
+            className={cn(
+              'shrink-0 overflow-hidden bg-ivory transition-[width] duration-300',
+              showPanel ? 'w-96 border-l border-line' : 'w-0',
+            )}
+            inert={!showPanel}
+          >
+            <div className="scroll-thin h-full w-96 overflow-y-auto p-4">{canEdit && panel}</div>
+          </aside>
         </div>
         {overlays}
       </div>
@@ -270,7 +278,15 @@ export default function App() {
   }
 
   // HP: slide selalu terlihat di atas, panel edit menempel di bawahnya (tidak menutupi slide),
-  // jadi perubahan angka langsung kelihatan saat mengetik.
+  // jadi perubahan angka langsung kelihatan saat mengetik. Di slide yang tidak boleh diedit,
+  // tab Edit hilang dan yang tersisa hanya kisi slide.
+  const activeTab = canEdit ? tab : 'slide'
+  const tabItems = canEdit
+    ? [
+        ['edit', 'Edit'],
+        ['slide', `Slide ${safeIndex + 1}/${slides.length}`],
+      ]
+    : [['slide', `Slide ${safeIndex + 1}/${slides.length}`]]
   return (
     <div className="flex h-full flex-col pt-[env(safe-area-inset-top)]">
       {header}
@@ -281,18 +297,15 @@ export default function App() {
             <ChevronLeft />
           </Button>
           <div className="flex flex-1 rounded-xl bg-black/5 p-1" role="tablist">
-            {[
-              ['edit', canEdit ? 'Edit' : 'Detail'],
-              ['slide', `Slide ${safeIndex + 1}/${slides.length}`],
-            ].map(([key, label]) => (
+            {tabItems.map(([key, label]) => (
               <button
                 key={key}
                 role="tab"
-                aria-selected={tab === key}
+                aria-selected={activeTab === key}
                 onClick={() => setTab(key)}
                 className={cn(
                   'flex-1 rounded-lg px-2 py-2 text-xs font-medium transition',
-                  tab === key ? 'bg-ivory text-brand shadow-sm' : 'text-muted',
+                  activeTab === key ? 'bg-ivory text-brand shadow-sm' : 'text-muted',
                 )}
               >
                 {label}
@@ -310,7 +323,7 @@ export default function App() {
           </Button>
         </div>
         <div className="scroll-thin min-h-0 flex-1 overflow-y-auto p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
-          {tab === 'edit' ? (
+          {activeTab === 'edit' ? (
             panel
           ) : (
             <SlideList

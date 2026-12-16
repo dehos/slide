@@ -1,10 +1,12 @@
 import { useRef, useState } from 'react'
-import { LogIn } from 'lucide-react'
-import { dots, monthLabel, monthsInRange, pctOf, rupiah, toNum } from '../lib/deckModel'
-import { Button } from './ui/button'
+import { dots, monthLabel, monthsInRange, pctOf, toNum } from '../lib/deckModel'
+import { cn } from '../lib/utils'
 import { Input, Textarea } from './ui/input'
 import { Label } from './ui/label'
 import { Tabs, TabsList, TabsTrigger } from './ui/tabs'
+
+// Tab bulan cukup nama bulan (Sep, Okt, Nov); rentang maksimal 6 bulan jadi tidak ada nama kembar.
+const monthShort = (key) => monthLabel(key).split(' ')[0]
 
 function Field({ label, htmlFor, children }) {
   return (
@@ -15,50 +17,62 @@ function Field({ label, htmlFor, children }) {
   )
 }
 
-// Kolom nominal: awalan Rp, rata kanan, pilih semua saat disentuh, keyboard angka.
-function MoneyInput({ id, value, onChange, disabled }) {
+// Kolom nominal ringkas (satuan Rp ada di judul kolom): rata kanan, pilih semua saat disentuh, keyboard angka.
+function MoneyInput({ id, label, value, onChange, onBlur, disabled }) {
   return (
-    <div className="relative">
-      <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-muted">Rp</span>
-      <Input
-        id={id}
-        data-nav="true"
-        inputMode="numeric"
-        enterKeyHint="next"
-        placeholder="0"
-        disabled={disabled}
-        className="pl-9 text-right tabular-nums"
-        value={dots(value)}
-        onFocus={(e) => e.target.select()}
-        onChange={(e) => onChange(e.target.value.replace(/\D/g, ''))}
-      />
-    </div>
+    <Input
+      id={id}
+      aria-label={label}
+      data-nav="true"
+      inputMode="numeric"
+      enterKeyHint="next"
+      placeholder="0"
+      disabled={disabled}
+      className="h-9 px-2 text-right text-sm tabular-nums"
+      value={dots(value)}
+      onFocus={(e) => e.target.select()}
+      onChange={(e) => onChange(e.target.value.replace(/\D/g, ''))}
+      onBlur={onBlur}
+    />
   )
 }
 
-function pctTone(p) {
-  if (p < 0.5) return '#D9534F'
-  if (p < 0.8) return '#E8A33D'
-  return '#2E9E5B'
+// Persen capaian: gradasi merah (0) sampai hijau (100). Di atas 100 tetap hijau.
+function pctColor(p) {
+  const x = Math.max(0, Math.min(p, 1))
+  return `hsl(${Math.round(x * 120)} 72% 36%)`
 }
 
-// Umpan balik langsung: persen capaian muncul begitu omzet dan target terisi.
-function Progress({ c }) {
-  const p = pctOf(c)
-  if (p != null) {
-    return (
-      <div className="flex items-center gap-2">
-        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-black/10">
-          <div className="h-full rounded-full" style={{ width: `${Math.min(p, 1) * 100}%`, background: pctTone(p) }} />
-        </div>
-        <span className="text-xs font-semibold tabular-nums" style={{ color: pctTone(p) }}>
-          {Math.round(p * 100)}%
-        </span>
+const ROW = 'grid grid-cols-[4.5rem_minmax(0,1fr)_minmax(0,1fr)_2.75rem] items-center gap-1.5'
+
+// Satu baris per brand: Brand | Omzet | Target | %
+function BrandRow({ b, c, month, canEdit, setCell, onTargetBlur }) {
+  const p = c.skip ? null : pctOf(c)
+  return (
+    <div className={ROW}>
+      <div className={cn('truncate text-sm font-semibold', c.skip ? 'text-muted line-through' : 'text-brand')} title={b.name}>
+        {b.name}
       </div>
-    )
-  }
-  if (toNum(c.total) != null) return <p className="text-xs text-muted">Isi target untuk melihat persen capaian.</p>
-  return <p className="text-xs text-muted">Isi omzet bulan ini.</p>
+      <MoneyInput
+        id={`${b.id}-${month}-total`}
+        label={`Omzet ${b.name}`}
+        value={c.total}
+        disabled={!canEdit || !!c.skip}
+        onChange={(v) => setCell(b.id, 'total', v)}
+      />
+      <MoneyInput
+        id={`${b.id}-${month}-target`}
+        label={`Target ${b.name}`}
+        value={c.target}
+        disabled={!canEdit || !!c.skip}
+        onChange={(v) => setCell(b.id, 'target', v)}
+        onBlur={onTargetBlur}
+      />
+      <div className="text-right text-sm font-bold tabular-nums" style={p == null ? undefined : { color: pctColor(p) }}>
+        {p == null ? <span className="font-normal text-muted">—</span> : Math.round(p * 100)}
+      </div>
+    </div>
+  )
 }
 
 function CoverPanel({ deck, canEdit, updateTop }) {
@@ -121,6 +135,36 @@ function SalesPanel({ slide, deck, canEdit, updateSales }) {
       return { ...s, data: { ...data, [month]: { ...m, [brandId]: { ...(m[brandId] || {}), [field]: value } } } }
     })
 
+  // Target pertama kali: begitu target sebuah brand diisi (saat kolom ditinggalkan), bulan lain di rentang yang
+  // targetnya masih kosong ikut diisi nilai yang sama. Bulan yang sudah punya target tidak disentuh, jadi setelah itu
+  // tiap bulan bebas diubah sendiri-sendiri.
+  const spreadTarget = (brandId) => {
+    const emptyOthers = (data) => months.filter((mk) => mk !== month && !toNum(data?.[mk]?.[brandId]?.target))
+    if (!toNum(sales.data?.[month]?.[brandId]?.target) || !emptyOthers(sales.data).length) return
+    updateSales(sales.id, (s) => {
+      const data = s.data || {}
+      const v = toNum(data[month]?.[brandId]?.target)
+      if (!v) return s
+      const next = { ...data }
+      for (const mk of emptyOthers(data)) {
+        next[mk] = { ...(data[mk] || {}), [brandId]: { ...(data[mk]?.[brandId] || {}), target: String(v) } }
+      }
+      return { ...s, data: next }
+    })
+  }
+
+  // Salin target bulan sebelumnya untuk brand yang targetnya bulan ini masih kosong.
+  const copyable = prevMonth
+    ? slide.brands.filter((b) => toNum(sales.data?.[prevMonth]?.[b.id]?.target) && !toNum(sales.data?.[month]?.[b.id]?.target))
+    : []
+  const copyPrev = () =>
+    updateSales(sales.id, (s) => {
+      const data = s.data || {}
+      const m = { ...(data[month] || {}) }
+      for (const b of copyable) m[b.id] = { ...(m[b.id] || {}), target: String(toNum(data[prevMonth]?.[b.id]?.target)) }
+      return { ...s, data: { ...data, [month]: m } }
+    })
+
   // Enter = pindah ke kolom berikutnya (praktis untuk mengisi banyak angka berturut-turut).
   const onKeyDown = (e) => {
     if (e.key !== 'Enter' || e.target.dataset?.nav !== 'true') return
@@ -142,58 +186,62 @@ function SalesPanel({ slide, deck, canEdit, updateSales }) {
           <TabsList>
             {months.map((m) => (
               <TabsTrigger key={m} value={m}>
-                {monthLabel(m)}
+                {monthShort(m)}
               </TabsTrigger>
             ))}
           </TabsList>
         </Tabs>
       )}
-      {slide.brands.length === 0 && <p className="text-sm text-muted">Sales ini belum punya brand.</p>}
-      {slide.brands.map((b) => {
-        const c = sales.data?.[month]?.[b.id] || {}
-        const prevTarget = prevMonth ? sales.data?.[prevMonth]?.[b.id]?.target : null
-        return (
-          <div key={b.id} className="space-y-2.5 rounded-2xl border border-line bg-white p-3">
-            <div className="flex items-center justify-between gap-2">
-              <div className="text-sm font-semibold text-brand">{b.name}</div>
-              <label className="flex items-center gap-1.5 text-[11px] text-muted">
+      {slide.brands.length === 0 ? (
+        <p className="text-sm text-muted">Sales ini belum punya brand.</p>
+      ) : (
+        <div className="space-y-2.5 rounded-2xl border border-line bg-white p-3">
+          <div className={cn(ROW, 'text-[11px] text-muted')}>
+            <div>Brand</div>
+            <div className="text-right">Omzet (Rp)</div>
+            <div className="text-right">Target (Rp)</div>
+            <div className="text-right">%</div>
+          </div>
+          {slide.brands.map((b) => (
+            <BrandRow
+              key={b.id}
+              b={b}
+              c={sales.data?.[month]?.[b.id] || {}}
+              month={month}
+              canEdit={canEdit}
+              setCell={setCell}
+              onTargetBlur={() => spreadTarget(b.id)}
+            />
+          ))}
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line pt-2.5 text-[11px] text-muted">
+            <span>Lewati bulan ini:</span>
+            {slide.brands.map((b) => (
+              <label key={b.id} className="flex items-center gap-1.5">
                 <input
                   type="checkbox"
                   className="size-4 accent-[#1b5e3a]"
-                  checked={!!c.skip}
+                  checked={!!sales.data?.[month]?.[b.id]?.skip}
                   disabled={!canEdit}
                   onChange={(e) => setCell(b.id, 'skip', e.target.checked)}
                 />
-                Lewati bulan ini
+                {b.name}
               </label>
-            </div>
-            {c.skip ? (
-              <p className="text-xs text-muted">Brand ini dilewati untuk {monthLabel(month)} dan tidak dihitung.</p>
-            ) : (
-              <>
-                <div className="grid grid-cols-2 gap-2">
-                  <Field label="Omzet" htmlFor={`${b.id}-${month}-total`}>
-                    <MoneyInput id={`${b.id}-${month}-total`} value={c.total} disabled={!canEdit} onChange={(v) => setCell(b.id, 'total', v)} />
-                  </Field>
-                  <Field label="Target" htmlFor={`${b.id}-${month}-target`}>
-                    <MoneyInput id={`${b.id}-${month}-target`} value={c.target} disabled={!canEdit} onChange={(v) => setCell(b.id, 'target', v)} />
-                  </Field>
-                </div>
-                {canEdit && toNum(prevTarget) && !toNum(c.target) && (
-                  <button
-                    type="button"
-                    className="w-full rounded-lg bg-brand-soft px-3 py-2 text-left text-xs font-medium text-brand hover:bg-brand-soft/70"
-                    onClick={() => setCell(b.id, 'target', String(prevTarget))}
-                  >
-                    Pakai target {monthLabel(prevMonth)}: {rupiah(toNum(prevTarget))}
-                  </button>
-                )}
-                <Progress c={c} />
-              </>
-            )}
+            ))}
           </div>
-        )
-      })}
+        </div>
+      )}
+      {canEdit && copyable.length > 0 && (
+        <button
+          type="button"
+          className="w-full rounded-lg bg-brand-soft px-3 py-2 text-left text-xs font-medium text-brand hover:bg-brand-soft/70"
+          onClick={copyPrev}
+        >
+          Salin target {monthShort(prevMonth)} ke bulan ini ({copyable.length} brand)
+        </button>
+      )}
+      <p className="text-[11px] text-muted">
+        Target yang pertama kali diisi otomatis dipakai bulan lain yang masih kosong. Setelah itu tiap bulan bisa diubah sendiri.
+      </p>
       <Field label="Catatan" htmlFor={`${sales.id}-note`}>
         <Textarea
           id={`${sales.id}-note`}
@@ -209,25 +257,14 @@ function SalesPanel({ slide, deck, canEdit, updateSales }) {
   )
 }
 
-export function EditorPanel({ slide, deck, canEdit, loggedIn, onLogin, updateSales, updateTop }) {
+// Panel hanya dirender bila pengguna boleh mengedit slide ini (App.jsx menyembunyikan tempatnya bila tidak):
+// sales hanya melihat slide sales lain, tanpa form.
+export function EditorPanel({ slide, deck, canEdit, updateSales, updateTop }) {
+  if (!canEdit) return null
   const isSummary = slide.kind === 'summary'
   const sales = isSummary ? deck.sales.find((s) => s.id === slide.salesId) : null
   return (
     <div className="space-y-4">
-      {!canEdit && !isSummary && (
-        <div className="space-y-2 rounded-xl bg-black/5 p-3">
-          <p className="text-xs text-muted">
-            {loggedIn
-              ? 'Slide ini bukan milikmu, jadi hanya bisa dilihat.'
-              : 'Mode lihat saja. Masuk dulu untuk mengubah angka dan catatan.'}
-          </p>
-          {!loggedIn && onLogin && (
-            <Button size="sm" className="w-full" onClick={onLogin}>
-              <LogIn /> Masuk untuk mengedit
-            </Button>
-          )}
-        </div>
-      )}
       {isSummary && (
         <div className="space-y-2">
           <div>
