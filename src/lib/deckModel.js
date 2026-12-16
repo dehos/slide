@@ -1,8 +1,11 @@
 // Model data bersama: dipakai editor, renderer, dan export PPTX.
 // Bentuk deck mengikuti baris lp_deck.data yang sudah ada:
-// { cover, closing, range:{from,to}, sales:[{id,name,note,brands:[{id,name}],data:{'YYYY-MM':{brandId:{total,target,skip}}}}] }
+// { cover, closing, range:{from,to}, sales:[{id,name,note,brands:[{id,name}],data:{'YYYY-MM':{brandId:{total,target,skip}}}}], photos:{idSales:dataURL} }
 
 const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
+
+// Maksimal brand dalam satu slide sales.
+export const MAX_BRANDS_PER_SLIDE = 3
 
 export function monthsInRange(from, to) {
   if (!from || !to) return []
@@ -55,6 +58,8 @@ export function pctOf(c) {
 
 // Ringkasan satu sales untuk slide Kesimpulan. Hanya membandingkan brand di dalam sales yang sama.
 // Aturan sama dengan slide brand: bulan "skip" diabaikan, dan target hanya dihitung bila omzet bulan itu terisi.
+// Akumulasi seluruh bulan (total, target, pct, brand tertinggi/terendah) hanya dipakai di Kesimpulan;
+// slide brand menampilkan angka per bulan.
 export function summarize(s, months) {
   const brands = s.brands || []
   const perMonth = months.map((mk) => {
@@ -135,12 +140,21 @@ function chunkEven(list, max) {
   return out
 }
 
+// Susunan slide:
+// - sales dengan kurang dari 2 brand: satu slide saja (kesimpulan digabung di slide itu, merged: true)
+// - sales dengan 2 brand atau lebih: slide brand (maks. MAX_BRANDS_PER_SLIDE brand per slide, dibagi rata)
+//   lalu satu slide Kesimpulan
 export function buildSlides(deck) {
   const out = [{ key: 'cover', kind: 'cover' }]
   for (const s of deck.sales || []) {
-    const pages = chunkEven(s.brands || [], 5)
-    pages.forEach((brands, i) =>
-      out.push({ key: `s:${s.id}:${i}`, kind: 'sales', salesId: s.id, brands, page: i, pages: pages.length }),
+    const brands = s.brands || []
+    if (brands.length < 2) {
+      out.push({ key: `s:${s.id}:0`, kind: 'sales', salesId: s.id, brands, page: 0, pages: 1, merged: true })
+      continue
+    }
+    const pages = chunkEven(brands, MAX_BRANDS_PER_SLIDE)
+    pages.forEach((pageBrands, i) =>
+      out.push({ key: `s:${s.id}:${i}`, kind: 'sales', salesId: s.id, brands: pageBrands, page: i, pages: pages.length }),
     )
     out.push({ key: `sum:${s.id}`, kind: 'summary', salesId: s.id })
   }
