@@ -247,6 +247,28 @@ function photoColumn(els, deck, s, contentH) {
   return { colX, colW, cardY, cardH: 3.05, contentY: py + ph + 0.12 }
 }
 
+// Barisan foto SEMUA sales di tepi bawah slide penutup (termasuk sales yang diblokir atau berstatus admin).
+// Foto berdempetan tanpa jarak, rata bawah slide, urutan mengikuti urutan sales. Semua foto setinggi sama
+// (lebar mengikuti rasio asli) sehingga barisan selebar slide dengan margin 0,3 inci; bila sales sedikit,
+// tinggi dibatasi 3,2 inci dan barisan diletakkan di tengah.
+function salesPhotoRow(deck) {
+  const list = []
+  for (const s of deck.sales || []) {
+    const src = deck.photos?.[s.id]
+    if (typeof src === 'string' && src.startsWith('data:image/')) list.push({ id: s.id, src, ar: imageAspect(src) })
+  }
+  if (!list.length) return []
+  const margin = 0.3
+  const sumAr = list.reduce((a, p) => a + p.ar, 0)
+  const h = Math.min((W - margin * 2) / sumAr, 3.2)
+  let x = (W - sumAr * h) / 2
+  return list.map((p) => {
+    const el = photo(`sp-${p.id}`, x, H - h, p.ar * h, h, p.src)
+    x += p.ar * h
+    return el
+  })
+}
+
 function cover(slide, deck) {
   const c = deck.cover || {}
   const months = monthsInRange(deck.range?.from, deck.range?.to)
@@ -274,12 +296,16 @@ function cover(slide, deck) {
   return { bg: C.bg, elements: els }
 }
 
+// Slide penutup. Bila ada foto sales, barisan foto berdempetan memenuhi tepi bawah slide dan judul serta teks
+// penutup naik supaya tidak tertabrak foto. Nomor halaman digambar setelah foto sehingga tetap terlihat.
 function closing(slide, deck) {
   const c = deck.closing || {}
-  const els = [...backdrop(slide), ...chrome(slide)]
-  els.push(runsText('!!title', 1.6, 2.4, 10.5, 1.4, twoTone(c.title), { size: 58 }))
-  els.push(...arrowBtn('cap-btn', 1.6, 4.2, 0.42))
-  els.push(text('sub', 2.25, 4.2, 9, 1.8, c.sub || '', { size: 14, color: C.muted, valign: 'middle' }))
+  const row = salesPhotoRow(deck)
+  const up = row.length > 0
+  const els = [...backdrop(slide), ...row, ...chrome(slide)]
+  els.push(runsText('!!title', 1.6, up ? 1.3 : 2.4, 10.5, 1.4, twoTone(c.title), { size: 58 }))
+  els.push(...arrowBtn('cap-btn', 1.6, up ? 2.9 : 4.2, 0.42))
+  els.push(text('sub', 2.25, up ? 2.99 : 4.2, 9, up ? 1.5 : 1.8, c.sub || '', { size: 14, color: C.muted, valign: up ? 'top' : 'middle' }))
   return { bg: C.bg, elements: els }
 }
 
