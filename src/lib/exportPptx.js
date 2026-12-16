@@ -1,11 +1,14 @@
 import { buildSlides } from './deckModel'
 import { FONT, H, ORB, W, layoutSlide } from './layout'
+import { MORPH_PPT_MS, morphName } from './morph'
 
 // Export memakai daftar elemen yang sama dengan renderer web (layout.js).
 // Hasilnya objek asli PowerPoint (kotak dan teks), bukan screenshot:
 // - kartu kaca = bentuk dengan isian transparan + bayangan (blur latar tidak ada di PowerPoint)
 // - bola hijau = gambar PNG dengan gradasi yang sama dengan di web (PowerPoint library tidak punya gradasi bentuk)
 // - judul dua warna = teks asli dengan beberapa warna, tetap bisa diedit
+// - Morph: nama setiap objek diawali "!!" (PowerPoint mencocokkan objek bernama sama antar slide), dan
+//   transisi Morph ditulis langsung ke XML tiap slide (slide ke-2 dan seterusnya) setelah file dibuat.
 
 let orbCache = null
 function orbData() {
@@ -29,6 +32,43 @@ function orbData() {
 
 const transparency = (alpha) => Math.round((1 - (alpha ?? 1)) * 100)
 
+// PptxGenJS tidak punya API transisi, jadi XML-nya disisipkan sendiri ke tiap slide.
+// Format sama dengan yang ditulis PowerPoint: Morph untuk PowerPoint 2019/365, cadangan fade untuk versi lama.
+const MORPH_XML =
+  '<mc:AlternateContent xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006">' +
+  '<mc:Choice xmlns:p159="http://schemas.microsoft.com/office/powerpoint/2015/09/main" Requires="p159">' +
+  `<p:transition spd="slow" xmlns:p14="http://schemas.microsoft.com/office/powerpoint/2010/main" p14:dur="${MORPH_PPT_MS}">` +
+  '<p159:morph option="byObject"/></p:transition></mc:Choice>' +
+  '<mc:Fallback><p:transition spd="slow"><p:fade/></p:transition></mc:Fallback></mc:AlternateContent>'
+
+async function addMorphTransitions(data) {
+  const { default: JSZip } = await import('jszip')
+  const zip = await JSZip.loadAsync(data)
+  const files = Object.keys(zip.files)
+    .map((name) => ({ name, m: /^ppt\/slides\/slide(\d+)\.xml$/.exec(name) }))
+    .filter((f) => f.m)
+    .sort((a, b) => Number(a.m[1]) - Number(b.m[1]))
+  // Transisi dipasang di slide tujuan, jadi slide pertama tidak perlu.
+  for (const f of files.slice(1)) {
+    const xml = await zip.file(f.name).async('string')
+    if (xml.includes('<p:transition') || xml.includes('p159:morph') || !xml.includes('</p:clrMapOvr>')) continue
+    zip.file(f.name, xml.replace('</p:clrMapOvr>', () => `</p:clrMapOvr>${MORPH_XML}`))
+  }
+  return zip.generateAsync({ type: 'arraybuffer', compression: 'DEFLATE' })
+}
+
+function saveFile(data, fileName) {
+  const blob = new Blob([data], { type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = fileName
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 5000)
+}
+
 export async function exportPptx(deck) {
   const { default: PptxGenJS } = await import('pptxgenjs')
   const pptx = new PptxGenJS()
@@ -42,8 +82,9 @@ export async function exportPptx(deck) {
     sl.background = { color: bg }
     const notes = []
     for (const e of elements) {
+      const objectName = morphName(e.id)
       if (e.type === 'orb') {
-        sl.addImage({ data: orbData(), x: e.x, y: e.y, w: e.w, h: e.h, objectName: e.id })
+        sl.addImage({ data: orbData(), x: e.x, y: e.y, w: e.w, h: e.h, objectName })
       } else if (e.type === 'rect') {
         const circle = e.radius && Math.abs(e.w - e.h) < 0.001 && e.radius >= e.w / 2 - 0.001
         const shape = circle ? pptx.ShapeType.ellipse : e.radius ? pptx.ShapeType.roundRect : pptx.ShapeType.rect
@@ -60,7 +101,7 @@ export async function exportPptx(deck) {
           ...(e.shadow
             ? { shadow: { type: 'outer', color: '144630', opacity: 0.14, blur: 14, offset: 4, angle: 90 } }
             : {}),
-          objectName: e.id,
+          objectName,
         })
       } else if (e.text) {
         const content = e.runs
@@ -82,7 +123,7 @@ export async function exportPptx(deck) {
           valign: e.valign === 'middle' ? 'middle' : 'top',
           margin: 0,
           fit: 'none',
-          objectName: e.id,
+          objectName,
         })
         notes.push(e.text)
       }
@@ -91,5 +132,15 @@ export async function exportPptx(deck) {
   }
 
   const stamp = new Date().toISOString().slice(0, 10)
-  await pptx.writeFile({ fileName: `presentasi-${stamp}.pptx` })
+  const fileName = `presentasi-${stamp}.pptx`
+  const raw = await pptx.write({ outputType: 'arraybuffer' })
+  let out = raw
+  try {
+    out = await addMorphTransitions(raw)
+  } catch (err) {
+    // Bila penyisipan gagal, file tetap diunduh tanpa transisi (nama objek "!!" tetap ada,
+    // jadi Morph bisa dipasang manual lewat Transitions → Morph di PowerPoint).
+    console.warn('Transisi Morph tidak bisa disisipkan ke PPTX', err)
+  }
+  saveFile(out, fileName)
 }
