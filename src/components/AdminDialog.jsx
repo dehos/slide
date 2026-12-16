@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { describeActivity, progress, warnings } from '../lib/adminInsights'
 import { monthLabel } from '../lib/deckModel'
 import { cn } from '../lib/utils'
-import { fetchActivity } from '../services/deckService'
+import { blokirKey, fetchActivity, fetchBlocked, setSalesBlocked } from '../services/deckService'
 import { Button } from './ui/button'
 import { Sheet, SheetContent } from './ui/sheet'
 import { Tabs, TabsList, TabsTrigger } from './ui/tabs'
@@ -22,11 +22,16 @@ function formatTime(iso) {
   }
 }
 
-// Menu admin (hanya membaca): progres pengisian per sales, peringatan, dan riwayat aktivitas.
+// Menu admin: progres pengisian, peringatan, riwayat aktivitas (hanya membaca),
+// dan akses sales (blokir / buka blokir, dengan konfirmasi).
 export function AdminDialog({ open, onOpenChange, deck, onGoto }) {
   const [tab, setTab] = useState('progres')
   const [acts, setActs] = useState(null)
   const [actErr, setActErr] = useState('')
+  const [blocked, setBlocked] = useState(null) // Set nama ternormalisasi, null = belum dimuat
+  const [accErr, setAccErr] = useState('')
+  const [confirm, setConfirm] = useState(null) // id sales yang menunggu konfirmasi
+  const [busy, setBusy] = useState(null)
   const prog = useMemo(() => progress(deck), [deck])
   const warns = useMemo(() => warnings(deck), [deck])
   const warnCount = warns.filter((w) => w.level === 'warn').length
@@ -45,9 +50,42 @@ export function AdminDialog({ open, onOpenChange, deck, onGoto }) {
     }
   }, [open, tab])
 
+  useEffect(() => {
+    if (!open || tab !== 'akses') return
+    let alive = true
+    setBlocked(null)
+    setAccErr('')
+    setConfirm(null)
+    fetchBlocked()
+      .then((d) => alive && setBlocked(new Set(d)))
+      .catch((e) => alive && setAccErr(e.message || 'Gagal memuat daftar blokir.'))
+    return () => {
+      alive = false
+    }
+  }, [open, tab])
+
   const jump = (id) => {
     onGoto(id)
     onOpenChange(false)
+  }
+
+  async function toggle(s, nextBlocked) {
+    setBusy(s.id)
+    setAccErr('')
+    try {
+      await setSalesBlocked(s.name, nextBlocked)
+      setBlocked((prev) => {
+        const next = new Set(prev)
+        if (nextBlocked) next.add(blokirKey(s.name))
+        else next.delete(blokirKey(s.name))
+        return next
+      })
+      setConfirm(null)
+    } catch (e) {
+      setAccErr(e.message || 'Gagal mengubah akses.')
+    } finally {
+      setBusy(null)
+    }
   }
 
   return (
@@ -55,7 +93,7 @@ export function AdminDialog({ open, onOpenChange, deck, onGoto }) {
       <SheetContent
         side="center"
         title="Menu admin"
-        description="Progres pengisian, peringatan, dan riwayat aktivitas"
+        description="Progres pengisian, peringatan, riwayat aktivitas, dan akses sales"
         className="max-h-[86dvh] w-[min(94vw,44rem)] overflow-y-auto"
       >
         <div className="space-y-4">
@@ -66,6 +104,7 @@ export function AdminDialog({ open, onOpenChange, deck, onGoto }) {
                 Peringatan{warnCount ? ` (${warnCount})` : ''}
               </TabsTrigger>
               <TabsTrigger value="riwayat" className="flex-1">Riwayat</TabsTrigger>
+              <TabsTrigger value="akses" className="flex-1">Akses</TabsTrigger>
             </TabsList>
           </Tabs>
 
@@ -159,6 +198,58 @@ export function AdminDialog({ open, onOpenChange, deck, onGoto }) {
                 )
               })}
               <p className="pt-1 text-[11px] text-muted">Menampilkan 60 aktivitas terbaru.</p>
+            </div>
+          )}
+
+          {tab === 'akses' && (
+            <div className="space-y-3">
+              <p className="rounded-xl bg-black/5 p-3 text-xs text-muted">
+                Sales yang diblokir tidak bisa masuk dan tidak bisa menyimpan perubahan. Slide dan angka mereka tetap ada dan tidak berubah.
+                Blokir langsung berlaku di aplikasi presentasi lama juga, karena memakai daftar yang sama. Admin tidak terpengaruh.
+              </p>
+              {accErr && <p className="text-sm text-red-600">{accErr}</p>}
+              {!blocked && !accErr && <p className="text-sm text-muted">Memuat daftar akses…</p>}
+              {blocked &&
+                (deck.sales || []).map((s) => {
+                  const isBlocked = blocked.has(blokirKey(s.name))
+                  const asking = confirm === s.id
+                  return (
+                    <div key={s.id} className="flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-white p-3">
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-sm font-semibold">{s.name}</div>
+                        <span
+                          className={cn(
+                            'mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-medium',
+                            isBlocked ? 'bg-red-100 text-red-700' : 'bg-brand-soft text-brand',
+                          )}
+                        >
+                          {isBlocked ? 'Diblokir' : 'Aktif'}
+                        </span>
+                      </div>
+                      {asking ? (
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs text-muted">{isBlocked ? 'Buka blokir?' : 'Blokir sales ini?'}</span>
+                          <Button
+                            size="sm"
+                            variant={isBlocked ? 'default' : 'outline'}
+                            className={isBlocked ? '' : 'border-red-300 text-red-700 hover:bg-red-50'}
+                            disabled={busy === s.id}
+                            onClick={() => toggle(s, !isBlocked)}
+                          >
+                            {busy === s.id ? 'Menyimpan…' : isBlocked ? 'Ya, buka' : 'Ya, blokir'}
+                          </Button>
+                          <Button size="sm" variant="ghost" disabled={busy === s.id} onClick={() => setConfirm(null)}>
+                            Batal
+                          </Button>
+                        </div>
+                      ) : (
+                        <Button size="sm" variant="outline" onClick={() => setConfirm(s.id)}>
+                          {isBlocked ? 'Buka blokir' : 'Blokir'}
+                        </Button>
+                      )}
+                    </div>
+                  )
+                })}
             </div>
           )}
         </div>
