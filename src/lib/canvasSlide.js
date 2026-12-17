@@ -1,4 +1,5 @@
-// Slide Canvasing. Berkas ini menggantikan './layout' untuk SlideView dan exportPptx (lihat vite.config.js).
+// Berkas ini menggantikan './layout' untuk SlideView dan exportPptx (lihat vite.config.js).
+// Isinya: slide Canvasing, dan slide brand tanpa kartu total (total persen hanya di Kesimpulan).
 import { C, layoutSlide as baseLayout } from './layout'
 
 export * from './layout'
@@ -61,6 +62,18 @@ function canvasSlide(slide, deck) {
   return { bg: base.bg, elements: els }
 }
 
+// Sales yang punya slide Kesimpulan: slide brand tidak menjumlahkan brand. Kartu total dibuang,
+// foto sales diturunkan sejajar dengan tepi bawah kartu brand.
+function brandSlide(slide, deck) {
+  const base = baseLayout(slide, deck)
+  const elements = base.elements
+    .filter((e) => !e.id.startsWith('target-'))
+    .map((e) => (e.id === 'photo' ? { ...e, y: 6.2 - e.h } : e))
+  return { bg: base.bg, elements }
+}
+
 export function layoutSlide(slide, deck) {
-  return slide.kind === 'canvas' ? canvasSlide(slide, deck) : baseLayout(slide, deck)
+  if (slide.kind === 'canvas') return canvasSlide(slide, deck)
+  if (slide.kind === 'sales' && !slide.merged) return brandSlide(slide, deck)
+  return baseLayout(slide, deck)
 }
