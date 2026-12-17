@@ -120,7 +120,7 @@ function personSlide(slide, deck) {
         (st.low ? `  ·  Perlu perhatian: ${st.low.name} (${Math.round(st.low.pct * 100)}%)` : '')
       : null
   const els = base.elements
-    .filter((e) => !/^(photo$|target-|top-|low-)/.test(e.id))
+    .filter((e) => !/^(!!logo|photo$|target-|top-|low-)/.test(e.id))
     .map((e) => {
       if (e.id === 'note' && note) return { ...e, text: note }
       return /^(orb-|!!no|note)/.test(e.id) ? e : { ...e, x: e.x + dx }
