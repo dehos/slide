@@ -29,3 +29,46 @@ body {
   scrollbar-width: thin;
   scrollbar-color: #d6ccb6 transparent;
 }
+
+/* Skeleton: blok abu-krem dengan kilau yang bergeser dari kiri ke kanan (AppSkeleton.jsx). */
+.sk {
+  position: relative;
+  overflow: hidden;
+  background: #e9e3d4;
+}
+.sk::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.65), transparent);
+  animation: sk-shimmer 1.4s ease-in-out infinite;
+}
+@keyframes sk-shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+/* Aplikasi muncul perlahan saat menggantikan skeleton. */
+@keyframes sk-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.sk-fade {
+  animation: sk-fade 0.35s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sk::after {
+    animation: none;
+    display: none;
+  }
+  .sk-fade {
+    animation: none;
+  }
+}
