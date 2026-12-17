@@ -253,9 +253,10 @@ function closing(slide, deck) {
 // Slide sales (maksimal 3 brand). Semua angka PER BULAN, tanpa akumulasi antar bulan, dan tanpa teks penjelasan.
 // Satu kartu kaca per brand (lebar dibagi rata): nama brand di atas, lalu satu batang per bulan. Batang berwarna sesuai
 // persen capaian (merah 0% ke hijau 100%, hijau tua bila lewat 100%) dan tumbuh di dalam jalur setinggi target; bila
-// lewat target, batang menyembul di atas jalur (garis putih tipis = tinggi target). Pil tipis berisi persen di atas
-// batang (▲ bila lewat target). Brand tanpa target: batang abu-abu dan pil abu-abu berisi omzet. Di bawah batang:
-// nama bulan, omzet (tebal), target (abu). Skala tinggi dihitung per kartu (tiap brand memenuhi kartunya sendiri).
+// lewat target, batang menyembul di atas jalur (garis putih tipis = tinggi target). Pil berisi persen di atas batang
+// (▲ bila lewat target): cukup besar untuk dibaca, dengan bantalan kiri-kanan dan jarak dari batang; bila jarak antar
+// bulan sempit, pil bulan ganjil dinaikkan satu baris agar tidak berdempetan. Brand tanpa target: batang abu-abu dan
+// pil abu-abu berisi omzet. Di bawah batang: nama bulan, omzet (tebal), target (abu). Skala tinggi dihitung per kartu.
 // Kolom kanan: foto di atas kartu target (capaian bulan terakhir yang terisi).
 // Sales dengan kurang dari 2 brand hanya punya satu slide (slide.merged): kartu kanan berisi Kesimpulan
 // (akumulasi seluruh bulan boleh di sini).
@@ -288,7 +289,7 @@ function sales(slide, deck) {
   const cardY = 1.75
   const cardH = 4.45
   const base = 5.1
-  const plotH = 2.3
+  const plotH = 2.2
   const m = Math.max(months.length, 1)
   const cw = nb > 0 ? (areaW - (nb - 1) * gapC) / nb : areaW
 
@@ -311,20 +312,21 @@ function sales(slide, deck) {
     }
     const gw = innerW / m
     const bw = Math.max(0.14, Math.min(0.9, gw * 0.5))
-    const pillSize = 7.5
-    const lineSize = gw < 0.5 ? 7 : 8.5
-    // Bila pil terlalu lebar untuk jarak antar bulan, pil bulan bernomor ganjil dinaikkan agar tidak bertumpuk.
-    const stagger = 6 * pillSize * 0.0072 + 0.12 > gw
+    const pillSize = 9
+    const pillH = 0.22
+    const lineSize = gw < 0.5 ? 7.5 : 9
+    // Bila pil (kira-kira selebar "100%") hampir selebar jarak antar bulan, pil bulan ganjil dinaikkan satu baris.
+    const stagger = 4 * pillSize * 0.0078 + 0.2 > gw * 0.92
+    const yOf = (v) => base - (maxV > 0 ? (v / maxV) * plotH : 0)
     cells.forEach((c, j) => {
       const x0 = innerX + gw * j
       const bx = x0 + (gw - bw) / 2
       els.push(text(`mo-${i}-${j}`, x0, base + 0.1, gw, 0.22, shortMonth(months[j]), { size: 9, bold: true, color: C.ink, align: 'center' }))
 
       if (c.t == null) {
-        els.push(text(`lb-${i}-${j}`, x0, base - 0.24, gw, 0.2, '—', { size: pillSize, color: C.muted, align: 'center' }))
+        els.push(text(`lb-${i}-${j}`, x0, base - 0.26, gw, pillH, '—', { size: pillSize, color: C.muted, align: 'center', valign: 'middle' }))
         return
       }
-      const yOf = (v) => base - (maxV > 0 ? (v / maxV) * plotH : 0)
       const hT = Math.max(base - yOf(c.t), 0.03)
       let topY = base - hT
       if (c.g > 0) {
@@ -337,14 +339,14 @@ function sales(slide, deck) {
         els.push(bar(`bar-${i}-${j}`, bx, base - hT, bw, hT, 'flat', 'A9AFAB'))
       }
       const txt = c.pct != null ? `${Math.round(c.pct * 100)}%${isOver(c.pct) ? ' ▲' : ''}` : compact(c.t)
-      const pw = Math.max(0.32, txt.length * pillSize * 0.0072 + 0.12)
-      const py = topY - 0.24 - (stagger && j % 2 ? 0.2 : 0)
+      const pw = Math.max(0.42, txt.length * pillSize * 0.0078 + 0.2)
+      const py = topY - 0.28 - (stagger && j % 2 ? pillH + 0.04 : 0)
       const look = c.pct != null ? pctPill(c.pct) : { fill: 'E8EAE9', ink: C.muted }
-      els.push(rect(`pl-${i}-${j}`, x0 + gw / 2 - pw / 2, py, pw, 0.17, { fill: look.fill, radius: 0.085 }))
-      els.push(text(`lb-${i}-${j}`, x0 + gw / 2 - pw / 2, py, pw, 0.17, txt, { size: pillSize, color: look.ink, align: 'center', valign: 'middle' }))
+      els.push(rect(`pl-${i}-${j}`, x0 + gw / 2 - pw / 2, py, pw, pillH, { fill: look.fill, radius: pillH / 2 }))
+      els.push(text(`lb-${i}-${j}`, x0 + gw / 2 - pw / 2, py, pw, pillH, txt, { size: pillSize, color: look.ink, align: 'center', valign: 'middle' }))
 
-      els.push(text(`om-${i}-${j}`, x0, base + 0.34, gw, 0.2, compact(c.t), { size: lineSize, bold: true, color: C.ink, align: 'center' }))
-      if (c.g > 0) els.push(text(`ts-${i}-${j}`, x0, base + 0.54, gw, 0.2, compact(c.g), { size: lineSize, color: C.muted, align: 'center' }))
+      els.push(text(`om-${i}-${j}`, x0, base + 0.36, gw, 0.2, compact(c.t), { size: lineSize, bold: true, color: C.ink, align: 'center' }))
+      if (c.g > 0) els.push(text(`ts-${i}-${j}`, x0, base + 0.57, gw, 0.2, compact(c.g), { size: lineSize, color: C.muted, align: 'center' }))
     })
   })
 
