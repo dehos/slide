@@ -9,9 +9,29 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <!-- Skeleton awal: tampil sebelum JavaScript termuat; React menggantinya saat render pertama. -->
+    <style>
+      html, body, #root { height: 100%; margin: 0; background: #f4efe6; }
+      .boot { display: flex; flex-direction: column; height: 100%; font-family: system-ui, sans-serif; }
+      .boot-h { display: flex; align-items: center; gap: .5rem; padding: .5rem .75rem; background: #fffdf8; border-bottom: 1px solid #e4dccb; }
+      .boot-m { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: .75rem; }
+      .b { position: relative; overflow: hidden; display: block; background: #e9e3d4; border-radius: .375rem; }
+      .b::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent, rgba(255,255,255,.65), transparent); animation: boot-shimmer 1.4s ease-in-out infinite; }
+      .boot-c { width: min(100%, calc((100dvh - 8rem) * 16 / 9)); aspect-ratio: 16 / 9; border-radius: 1rem; }
+      @keyframes boot-shimmer { 100% { transform: translateX(100%); } }
+      @media (prefers-reduced-motion: reduce) { .b::after { animation: none; display: none; } }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="boot" aria-hidden="true">
+        <div class="boot-h">
+          <i class="b" style="width: 9rem; height: 1rem"></i>
+          <i class="b" style="width: 5rem; height: 2.25rem; margin-left: auto; border-radius: .75rem"></i>
+        </div>
+        <div class="boot-m"><i class="b boot-c"></i></div>
+      </div>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
