@@ -1,10 +1,12 @@
 // Berkas ini menggantikan './layout' untuk SlideView dan exportPptx (lihat vite.config.js).
-// Isinya: slide Canvasing, dan slide brand tanpa kartu total (total persen hanya di Kesimpulan).
+// Isinya: slide Canvasing, logo dihapus, foto sales di kiri dengan kartu kaca dan lingkaran persen.
+import { monthsInRange, rupiah, summarize } from './deckModel'
 import { C, layoutSlide as baseLayout } from './layout'
 
 export * from './layout'
 
 const text = (id, x, y, w, h, t, o) => ({ type: 'text', id, x, y, w, h, text: t, ...o })
+const glass = (id, x, y, w, h) => ({ type: 'rect', id, x, y, w, h, fill: 'FFFFFF', alpha: 0.55, line: 'FFFFFF', lineAlpha: 0.9, radius: 0.25, shadow: true, blur: true })
 const cut = (v, n) => {
   const t = String(v || '').trim()
   return t.length > n ? `${t.slice(0, n - 1)}…` : t
@@ -30,9 +32,9 @@ function ratio(src) {
 
 // Semua sales digabung: 2 x 2 kartu, foto di kiri, keterangan di kanan.
 function canvasSlide(slide, deck) {
-  // Latar bola, logo, dan nomor halaman diambil dari slide penutup.
+  // Latar bola dan nomor halaman diambil dari slide penutup.
   const base = baseLayout({ kind: 'closing', no: slide.no }, deck)
-  const els = base.elements.filter((e) => /^(orb-|!!)/.test(e.id) && e.id !== '!!title')
+  const els = base.elements.filter((e) => /^(orb-|!!no)/.test(e.id))
   els.push(text('!!title', 0.8, 0.62, 8.4, 0.65, 'Canvasing', { size: 30, bold: true, color: C.green }))
   if (slide.pages > 1) {
     els.push(text('sub', 0.8, 1.27, 8.4, 0.3, `Halaman ${slide.page + 1} dari ${slide.pages}`, { size: 12, color: C.muted }))
@@ -42,7 +44,7 @@ function canvasSlide(slide, deck) {
     const y = 1.75 + Math.floor(i / 2) * 2.6
     const tx = x + 2.55
     const tw = 3.0
-    els.push({ type: 'rect', id: `card-${i}`, x, y, w: 5.77, h: 2.45, fill: 'FFFFFF', alpha: 0.55, line: 'FFFFFF', lineAlpha: 0.9, radius: 0.25, shadow: true, blur: true })
+    els.push(glass(`card-${i}`, x, y, 5.77, 2.45))
     if (typeof c.foto === 'string' && c.foto.startsWith('data:image/')) {
       const ar = ratio(c.foto)
       const h = Math.min(2.15, 2.2 / ar)
@@ -62,18 +64,89 @@ function canvasSlide(slide, deck) {
   return { bg: base.bg, elements: els }
 }
 
-// Sales yang punya slide Kesimpulan: slide brand tidak menjumlahkan brand. Kartu total dibuang,
-// foto sales diturunkan sejajar dengan tepi bawah kartu brand.
-function brandSlide(slide, deck) {
+// Warna persen: merah (0%) ke hijau (100%), hijau tua bila lewat 100%. Hex agar bisa dipakai di PPTX.
+function tone(p) {
+  const over = Math.round(p * 100) > 100
+  const h = over ? 160 : Math.max(0, Math.min(p, 1)) * 120
+  const l = over ? 0.3 : 0.38
+  const a = 0.7 * Math.min(l, 1 - l)
+  const f = (n) => {
+    const k = (n + h / 30) % 12
+    const v = l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))
+    return Math.round(v * 255).toString(16).padStart(2, '0')
+  }
+  return `${f(0)}${f(8)}${f(4)}`.toUpperCase()
+}
+
+// Lingkaran persen digambar sebagai PNG, jadi tampil sama di web dan PPTX.
+const rings = new Map()
+function ringImage(pct) {
+  const p = pct == null ? 0 : Math.max(0, Math.min(pct, 1))
+  const key = pct == null ? 'kosong' : Math.round(pct * 100)
+  if (!rings.has(key)) {
+    const cv = document.createElement('canvas')
+    cv.width = 360
+    cv.height = 360
+    const g = cv.getContext('2d')
+    g.lineWidth = 34
+    g.lineCap = 'round'
+    const arc = (to, color) => {
+      g.strokeStyle = color
+      g.beginPath()
+      g.arc(180, 180, 158, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * to)
+      g.stroke()
+    }
+    arc(1, `#${C.track}`)
+    if (p > 0) arc(p, `#${tone(pct)}`)
+    rings.set(key, cv.toDataURL('image/png'))
+  }
+  return rings.get(key)
+}
+
+// Slide sales dan Kesimpulan: foto di kiri, di belakang kartu kaca. Lingkaran persen (akumulasi semua bulan,
+// hanya omzet yang ber-target) ada di Kesimpulan dan slide sales 1 brand, tidak di slide brand.
+function personSlide(slide, deck) {
   const base = baseLayout(slide, deck)
-  const elements = base.elements
-    .filter((e) => !e.id.startsWith('target-'))
-    .map((e) => (e.id === 'photo' ? { ...e, y: 6.2 - e.h } : e))
-  return { bg: base.bg, elements }
+  const s = (deck.sales || []).find((x) => x.id === slide.salesId)
+  if (!s) return base
+  const st = summarize(s, monthsInRange(deck.range?.from, deck.range?.to))
+  const colX = 0.5
+  const colW = 3.18
+  const dx = 3.13
+  const old = base.elements.find((e) => e.id === 'photo')
+  const note =
+    slide.kind === 'summary' && st.top
+      ? `Brand tertinggi: ${st.top.name} (${Math.round(st.top.pct * 100)}%)` +
+        (st.low ? `  ·  Perlu perhatian: ${st.low.name} (${Math.round(st.low.pct * 100)}%)` : '')
+      : null
+  const els = base.elements
+    .filter((e) => !/^(photo$|target-|top-|low-)/.test(e.id))
+    .map((e) => {
+      if (e.id === 'note' && note) return { ...e, text: note }
+      return /^(orb-|!!no|note)/.test(e.id) ? e : { ...e, x: e.x + dx }
+    })
+  const cardY = old ? 3.15 : 1.75
+  if (old) els.push({ ...old, x: old.x - 9.65 + colX })
+  els.push(glass('target-c', colX, cardY, colW, 6.2 - cardY))
+  const top = old ? 4.2 : 3.0
+  if (slide.kind === 'sales' && !slide.merged) {
+    els.push(text('target-l', colX + 0.2, top + 0.6, colW - 0.4, 0.4, s.name, { size: 16, bold: true, color: C.ink, align: 'center' }))
+    return { bg: base.bg, elements: els }
+  }
+  const d = 1.45
+  const rx = colX + (colW - d) / 2
+  els.push({ type: 'photo', id: 'ring', x: rx, y: top, w: d, h: d, src: ringImage(st.pct) })
+  els.push(text('target-p', rx, top, d, d, st.pct == null ? '—' : `${Math.round(st.pct * 100)}%`, { size: 28, bold: true, color: st.pct == null ? C.muted : tone(st.pct), align: 'center', valign: 'middle' }))
+  els.push(text('target-v', colX + 0.1, top + 1.5, colW - 0.2, 0.22, st.target ? rupiah(st.totalT) : 'Belum ada target', { size: 11, bold: true, color: C.ink, align: 'center' }))
+  if (st.target) {
+    els.push(text('target-t', colX + 0.1, top + 1.73, colW - 0.2, 0.2, `dari target ${rupiah(st.target)}`, { size: 9, color: C.muted, align: 'center' }))
+  }
+  return { bg: base.bg, elements: els }
 }
 
 export function layoutSlide(slide, deck) {
   if (slide.kind === 'canvas') return canvasSlide(slide, deck)
-  if (slide.kind === 'sales' && !slide.merged) return brandSlide(slide, deck)
-  return baseLayout(slide, deck)
+  if (slide.kind === 'sales' || slide.kind === 'summary') return personSlide(slide, deck)
+  const base = baseLayout(slide, deck)
+  return { bg: base.bg, elements: base.elements.filter((e) => e.id !== '!!logo') }
 }
