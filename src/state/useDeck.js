@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { fetchDeckPublic, saveAsAdmin, saveAsSales } from '../services/deckService'
+import { supabase } from '../lib/supabase'
+
+// Catatan canvasing (hanya baca). Gagal memuatnya tidak boleh menghalangi presentasi.
+const fetchCanvas = () => supabase.rpc('lp_canvas_publik').then(({ data }) => data || [], () => [])
 
 // Satu sumber data deck untuk editor, preview, mode presentasi, dan export.
 // Pembaruan hanya menyalin bagian yang berubah (deck bisa beberapa MB karena logo/foto).
@@ -20,8 +24,9 @@ export function useDeck(session) {
 
   const load = useCallback(() => {
     setLoadError(null)
-    fetchDeckPublic()
-      .then((d) => {
+    Promise.all([fetchDeckPublic(), fetchCanvas()])
+      .then(([data, canvas]) => {
+        const d = { ...data, canvas }
         deckRef.current = d
         setDeck(d)
       })
