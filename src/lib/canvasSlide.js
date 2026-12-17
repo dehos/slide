@@ -140,7 +140,7 @@ function personSlide(slide, deck) {
   return { bg: base.bg, elements: els }
 }
 
-// Slide Ringkasan (setelah sampul): satu strip berisi kartu semua sales yang terus bergerak dari kiri ke kanan.
+// Slide Ringkasan (setelah sampul): satu strip berisi kartu semua sales yang terus bergerak dari kanan ke kiri.
 // Tiap kartu = foto sales (30% tinggi badan tenggelam di balik kartu kaca, ukuran sama dengan slide sales) + persen
 // capaian akumulasi semua bulan dari brand yang punya target (sama dengan lingkaran persen di slide sales).
 // Elemen strip bertanda `marq` (= panjang satu putaran, inci); SlideView menggambarnya di dalam wadah yang
@@ -178,7 +178,9 @@ function overviewSlide(slide, deck) {
   const pitch = OV.cw + OV.gap
   const loop = list.length * pitch
   const copies = Math.ceil(W / loop) + 1
-  for (let k = 0; k < copies; k++) {
+  // k mulai dari -1: satu salinan tambahan di kiri mengisi tepi kiri layar (0 sampai x0) saat putaran mengulang,
+  // jadi isi strip di awal dan di akhir putaran sama persis dan tidak ada sepotong kartu yang tiba-tiba muncul.
+  for (let k = -1; k < copies; k++) {
     list.forEach((s, i) => {
       const st = stats[i]
       const id = `${k}-${i}`

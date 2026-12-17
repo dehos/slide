@@ -30,14 +30,14 @@ const MORPH_CSS = `
 .sv-out{animation:sv-out ${MORPH_MS}ms ease both;pointer-events:none}
 @keyframes sv-in{from{opacity:0}to{opacity:1}}
 @keyframes sv-out{from{opacity:1}to{opacity:0}}
-@keyframes sv-marq{from{transform:translateX(var(--mq))}to{transform:translateX(0)}}
+@keyframes sv-marq{from{transform:translateX(0)}to{transform:translateX(var(--mq))}}
 @media (prefers-reduced-motion:reduce){.sv-m{transition:none}.sv-in{animation:none}.sv-out{display:none}.sv-marq{animation:none!important}}
 `
 
-// Strip sales di slide Ringkasan (elemen bertanda `marq`): bergerak dari kiri ke kanan terus-menerus.
-// Wadah memotong strip di pita MQ (inci); strip digeser dari -panjang putaran ke 0 lalu mengulang, dan karena
+// Strip sales di slide Ringkasan (elemen bertanda `marq`): bergerak dari kanan ke kiri terus-menerus.
+// Wadah memotong strip di pita MQ (inci); strip digeser dari 0 ke -panjang putaran lalu mengulang, dan karena
 // layout mengulang isi strip, putarannya mulus. Kecepatan MARQ_IPS inci per detik.
-const MARQ_IPS = 0.7
+const MARQ_IPS = 1.4
 const MQ = { top: 1.6, bottom: 6.75 }
 
 // Menentukan elemen apa yang digambar saat pindah slide.
@@ -199,7 +199,7 @@ function SlideViewBase({ slide, deck, className, lite = false }) {
   const { bg, elements } = layoutSlide(slide, deck)
   const items = useMorph(elements, slide.key, !lite)
   // Thumbnail hanya menggambar bagian strip yang terlihat (salinan di luar slide dilewati).
-  const marq = items.filter((it) => it.e.marq && (!lite || it.e.x < W))
+  const marq = items.filter((it) => it.e.marq && (!lite || (it.e.x < W && it.e.x + it.e.w > 0)))
   const loop = marq[0]?.e.marq
   const mqH = MQ.bottom - MQ.top
   const mqZ = marq.some((it) => it.z != null) ? Math.min(...marq.map((it) => it.z ?? 0)) : undefined
