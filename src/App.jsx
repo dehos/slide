@@ -22,6 +22,7 @@ import { SlideList } from './components/SlideList'
 import { EditorPanel } from './components/EditorPanel'
 import { LoginDialog } from './components/LoginDialog'
 import { AdminDialog } from './components/AdminDialog'
+import { AppSkeleton } from './components/AppSkeleton'
 import { PresentMode } from './components/PresentMode'
 
 const STORE = 'slide.sales'
@@ -141,14 +142,8 @@ export default function App() {
       </div>
     )
   }
-  if (!deck || !slide) {
-    return (
-      <div className="flex h-full flex-col items-center justify-center gap-1 text-sm text-muted">
-        <span>Memuat presentasi…</span>
-        <span className="text-[11px]">{APP_VERSION}</span>
-      </div>
-    )
-  }
+  // Skeleton selama data dimuat. showPanel: ada sesi tersimpan, jadi panel edit kemungkinan muncul setelah dimuat.
+  if (!deck || !slide) return <AppSkeleton showPanel={!!session} />
 
   const go = (d) => setIndex(Math.max(0, Math.min(slides.length - 1, safeIndex + d)))
 
@@ -253,7 +248,7 @@ export default function App() {
     // Panel kanan hanya terbuka di slide yang boleh diedit; di slide lain lebarnya menutup (kanvas melebar).
     const showPanel = !focus && canEdit
     return (
-      <div className="flex h-full flex-col pt-[env(safe-area-inset-top)]">
+      <div className="sk-fade flex h-full flex-col pt-[env(safe-area-inset-top)]">
         {header}
         <div className="flex min-h-0 flex-1">
           {!focus && (
@@ -288,7 +283,7 @@ export default function App() {
       ]
     : [['slide', `Slide ${safeIndex + 1}/${slides.length}`]]
   return (
-    <div className="flex h-full flex-col pt-[env(safe-area-inset-top)]">
+    <div className="sk-fade flex h-full flex-col pt-[env(safe-area-inset-top)]">
       {header}
       <main className="h-[36dvh] shrink-0 bg-cream p-2 [container-type:size] landscape:h-[52dvh]">{canvas}</main>
       <section className="flex min-h-0 flex-1 flex-col rounded-t-2xl border-t border-line bg-ivory shadow-[0_-4px_12px_rgba(0,0,0,0.05)]">
