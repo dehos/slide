@@ -1,7 +1,7 @@
 // Berkas ini menggantikan './layout' untuk SlideView dan exportPptx (lihat vite.config.js).
 // Isinya: slide Canvasing, logo dihapus, foto sales di kiri dengan kartu kaca dan lingkaran persen.
-import { monthsInRange, rupiah, summarize } from './deckModel'
-import { C, layoutSlide as baseLayout } from './layout'
+import { monthLabel, monthsInRange, rupiah, summarize } from './deckModel'
+import { C, W, compact, layoutSlide as baseLayout } from './layout'
 
 export * from './layout'
 
@@ -140,7 +140,72 @@ function personSlide(slide, deck) {
   return { bg: base.bg, elements: els }
 }
 
+// Slide Ringkasan (setelah sampul): satu strip berisi kartu semua sales yang terus bergerak dari kiri ke kanan.
+// Tiap kartu = foto sales (30% tinggi badan tenggelam di balik kartu kaca, ukuran sama dengan slide sales) + persen
+// capaian akumulasi semua bulan dari brand yang punya target (sama dengan lingkaran persen di slide sales).
+// Elemen strip bertanda `marq` (= panjang satu putaran, inci); SlideView menggambarnya di dalam wadah yang
+// digeser dengan animasi CSS. Strip diulang beberapa kali agar putarannya mulus tanpa celah.
+const OV = { cw: 3.183, gap: 0.3, x0: 0.8, cardY: 4.15, cardH: 2.2, ph: 3.3 }
+
+const ratios = new Map()
+function photoRatio(src) {
+  if (!ratios.has(src)) {
+    if (ratios.size > 60) ratios.clear()
+    ratios.set(src, ratio(src))
+  }
+  return ratios.get(src)
+}
+
+function overviewSlide(slide, deck) {
+  const base = baseLayout({ kind: 'closing', no: slide.no }, deck)
+  const els = base.elements.filter((e) => /^(orb-|!!no)/.test(e.id))
+  const months = monthsInRange(deck.range?.from, deck.range?.to)
+  const list = deck.sales || []
+  const range = !months.length
+    ? ''
+    : months.length === 1
+      ? monthLabel(months[0])
+      : `${monthLabel(months[0])} – ${monthLabel(months[months.length - 1])}`
+  const title = [
+    { text: 'Capaian Semua ', color: C.ink, bold: true },
+    { text: 'Sales', color: C.green, bold: true },
+  ]
+  els.push({ type: 'text', id: '!!title', x: 0.8, y: 0.62, w: 8.4, h: 0.65, runs: title, text: 'Capaian Semua Sales', size: 30 })
+  els.push(text('sub', 0.8, 1.27, 8.4, 0.3, [range, 'akumulasi brand yang punya target'].filter(Boolean).join(' · '), { size: 12, color: C.muted }))
+  if (!list.length) return { bg: base.bg, elements: els }
+
+  const stats = list.map((s) => summarize(s, months))
+  const pitch = OV.cw + OV.gap
+  const loop = list.length * pitch
+  const copies = Math.ceil(W / loop) + 1
+  for (let k = 0; k < copies; k++) {
+    list.forEach((s, i) => {
+      const st = stats[i]
+      const id = `${k}-${i}`
+      const x = OV.x0 + k * loop + i * pitch
+      const src = deck.photos?.[s.id]
+      if (typeof src === 'string' && src.startsWith('data:image/')) {
+        const ar = photoRatio(src)
+        let ph = OV.ph
+        let pw = ph * ar
+        if (pw > OV.cw - 0.3) {
+          pw = OV.cw - 0.3
+          ph = pw / ar
+        }
+        els.push({ type: 'photo', id: `ov-ph-${id}`, x: x + (OV.cw - pw) / 2, y: OV.cardY - 0.7 * ph, w: pw, h: ph, src, marq: loop })
+      }
+      // Tanpa blur latar: kartu ini ikut bergerak, dan blur pada elemen bergerak berat di HP.
+      els.push({ ...glass(`ov-c-${id}`, x, OV.cardY, OV.cw, OV.cardH), blur: false, marq: loop })
+      els.push(text(`ov-n-${id}`, x + 0.15, OV.cardY + 1.1, OV.cw - 0.3, 0.27, cut(s.name, 24), { size: 13, bold: true, color: C.ink, align: 'center', marq: loop }))
+      els.push(text(`ov-p-${id}`, x + 0.15, OV.cardY + 1.37, OV.cw - 0.3, 0.5, st.pct == null ? '—' : `${Math.round(st.pct * 100)}%`, { size: 26, bold: true, color: st.pct == null ? C.muted : tone(st.pct), align: 'center', valign: 'middle', marq: loop }))
+      els.push(text(`ov-t-${id}`, x + 0.15, OV.cardY + 1.88, OV.cw - 0.3, 0.2, st.target ? `${compact(st.totalT)} dari ${compact(st.target)}` : 'Belum ada target', { size: 9, color: C.muted, align: 'center', marq: loop }))
+    })
+  }
+  return { bg: base.bg, elements: els }
+}
+
 export function layoutSlide(slide, deck) {
+  if (slide.kind === 'overview') return overviewSlide(slide, deck)
   if (slide.kind === 'canvas') return canvasSlide(slide, deck)
   if (slide.kind === 'sales' || slide.kind === 'summary') return personSlide(slide, deck)
   const base = baseLayout(slide, deck)

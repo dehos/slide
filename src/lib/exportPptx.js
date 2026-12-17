@@ -155,7 +155,11 @@ export async function exportPptx(deck) {
   pptx.layout = 'WIDE'
   pptx.title = deck.cover?.title || 'Presentasi'
 
-  for (const slide of buildSlides(deck)) {
+  // Slide Ringkasan (strip bergerak) hanya ada di web; di PPTX dilewati dan nomor halaman dirapatkan kembali.
+  const slides = buildSlides(deck)
+    .filter((s) => s.kind !== 'overview')
+    .map((s, i) => ({ ...s, no: i + 1 }))
+  for (const slide of slides) {
     const { bg, elements } = layoutSlide(slide, deck)
     const sl = pptx.addSlide()
     sl.background = { color: bg }

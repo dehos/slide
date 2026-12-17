@@ -301,6 +301,11 @@ export function EditorPanel({ slide, deck, canEdit, updateSales, updateTop }) {
           </p>
         </div>
       )}
+      {slide.kind === 'overview' && (
+        <p className="rounded-xl bg-black/5 p-3 text-xs text-muted">
+          Slide ini otomatis: foto dan persen capaian semua sales (akumulasi semua bulan, hanya brand yang punya target). Ubah omzet atau target di slide brand, dan persen di sini ikut berubah.
+        </p>
+      )}
       {slide.kind === 'cover' && <CoverPanel deck={deck} canEdit={canEdit} updateTop={updateTop} />}
       {slide.kind === 'closing' && <ClosingPanel deck={deck} canEdit={canEdit} updateTop={updateTop} />}
       {slide.kind === 'sales' && (

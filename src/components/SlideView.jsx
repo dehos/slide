@@ -30,8 +30,15 @@ const MORPH_CSS = `
 .sv-out{animation:sv-out ${MORPH_MS}ms ease both;pointer-events:none}
 @keyframes sv-in{from{opacity:0}to{opacity:1}}
 @keyframes sv-out{from{opacity:1}to{opacity:0}}
-@media (prefers-reduced-motion:reduce){.sv-m{transition:none}.sv-in{animation:none}.sv-out{display:none}}
+@keyframes sv-marq{from{transform:translateX(var(--mq))}to{transform:translateX(0)}}
+@media (prefers-reduced-motion:reduce){.sv-m{transition:none}.sv-in{animation:none}.sv-out{display:none}.sv-marq{animation:none!important}}
 `
+
+// Strip sales di slide Ringkasan (elemen bertanda `marq`): bergerak dari kiri ke kanan terus-menerus.
+// Wadah memotong strip di pita MQ (inci); strip digeser dari -panjang putaran ke 0 lalu mengulang, dan karena
+// layout mengulang isi strip, putarannya mulus. Kecepatan MARQ_IPS inci per detik.
+const MARQ_IPS = 0.7
+const MQ = { top: 1.6, bottom: 6.75 }
 
 // Menentukan elemen apa yang digambar saat pindah slide.
 // Hasil: daftar {e, cls, z}. Urutan DOM dijaga stabil (berdasarkan urutan kemunculan id) dan tumpukan
@@ -191,13 +198,45 @@ function renderEl(e, lite, cls, z) {
 function SlideViewBase({ slide, deck, className, lite = false }) {
   const { bg, elements } = layoutSlide(slide, deck)
   const items = useMorph(elements, slide.key, !lite)
+  // Thumbnail hanya menggambar bagian strip yang terlihat (salinan di luar slide dilewati).
+  const marq = items.filter((it) => it.e.marq && (!lite || it.e.x < W))
+  const loop = marq[0]?.e.marq
+  const mqH = MQ.bottom - MQ.top
+  const mqZ = marq.some((it) => it.z != null) ? Math.min(...marq.map((it) => it.z ?? 0)) : undefined
   return (
     <div
       className={cn('relative aspect-video w-full overflow-hidden', className)}
       style={{ background: `#${bg}`, containerType: 'inline-size', fontFamily: FONT }}
     >
       {!lite && <style>{MORPH_CSS}</style>}
-      {items.map((it) => renderEl(it.e, lite, it.cls, it.z))}
+      {items.map((it) => (it.e.marq ? null : renderEl(it.e, lite, it.cls, it.z)))}
+      {marq.length > 0 && (
+        <div
+          style={{
+            position: 'absolute',
+            left: 0,
+            width: '100%',
+            top: pc(MQ.top, H),
+            height: pc(mqH, H),
+            overflow: 'hidden',
+            pointerEvents: 'none',
+            zIndex: mqZ,
+          }}
+        >
+          <div style={{ position: 'absolute', left: 0, width: '100%', top: `${(-MQ.top / mqH) * 100}%`, height: `${(H / mqH) * 100}%` }}>
+            <div
+              className="sv-marq"
+              style={{
+                position: 'absolute',
+                inset: 0,
+                ...(lite ? {} : { '--mq': `${(-loop / W) * 100}%`, animation: `sv-marq ${loop / MARQ_IPS}s linear infinite`, willChange: 'transform' }),
+              }}
+            >
+              {marq.map((it) => renderEl(it.e, lite, it.cls, it.z))}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
@@ -211,7 +250,7 @@ export const SlideView = memo(
     a.lite === b.lite &&
     salesOf(a.deck, a.slide) === salesOf(b.deck, b.slide) &&
     // sampul memuat total semua sales, jadi ikut berubah bila data sales mana pun berubah
-    (a.slide.kind !== 'cover' || a.deck.sales === b.deck.sales) &&
+    (!['cover', 'overview'].includes(a.slide.kind) || a.deck.sales === b.deck.sales) &&
     a.deck.cover === b.deck.cover &&
     a.deck.closing === b.deck.closing &&
     a.deck.range === b.deck.range &&
