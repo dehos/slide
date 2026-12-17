@@ -166,35 +166,17 @@ function chunkEven(list, max) {
   return out
 }
 
-// Slide Canvasing per sales (maks. 3 catatan per slide), hanya untuk sales yang punya data.
-// Dicocokkan lewat nama sales; semua tanggal ditampilkan, tidak mengikuti rentang bulan deck.
-function addCanvas(out, deck, s) {
-  const key = (v) => String(v || '').trim().toLowerCase()
-  const list = (deck.canvas || []).filter((c) => key(c.sales) === key(s.name))
-  for (let i = 0; i < list.length; i += 3) {
-    out.push({
-      key: `cv:${s.id}:${i / 3}`,
-      kind: 'canvas',
-      salesId: s.id,
-      items: list.slice(i, i + 3),
-      page: i / 3,
-      pages: Math.ceil(list.length / 3),
-    })
-  }
-}
-
 // Susunan slide:
 // - sales dengan kurang dari 2 brand: satu slide saja (kesimpulan digabung di slide itu, merged: true)
 // - sales dengan 2 brand atau lebih: slide brand (maks. MAX_BRANDS_PER_SLIDE brand per slide, dibagi rata)
 //   lalu satu slide Kesimpulan
-// - setelah itu slide Canvasing sales tersebut, bila ada
+// - Canvasing semua sales digabung sebelum Penutup, 4 kartu per halaman (seperti aplikasi lama)
 export function buildSlides(deck) {
   const out = [{ key: 'cover', kind: 'cover' }]
   for (const s of deck.sales || []) {
     const brands = s.brands || []
     if (brands.length < 2) {
       out.push({ key: `s:${s.id}:0`, kind: 'sales', salesId: s.id, brands, page: 0, pages: 1, merged: true })
-      addCanvas(out, deck, s)
       continue
     }
     const pages = chunkEven(brands, MAX_BRANDS_PER_SLIDE)
@@ -202,7 +184,10 @@ export function buildSlides(deck) {
       out.push({ key: `s:${s.id}:${i}`, kind: 'sales', salesId: s.id, brands: pageBrands, page: i, pages: pages.length }),
     )
     out.push({ key: `sum:${s.id}`, kind: 'summary', salesId: s.id })
-    addCanvas(out, deck, s)
+  }
+  const list = deck.canvas || []
+  for (let i = 0; i < list.length; i += 4) {
+    out.push({ key: `cv:${i / 4}`, kind: 'canvas', items: list.slice(i, i + 4), page: i / 4, pages: Math.ceil(list.length / 4) })
   }
   out.push({ key: 'closing', kind: 'closing' })
   out.forEach((s, i) => {

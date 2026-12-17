@@ -27,36 +27,36 @@ function ratio(src) {
   return 0.75
 }
 
+// Semua sales digabung: 2 x 2 kartu, foto di kiri, keterangan di kanan.
 function canvasSlide(slide, deck) {
-  const s = (deck.sales || []).find((x) => x.id === slide.salesId)
   // Latar bola, logo, dan nomor halaman diambil dari slide penutup.
   const base = baseLayout({ kind: 'closing', no: slide.no }, deck)
   const els = base.elements.filter((e) => /^(orb-|!!)/.test(e.id) && e.id !== '!!title')
-  if (!s) return { bg: base.bg, elements: els }
-  const page = slide.pages > 1 ? ` · halaman ${slide.page + 1} dari ${slide.pages}` : ''
   els.push(text('!!title', 0.8, 0.62, 8.4, 0.65, 'Canvasing', { size: 30, bold: true, color: C.green }))
-  els.push(text('sub', 0.8, 1.27, 8.4, 0.3, `${s.name}${page}`, { size: 12, color: C.muted }))
-  const cw = 3.78
+  if (slide.pages > 1) {
+    els.push(text('sub', 0.8, 1.27, 8.4, 0.3, `Halaman ${slide.page + 1} dari ${slide.pages}`, { size: 12, color: C.muted }))
+  }
   slide.items.forEach((c, i) => {
-    const x = 0.8 + i * (cw + 0.2)
-    const ix = x + 0.2
-    const iw = cw - 0.4
-    els.push({ type: 'rect', id: `card-${i}`, x, y: 1.75, w: cw, h: 5, fill: 'FFFFFF', alpha: 0.55, line: 'FFFFFF', lineAlpha: 0.9, radius: 0.25, shadow: true, blur: true })
+    const x = 0.8 + (i % 2) * 5.96
+    const y = 1.75 + Math.floor(i / 2) * 2.6
+    const tx = x + 2.55
+    const tw = 3.0
+    els.push({ type: 'rect', id: `card-${i}`, x, y, w: 5.77, h: 2.45, fill: 'FFFFFF', alpha: 0.55, line: 'FFFFFF', lineAlpha: 0.9, radius: 0.25, shadow: true, blur: true })
     if (typeof c.foto === 'string' && c.foto.startsWith('data:image/')) {
       const ar = ratio(c.foto)
-      const h = Math.min(3, iw / ar)
+      const h = Math.min(2.15, 2.2 / ar)
       const w = h * ar
-      els.push({ type: 'photo', id: `cv-${c.id}`, x: ix + (iw - w) / 2, y: 1.95 + (3 - h) / 2, w, h, src: c.foto })
+      els.push({ type: 'photo', id: `cv-${c.id}`, x: x + 0.15 + (2.2 - w) / 2, y: y + 0.15 + (2.15 - h) / 2, w, h, src: c.foto })
     } else {
-      els.push(text(`cv-no-${i}`, ix, 3.3, iw, 0.3, 'Tanpa foto', { size: 11, color: C.muted, align: 'center' }))
+      els.push(text(`cv-no-${i}`, x + 0.15, y + 1.05, 2.2, 0.3, 'Tanpa foto', { size: 11, color: C.muted, align: 'center' }))
     }
     const date = c.tanggal
       ? new Date(c.tanggal).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Jakarta' })
       : ''
-    els.push(text(`cv-k-${i}`, ix, 5.1, iw, 0.3, cut(c.kontraktor, 32) || '—', { size: 14, bold: true, color: C.ink }))
-    els.push(text(`cv-p-${i}`, ix, 5.45, iw, 0.25, cut(c.produk, 44), { size: 11, bold: true, color: C.green }))
-    els.push(text(`cv-c-${i}`, ix, 5.75, iw, 0.55, cut(c.catatan, 90), { size: 10, color: C.muted }))
-    els.push(text(`cv-d-${i}`, ix, 6.38, iw, 0.22, date, { size: 9, color: C.muted }))
+    els.push(text(`cv-k-${i}`, tx, y + 0.2, tw, 0.3, cut(c.kontraktor, 28) || '—', { size: 14, bold: true, color: C.ink }))
+    els.push(text(`cv-p-${i}`, tx, y + 0.55, tw, 0.25, cut(c.produk, 36), { size: 11, bold: true, color: C.green }))
+    els.push(text(`cv-c-${i}`, tx, y + 0.88, tw, 0.95, cut(c.catatan, 140), { size: 10, color: C.muted }))
+    els.push(text(`cv-d-${i}`, tx, y + 2.0, tw, 0.22, [c.sales, date].filter(Boolean).join(' · '), { size: 9, color: C.muted }))
   })
   return { bg: base.bg, elements: els }
 }
