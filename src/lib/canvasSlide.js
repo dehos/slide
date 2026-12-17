@@ -103,8 +103,8 @@ function ringImage(pct) {
   return rings.get(key)
 }
 
-// Slide sales dan Kesimpulan: foto di kiri, di belakang kartu kaca. Lingkaran persen (akumulasi semua bulan,
-// hanya omzet yang ber-target) ada di Kesimpulan dan slide sales 1 brand, tidak di slide brand.
+// Slide sales dan Kesimpulan: foto di kiri, di belakang kartu kaca. Lingkaran persen (akumulasi semua brand
+// dan semua bulan, hanya omzet yang ber-target) sama di slide brand maupun Kesimpulan.
 function personSlide(slide, deck) {
   const base = baseLayout(slide, deck)
   const s = (deck.sales || []).find((x) => x.id === slide.salesId)
@@ -129,10 +129,6 @@ function personSlide(slide, deck) {
   if (old) els.push({ ...old, x: old.x - 9.65 + colX })
   els.push(glass('target-c', colX, cardY, colW, 6.2 - cardY))
   const top = old ? 4.2 : 3.0
-  if (slide.kind === 'sales' && !slide.merged) {
-    els.push(text('target-l', colX + 0.2, top + 0.6, colW - 0.4, 0.4, s.name, { size: 16, bold: true, color: C.ink, align: 'center' }))
-    return { bg: base.bg, elements: els }
-  }
   const d = 1.45
   const rx = colX + (colW - d) / 2
   els.push({ type: 'photo', id: 'ring', x: rx, y: top, w: d, h: d, src: ringImage(st.pct) })
