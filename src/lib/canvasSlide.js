@@ -1,8 +1,8 @@
 // Berkas ini menggantikan './layout' untuk SlideView dan exportPptx (lihat vite.config.js).
-// Isinya: slide Canvasing, logo dihapus, foto sales di kiri dengan kartu kaca dan lingkaran persen,
+// Isinya: slide Canvasing, Ringkasan, Masukan Sales, logo dihapus, foto sales di kiri dengan kartu kaca dan lingkaran persen,
 // brand tanpa target berwarna biru di grafik, dan tabel Kesimpulan dengan bulan terbaru di atas.
-import { monthsInRange, noTargetBrands, rupiah, summarize } from './deckModel'
-import { C, layoutSlide as baseLayout } from './layout'
+import { monthLabel, monthsInRange, noTargetBrands, rupiah, summarize } from './deckModel'
+import { C, W, compact, layoutSlide as baseLayout } from './layout'
 
 export * from './layout'
 
@@ -174,7 +174,118 @@ function personSlide(slide, deck) {
   return { bg: base.bg, elements: els }
 }
 
+// Slide Ringkasan (setelah sampul): satu strip berisi kartu semua sales yang terus bergerak dari kanan ke kiri.
+// Tiap kartu = foto sales (30% tinggi badan tenggelam di balik kartu kaca, ukuran sama dengan slide sales) + persen
+// capaian akumulasi semua bulan dari brand yang punya target (sama dengan lingkaran persen di slide sales).
+// Elemen strip bertanda `marq` (= panjang satu putaran, inci); SlideView menggambarnya di dalam wadah yang
+// digeser dengan animasi CSS. Strip diulang beberapa kali agar putarannya mulus tanpa celah.
+const OV = { cw: 3.183, gap: 0.3, x0: 0.8, cardY: 4.15, cardH: 2.2, ph: 3.3 }
+
+const ratios = new Map()
+function photoRatio(src) {
+  if (!ratios.has(src)) {
+    if (ratios.size > 60) ratios.clear()
+    ratios.set(src, ratio(src))
+  }
+  return ratios.get(src)
+}
+
+function overviewSlide(slide, deck) {
+  const base = baseLayout({ kind: 'closing', no: slide.no }, deck)
+  const els = base.elements.filter((e) => /^(orb-|!!no)/.test(e.id))
+  const months = monthsInRange(deck.range?.from, deck.range?.to)
+  const list = deck.sales || []
+  const range = !months.length
+    ? ''
+    : months.length === 1
+      ? monthLabel(months[0])
+      : `${monthLabel(months[0])} – ${monthLabel(months[months.length - 1])}`
+  const title = [
+    { text: 'Capaian Semua ', color: C.ink, bold: true },
+    { text: 'Sales', color: C.green, bold: true },
+  ]
+  els.push({ type: 'text', id: '!!title', x: 0.8, y: 0.62, w: 8.4, h: 0.65, runs: title, text: 'Capaian Semua Sales', size: 30 })
+  els.push(text('sub', 0.8, 1.27, 8.4, 0.3, [range, 'akumulasi brand yang punya target'].filter(Boolean).join(' · '), { size: 12, color: C.muted }))
+  if (!list.length) return { bg: base.bg, elements: els }
+
+  const stats = list.map((s) => summarize(s, months))
+  const pitch = OV.cw + OV.gap
+  const loop = list.length * pitch
+  const copies = Math.ceil(W / loop) + 1
+  // k mulai dari -1: satu salinan tambahan di kiri mengisi tepi kiri layar (0 sampai x0) saat putaran mengulang,
+  // jadi isi strip di awal dan di akhir putaran sama persis dan tidak ada sepotong kartu yang tiba-tiba muncul.
+  for (let k = -1; k < copies; k++) {
+    list.forEach((s, i) => {
+      const st = stats[i]
+      const id = `${k}-${i}`
+      const x = OV.x0 + k * loop + i * pitch
+      const src = deck.photos?.[s.id]
+      if (typeof src === 'string' && src.startsWith('data:image/')) {
+        const ar = photoRatio(src)
+        let ph = OV.ph
+        let pw = ph * ar
+        if (pw > OV.cw - 0.3) {
+          pw = OV.cw - 0.3
+          ph = pw / ar
+        }
+        els.push({ type: 'photo', id: `ov-ph-${id}`, x: x + (OV.cw - pw) / 2, y: OV.cardY - 0.7 * ph, w: pw, h: ph, src, marq: loop })
+      }
+      // Tanpa blur latar: kartu ini ikut bergerak, dan blur pada elemen bergerak berat di HP.
+      els.push({ ...glass(`ov-c-${id}`, x, OV.cardY, OV.cw, OV.cardH), blur: false, marq: loop })
+      els.push(text(`ov-n-${id}`, x + 0.15, OV.cardY + 1.1, OV.cw - 0.3, 0.27, cut(s.name, 24), { size: 13, bold: true, color: C.ink, align: 'center', marq: loop }))
+      els.push(text(`ov-p-${id}`, x + 0.15, OV.cardY + 1.37, OV.cw - 0.3, 0.5, st.pct == null ? '—' : `${Math.round(st.pct * 100)}%`, { size: 26, bold: true, color: st.pct == null ? C.muted : tone(st.pct), align: 'center', valign: 'middle', marq: loop }))
+      els.push(text(`ov-t-${id}`, x + 0.15, OV.cardY + 1.88, OV.cw - 0.3, 0.2, st.target ? `${compact(st.totalT)} dari ${compact(st.target)}` : 'Belum ada target', { size: 9, color: C.muted, align: 'center', marq: loop }))
+    })
+  }
+  return { bg: base.bg, elements: els }
+}
+
+// Slide Masukan Sales (sebelum Penutup): animasi chat grup sales dari public/masukan-sales.html, ditanam lewat elemen
+// `frame` (iframe, hanya di web). Halaman digambar 430 x 760 px lalu diperkecil ke kotak 3,65 x 6,45 inci di dalam
+// kartu kaca di tengah slide (judul di kiri atas). Foto avatar di chat diambil dari foto sales di deck bila namanya
+// sama; kunci dan nama di FEEDBACK_PEOPLE mengikuti isi halaman itu. Yang tidak ada fotonya memakai avatar acak
+// bawaan halaman.
+const FB = { vw: 430, vh: 760, w: 3.65, x: 0.8, y: 0.52, pad: 0.1, radius: 0.18, rx: 5.3 }
+// Poin pembahasan di sisi kanan: muncul setelah animasi chat selesai (halaman chat mengirim pesan `selesai`).
+// Isinya ringkasan isi chat; ubah di sini bila isi chat berubah.
+const FB_POINTS = [
+  { t: 'Ketentuan durasi keluar kurang lama', d: 'Check out 11.49, sampai toko 12.15. Kata Bu Devi 20 menit sudah cukup, tetapi antre saja bisa lebih 9 menit.' },
+  { t: 'Kipas lantai 1 banyak yang mati', d: 'Pengunjung banyak yang kepanasan, bahkan Bu Faidah sampai tidak betah memilih keramik.' },
+  { t: 'Ditampung dulu untuk bahan meeting', d: 'Masukan ini dicatat dulu dan dimasukkan ke bahan meeting dan presentasi.' },
+]
+const FEEDBACK_PEOPLE = {
+  indah: 'Indah', ralih: 'Ralih', yoga: 'Yoga', mia: 'Mia', rohman: 'Mas R',
+  waidah: 'Waida', yeni: 'Yeni', april: 'April', ardi: 'Ardiansyah', tita: 'Tita', tyas: 'Tyas', barkah: 'Barkah',
+}
+
+function feedbackSlide(slide, deck) {
+  const base = baseLayout({ kind: 'closing', no: slide.no }, deck)
+  // Bola hijau yang jatuh di belakang kolom poin dibuang (kartu kaca di atas bola tampak bergaris pucat);
+  // bola lain dan nomor halaman tetap.
+  const behindPoints = (e) => e.type === 'orb' && e.x < W - 0.6 && e.x + e.w > FB.rx - 0.2 && e.y < 6.9 && e.y + e.h > 1.6
+  const els = base.elements.filter((e) => /^(orb-|!!no)/.test(e.id) && !behindPoints(e))
+  const title = [
+    { text: 'Masukan ', color: C.ink, bold: true },
+    { text: 'Sales', color: C.green, bold: true },
+  ]
+  els.push({ type: 'text', id: '!!title', x: FB.rx, y: 0.62, w: 6.5, h: 0.65, runs: title, text: 'Masukan Sales', size: 30 })
+  const photos = {}
+  for (const [key, name] of Object.entries(FEEDBACK_PEOPLE)) {
+    const s = (deck.sales || []).find((x) => String(x.name || '').trim().toLowerCase() === name.toLowerCase())
+    const src = s && deck.photos?.[s.id]
+    if (typeof src === 'string' && src.startsWith('data:image/')) photos[key] = src
+  }
+  const h = (FB.w * FB.vh) / FB.vw
+  const x = FB.x
+  els.push(glass('fb-c', x - FB.pad, FB.y - FB.pad, FB.w + 2 * FB.pad, h + 2 * FB.pad))
+  els.push({ type: 'frame', id: 'fb-f', x, y: FB.y, w: FB.w, h, vw: FB.vw, vh: FB.vh, radius: FB.radius, page: 'masukan-sales.html', photos,
+    points: FB_POINTS.map((p, i) => ({ ...p, x: FB.rx, y: 1.8 + i * 1.75, w: W - 0.8 - FB.rx, h: 1.45 })) })
+  return { bg: base.bg, elements: els }
+}
+
 export function layoutSlide(slide, deck) {
+  if (slide.kind === 'feedback') return feedbackSlide(slide, deck)
+  if (slide.kind === 'overview') return overviewSlide(slide, deck)
   if (slide.kind === 'canvas') return canvasSlide(slide, deck)
   if (slide.kind === 'sales' || slide.kind === 'summary') return personSlide(slide, deck)
   const base = baseLayout(slide, deck)
