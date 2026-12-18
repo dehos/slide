@@ -20,6 +20,10 @@ const ORB_BG = `radial-gradient(circle farthest-side at ${ORB.cx * 100}% ${ORB.c
   .map(([o, c]) => `#${c} ${o * 100}%`)
   .join(', ')})`
 
+// Elemen kolom orang (foto, kartu kaca, lingkaran persen) yang baru muncul masuk dengan gerak: foto naik dari bawah,
+// kartu dan lingkaran bergeser dari kanan. Elemen lain tetap memudar masuk.
+const riseClass = (id) => (id === 'photo' ? 'sv-ru' : id === 'ring' || String(id).startsWith('target-') ? 'sv-rr' : 'sv-in')
+
 const JUSTIFY = { left: 'flex-start', center: 'center', right: 'flex-end' }
 
 // CSS transisi Morph. Elemen dengan id yang sama di slide lama dan baru bergeser/berubah ukuran
@@ -28,13 +32,17 @@ const EASE = 'cubic-bezier(.4,0,.2,1)'
 const MORPH_CSS = `
 .sv-m{transition:left ${MORPH_MS}ms ${EASE},top ${MORPH_MS}ms ${EASE},width ${MORPH_MS}ms ${EASE},height ${MORPH_MS}ms ${EASE},font-size ${MORPH_MS}ms ${EASE},background-color ${MORPH_MS}ms ease,color ${MORPH_MS}ms ease,border-radius ${MORPH_MS}ms ease}
 .sv-in{animation:sv-in ${MORPH_MS}ms ease both}
+.sv-ru{animation:sv-ru ${MORPH_MS}ms ${EASE} both}
+.sv-rr{animation:sv-rr ${MORPH_MS}ms ${EASE} both}
+@keyframes sv-ru{from{opacity:0;transform:translateY(4cqw)}to{opacity:1;transform:none}}
+@keyframes sv-rr{from{opacity:0;transform:translateX(4cqw)}to{opacity:1;transform:none}}
 .sv-out{animation:sv-out ${MORPH_MS}ms ease both;pointer-events:none}
 @keyframes sv-in{from{opacity:0}to{opacity:1}}
 @keyframes sv-out{from{opacity:1}to{opacity:0}}
 @keyframes sv-pt{from{opacity:0;transform:translateX(2.5cqw)}to{opacity:1;transform:none}}
 .sv-pt{animation:sv-pt 650ms ${EASE} both}
 @keyframes sv-marq{from{transform:translateX(0)}to{transform:translateX(var(--mq))}}
-@media (prefers-reduced-motion:reduce){.sv-pt{animation:none}.sv-m{transition:none}.sv-in{animation:none}.sv-out{display:none}.sv-marq{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.sv-pt{animation:none}.sv-m{transition:none}.sv-in,.sv-ru,.sv-rr{animation:none}.sv-out{display:none}.sv-marq{animation:none!important}}
 `
 
 // Strip sales di slide Ringkasan (elemen bertanda `marq`): bergerak dari kanan ke kiri terus-menerus.
@@ -81,7 +89,7 @@ function useMorph(elements, slideKey, enabled) {
 
   const byId = new Map()
   cur.leaving.forEach((e) => byId.set(e.id, { e, cls: 'sv-out', z: 0 }))
-  elements.forEach((e, i) => byId.set(e.id, { e, cls: cur.enter?.has(e.id) ? 'sv-m sv-in' : 'sv-m', z: i + 1 }))
+  elements.forEach((e, i) => byId.set(e.id, { e, cls: cur.enter?.has(e.id) ? `sv-m ${riseClass(e.id)}` : 'sv-m', z: i + 1 }))
   byId.forEach((_, id) => {
     if (!order.current.includes(id)) order.current.push(id)
   })
