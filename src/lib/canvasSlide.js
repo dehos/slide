@@ -212,7 +212,10 @@ function overviewSlide(slide, deck) {
 // sama; kunci dan nama di FEEDBACK_PEOPLE mengikuti isi halaman itu. Yang tidak ada fotonya memakai avatar acak
 // bawaan halaman.
 const FB = { vw: 430, vh: 760, w: 3.65, y: 0.52, pad: 0.1, radius: 0.18 }
-const FEEDBACK_PEOPLE = { indah: 'Indah', ralih: 'Ralih', yoga: 'Yoga', mia: 'Mia', rohman: 'Mas R' }
+const FEEDBACK_PEOPLE = {
+  indah: 'Indah', ralih: 'Ralih', yoga: 'Yoga', mia: 'Mia', rohman: 'Mas R',
+  waidah: 'Waida', yeni: 'Yeni', april: 'April', ardi: 'Ardiansyah', tita: 'Tita',
+}
 
 function feedbackSlide(slide, deck) {
   const base = baseLayout({ kind: 'closing', no: slide.no }, deck)
