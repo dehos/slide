@@ -72,32 +72,28 @@ export function noTargetBrands(s, months) {
 }
 
 // Ringkasan satu sales untuk slide Kesimpulan. Hanya membandingkan brand di dalam sales yang sama.
-// Aturan sama dengan slide brand: bulan "skip" diabaikan, dan target hanya dihitung bila omzet bulan itu terisi.
+// Aturan sama dengan slide brand: bulan "skip" diabaikan.
+// Omzet yang tidak ber-target (brand tanpa target, atau bulan tanpa target) TIDAK dihitung sama sekali:
+// bukan di omzet, bukan di persen. Jadi total = totalT, dan omzet dibagi target = persen yang ditampilkan.
 // Akumulasi seluruh bulan (total, target, pct, brand tertinggi/terendah) hanya dipakai di Kesimpulan;
 // slide brand menampilkan angka per bulan.
-// Persen hanya memakai brand yang punya target: omzet brand tanpa target ikut `total` (omzet), tetapi tidak ikut
-// pembilang persen, supaya tidak menggelembungkan capaian (pembilang `totalT`, penyebut `target`).
 export function summarize(s, months) {
   const brands = s.brands || []
   const perMonth = months.map((mk) => {
     let total = 0
-    let totalT = 0
     let target = 0
     let n = 0
     for (const b of brands) {
       const c = cell(s, mk, b.id)
       if (c.skip) continue
       const t = toNum(c.total)
-      if (t == null) continue
+      const g = toNum(c.target)
+      if (t == null || !g) continue
       n += 1
       total += t
-      const g = toNum(c.target)
-      if (g) {
-        totalT += t
-        target += g
-      }
+      target += g
     }
-    return { mk, total: n ? total : null, totalT, target, pct: target > 0 ? totalT / target : null, change: null }
+    return { mk, total: n ? total : null, totalT: total, target, pct: target > 0 ? total / target : null, change: null }
   })
   perMonth.forEach((m, i) => {
     const prev = perMonth
@@ -115,10 +111,11 @@ export function summarize(s, months) {
       const c = cell(s, mk, b.id)
       if (c.skip) continue
       const t = toNum(c.total)
-      if (t == null) continue
+      const g = toNum(c.target)
+      if (t == null || !g) continue
       n += 1
       total += t
-      target += toNum(c.target) || 0
+      target += g
     }
     return { id: b.id, name: b.name, total, target, pct: n && target > 0 ? total / target : null }
   })
@@ -126,23 +123,21 @@ export function summarize(s, months) {
 
   const withData = perMonth.filter((m) => m.total != null)
   const total = withData.length ? withData.reduce((a, m) => a + m.total, 0) : null
-  const totalT = withData.reduce((a, m) => a + m.totalT, 0)
   const target = withData.reduce((a, m) => a + m.target, 0)
   return {
     perMonth,
     top: ranked[0] || null,
     low: ranked.length > 1 ? ranked[ranked.length - 1] : null,
     total,
-    totalT,
+    totalT: total || 0,
     target,
-    pct: target > 0 ? totalT / target : null,
+    pct: target > 0 ? total / target : null,
   }
 }
 
-// Total seluruh sales (untuk kartu statistik di sampul). Persen hanya dari omzet yang punya target.
+// Total seluruh sales (untuk kartu statistik di sampul). Hanya omzet yang punya target.
 export function overall(deck, months) {
   let total = 0
-  let totalT = 0
   let target = 0
   let has = false
   for (const s of deck.sales || []) {
@@ -150,11 +145,10 @@ export function overall(deck, months) {
     if (st.total != null) {
       has = true
       total += st.total
-      totalT += st.totalT
       target += st.target
     }
   }
-  return { total: has ? total : null, target, pct: has && target > 0 ? totalT / target : null }
+  return { total: has ? total : null, target, pct: has && target > 0 ? total / target : null }
 }
 
 function chunkEven(list, max) {
@@ -167,11 +161,11 @@ function chunkEven(list, max) {
 }
 
 // Susunan slide:
+// - Slide Ringkasan (overview) tepat setelah sampul: foto dan persen capaian semua sales dalam satu strip yang bergerak
 // - sales dengan kurang dari 2 brand: satu slide saja (kesimpulan digabung di slide itu, merged: true)
 // - sales dengan 2 brand atau lebih: slide brand (maks. MAX_BRANDS_PER_SLIDE brand per slide, dibagi rata)
 //   lalu satu slide Kesimpulan
 // - Canvasing semua sales digabung sebelum Penutup, 4 kartu per halaman (seperti aplikasi lama)
-// - Slide Ringkasan (overview) tepat setelah sampul: foto dan persen capaian semua sales dalam satu strip yang bergerak
 // - Slide Masukan Sales (feedback) tepat sebelum Penutup: animasi chat grup sales (public/masukan-sales.html), hanya di web
 export function buildSlides(deck) {
   const out = [{ key: 'cover', kind: 'cover' }]
