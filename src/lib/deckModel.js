@@ -172,6 +172,7 @@ function chunkEven(list, max) {
 //   lalu satu slide Kesimpulan
 // - Canvasing semua sales digabung sebelum Penutup, 4 kartu per halaman (seperti aplikasi lama)
 // - Slide Ringkasan (overview) tepat setelah sampul: foto dan persen capaian semua sales dalam satu strip yang bergerak
+// - Slide Masukan Sales (feedback) tepat sebelum Penutup: animasi chat grup sales (public/masukan-sales.html), hanya di web
 export function buildSlides(deck) {
   const out = [{ key: 'cover', kind: 'cover' }]
   if ((deck.sales || []).length) out.push({ key: 'overview', kind: 'overview' })
@@ -191,6 +192,7 @@ export function buildSlides(deck) {
   for (let i = 0; i < list.length; i += 4) {
     out.push({ key: `cv:${i / 4}`, kind: 'canvas', items: list.slice(i, i + 4), page: i / 4, pages: Math.ceil(list.length / 4) })
   }
+  out.push({ key: 'feedback', kind: 'feedback' })
   out.push({ key: 'closing', kind: 'closing' })
   out.forEach((s, i) => {
     s.no = i + 1 // nomor halaman; juga dipakai memilih variasi posisi bola hijau

@@ -1,8 +1,9 @@
-import { memo, useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { cn } from '../lib/utils'
 import { H, ORB, W, FONT, layoutSlide } from '../lib/layout'
 import { BAR_SHADOW, GLOSS, barPalette, barRadii, rgbStr } from '../lib/bar3d'
 import { MORPH_MS } from '../lib/morph'
+import { APP_VERSION } from '../lib/version'
 
 const pc = (v, total) => `${(v / total) * 100}%`
 
@@ -111,6 +112,85 @@ function barStyle(e, box, lite) {
   }
 }
 
+// Halaman luar yang ditanam di slide (slide Masukan Sales): berkas HTML di folder public, dimuat di iframe tersandbox
+// (hanya boleh menjalankan skrip, tanpa akses ke data atau sesi aplikasi). Halaman digambar pada ukuran tetap
+// e.vw x e.vh px lalu diperkecil dengan transform sesuai lebar kotaknya, jadi tampilannya sama di semua ukuran layar.
+// pointer-events none: ketukan tetap sampai ke slide (maju/mundur di mode presentasi), dan animasi halaman mulai
+// lagi setiap slide dibuka. Foto sales (e.photos) dikirim ke halaman lewat postMessage. Thumbnail (lite) hanya
+// menggambar tiruan sederhana, tanpa memuat halaman.
+const FRAME_BUBBLES = [
+  [8, 20, 55, 8, '#fff'],
+  [8, 31, 68, 11, '#fff'],
+  [38, 47, 54, 8, '#1faa59'],
+  [8, 58, 60, 8, '#fff'],
+  [38, 69, 40, 8, '#1faa59'],
+]
+
+function FrameEl({ e, box, cls, lite }) {
+  const host = useRef(null)
+  const frame = useRef(null)
+  const ready = useRef(false)
+  const sent = useRef(null)
+  const [scale, setScale] = useState(0)
+
+  useLayoutEffect(() => {
+    const el = host.current
+    if (lite || !el) return undefined
+    const fit = () => setScale(el.getBoundingClientRect().width / e.vw)
+    fit()
+    const ro = new ResizeObserver(fit)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [lite, e.vw])
+
+  // Kirim foto ke halaman di dalam iframe, hanya bila isinya berubah dan halaman sudah selesai dimuat.
+  const send = () => {
+    const win = frame.current?.contentWindow
+    if (!win || !ready.current) return
+    const p = e.photos || {}
+    const keys = Object.keys(p)
+    const was = sent.current
+    if (was && keys.length === Object.keys(was).length && keys.every((k) => was[k] === p[k])) return
+    sent.current = p
+    win.postMessage({ foto: p }, '*')
+  }
+  useEffect(send)
+
+  return (
+    <div
+      ref={host}
+      className={cls}
+      style={{ ...box, overflow: 'hidden', borderRadius: `${(e.radius / W) * 100}cqw`, background: '#f3efe9', pointerEvents: 'none' }}
+    >
+      {lite ? (
+        <>
+          <div style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: '9%', background: '#f6f2ee' }} />
+          {FRAME_BUBBLES.map(([x, y, w, h, c], i) => (
+            <div key={i} style={{ position: 'absolute', left: `${x}%`, top: `${y}%`, width: `${w}%`, height: `${h}%`, background: c, borderRadius: '0.6cqw' }} />
+          ))}
+        </>
+      ) : (
+        scale > 0 && (
+          <iframe
+            ref={frame}
+            title="Animasi chat grup sales"
+            src={`${import.meta.env.BASE_URL}${e.page}?v=${APP_VERSION}`}
+            sandbox="allow-scripts"
+            referrerPolicy="no-referrer"
+            tabIndex={-1}
+            onLoad={() => {
+              ready.current = true
+              sent.current = null
+              send()
+            }}
+            style={{ position: 'absolute', left: 0, top: 0, width: e.vw, height: e.vh, border: 0, transformOrigin: '0 0', transform: `scale(${scale})` }}
+          />
+        )
+      )}
+    </div>
+  )
+}
+
 function renderEl(e, lite, cls, z) {
   const box = {
     position: 'absolute',
@@ -119,6 +199,10 @@ function renderEl(e, lite, cls, z) {
     width: pc(e.w, W),
     height: pc(e.h, H),
     ...(z != null ? { zIndex: z } : {}),
+  }
+
+  if (e.type === 'frame') {
+    return <FrameEl key={e.id} e={e} box={box} cls={cls} lite={lite} />
   }
 
   if (e.type === 'orb') {
@@ -249,8 +333,9 @@ export const SlideView = memo(
     a.className === b.className &&
     a.lite === b.lite &&
     salesOf(a.deck, a.slide) === salesOf(b.deck, b.slide) &&
-    // sampul memuat total semua sales, jadi ikut berubah bila data sales mana pun berubah
-    (!['cover', 'overview'].includes(a.slide.kind) || a.deck.sales === b.deck.sales) &&
+    // sampul memuat total semua sales; Ringkasan dan Masukan Sales memakai nama dan foto semua sales,
+    // jadi ketiganya ikut berubah bila data sales mana pun berubah
+    (!['cover', 'overview', 'feedback'].includes(a.slide.kind) || a.deck.sales === b.deck.sales) &&
     a.deck.cover === b.deck.cover &&
     a.deck.closing === b.deck.closing &&
     a.deck.range === b.deck.range &&

@@ -206,7 +206,37 @@ function overviewSlide(slide, deck) {
   return { bg: base.bg, elements: els }
 }
 
+// Slide Masukan Sales (sebelum Penutup): animasi chat grup sales dari public/masukan-sales.html, ditanam lewat elemen
+// `frame` (iframe, hanya di web). Halaman digambar 430 x 760 px lalu diperkecil ke kotak 3,65 x 6,45 inci di dalam
+// kartu kaca di tengah slide (judul di kiri atas). Foto avatar di chat diambil dari foto sales di deck bila namanya
+// sama; kunci dan nama di FEEDBACK_PEOPLE mengikuti isi halaman itu. Yang tidak ada fotonya memakai avatar acak
+// bawaan halaman.
+const FB = { vw: 430, vh: 760, w: 3.65, y: 0.52, pad: 0.1, radius: 0.18 }
+const FEEDBACK_PEOPLE = { indah: 'Indah', ralih: 'Ralih', yoga: 'Yoga', mia: 'Mia', rohman: 'Mas R' }
+
+function feedbackSlide(slide, deck) {
+  const base = baseLayout({ kind: 'closing', no: slide.no }, deck)
+  const els = base.elements.filter((e) => /^(orb-|!!no)/.test(e.id))
+  const title = [
+    { text: 'Masukan ', color: C.ink, bold: true },
+    { text: 'Sales', color: C.green, bold: true },
+  ]
+  els.push({ type: 'text', id: '!!title', x: 0.8, y: 0.62, w: 6.5, h: 0.65, runs: title, text: 'Masukan Sales', size: 30 })
+  const photos = {}
+  for (const [key, name] of Object.entries(FEEDBACK_PEOPLE)) {
+    const s = (deck.sales || []).find((x) => String(x.name || '').trim().toLowerCase() === name.toLowerCase())
+    const src = s && deck.photos?.[s.id]
+    if (typeof src === 'string' && src.startsWith('data:image/')) photos[key] = src
+  }
+  const h = (FB.w * FB.vh) / FB.vw
+  const x = (W - FB.w) / 2
+  els.push(glass('fb-c', x - FB.pad, FB.y - FB.pad, FB.w + 2 * FB.pad, h + 2 * FB.pad))
+  els.push({ type: 'frame', id: 'fb-f', x, y: FB.y, w: FB.w, h, vw: FB.vw, vh: FB.vh, radius: FB.radius, page: 'masukan-sales.html', photos })
+  return { bg: base.bg, elements: els }
+}
+
 export function layoutSlide(slide, deck) {
+  if (slide.kind === 'feedback') return feedbackSlide(slide, deck)
   if (slide.kind === 'overview') return overviewSlide(slide, deck)
   if (slide.kind === 'canvas') return canvasSlide(slide, deck)
   if (slide.kind === 'sales' || slide.kind === 'summary') return personSlide(slide, deck)

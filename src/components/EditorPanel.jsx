@@ -306,6 +306,11 @@ export function EditorPanel({ slide, deck, canEdit, updateSales, updateTop }) {
           Slide ini otomatis: foto dan persen capaian semua sales (akumulasi semua bulan, hanya brand yang punya target). Ubah omzet atau target di slide brand, dan persen di sini ikut berubah.
         </p>
       )}
+      {slide.kind === 'feedback' && (
+        <p className="rounded-xl bg-black/5 p-3 text-xs text-muted">
+          Slide ini otomatis: animasi chat grup sales (berkas public/masukan-sales.html) yang diputar sendiri setiap slide dibuka. Foto di chat diambil dari foto sales bernama Indah, Ralih, Yoga, Mia, dan Mas R. Hanya tampil di web, tidak ikut export PPTX.
+        </p>
+      )}
       {slide.kind === 'cover' && <CoverPanel deck={deck} canEdit={canEdit} updateTop={updateTop} />}
       {slide.kind === 'closing' && <ClosingPanel deck={deck} canEdit={canEdit} updateTop={updateTop} />}
       {slide.kind === 'sales' && (

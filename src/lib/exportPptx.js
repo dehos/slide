@@ -155,9 +155,10 @@ export async function exportPptx(deck) {
   pptx.layout = 'WIDE'
   pptx.title = deck.cover?.title || 'Presentasi'
 
-  // Slide Ringkasan (strip bergerak) hanya ada di web; di PPTX dilewati dan nomor halaman dirapatkan kembali.
+  // Slide Ringkasan (strip bergerak) dan Masukan Sales (animasi chat) hanya ada di web; di PPTX dilewati
+  // dan nomor halaman dirapatkan kembali.
   const slides = buildSlides(deck)
-    .filter((s) => s.kind !== 'overview')
+    .filter((s) => s.kind !== 'overview' && s.kind !== 'feedback')
     .map((s, i) => ({ ...s, no: i + 1 }))
   for (const slide of slides) {
     const { bg, elements } = layoutSlide(slide, deck)
