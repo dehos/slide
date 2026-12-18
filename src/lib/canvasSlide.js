@@ -246,12 +246,11 @@ function overviewSlide(slide, deck) {
 // sama; kunci dan nama di FEEDBACK_PEOPLE mengikuti isi halaman itu. Yang tidak ada fotonya memakai avatar acak
 // bawaan halaman.
 const FB = { vw: 430, vh: 760, w: 3.65, x: 0.8, y: 0.52, pad: 0.1, radius: 0.18, rx: 5.3 }
-// Poin pembahasan di sisi kanan: muncul setelah animasi chat selesai (halaman chat mengirim pesan `selesai`).
+// Poin pembahasan di sisi kanan: langsung tampil bersama slide (tidak menunggu animasi chat selesai).
 // Isinya ringkasan isi chat; ubah di sini bila isi chat berubah.
 const FB_POINTS = [
-  { t: 'Ketentuan durasi keluar kurang lama', d: 'Check out 11.49, sampai toko 12.15. Kata Bu Devi 20 menit sudah cukup, tetapi antre saja bisa lebih 9 menit.' },
-  { t: 'Kipas lantai 1 banyak yang mati', d: 'Pengunjung banyak yang kepanasan, bahkan Bu Faidah sampai tidak betah memilih keramik.' },
-  { t: 'Ditampung dulu untuk bahan meeting', d: 'Masukan ini dicatat dulu dan dimasukkan ke bahan meeting dan presentasi.' },
+  { t: 'Peninjauan kembali waktu izin keluar', d: 'Check out 11.49, sampai toko 12.15. Kata Bu Devi 20 menit sudah cukup, tetapi antre saja bisa lebih 9 menit.' },
+  { t: 'Kenyamanan pelanggan', d: 'Pengunjung banyak yang kepanasan, bahkan Bu Faidah sampai tidak betah memilih keramik.' },
 ]
 const FEEDBACK_PEOPLE = {
   indah: 'Indah', ralih: 'Ralih', yoga: 'Yoga', mia: 'Mia', rohman: 'Mas R',
