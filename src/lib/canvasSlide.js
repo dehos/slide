@@ -237,7 +237,7 @@ function gridOverview(els, list, stats, deck) {
   })
 }
 
-function overviewSlide(slide, deck) {
+function overviewSlide(slide, deck, opts = {}) {
   const base = baseLayout({ kind: 'closing', no: slide.no }, deck)
   const els = base.elements.filter((e) => /^(orb-|!!no)/.test(e.id))
   const months = monthsInRange(deck.range?.from, deck.range?.to)
@@ -256,7 +256,8 @@ function overviewSlide(slide, deck) {
   if (!list.length) return { bg: base.bg, elements: els }
 
   const stats = list.map((s) => summarize(s, months))
-  if (OV_ANIM === 'gelombang') {
+  // Export PPTX selalu memakai kisi (tanpa animasi), apa pun jenis animasi di web.
+  if (OV_ANIM === 'gelombang' || opts.pptx) {
     // Bola hijau yang jatuh di belakang kisi dibuang (kartu kaca di atas bola tampak bergaris pucat).
     for (let i = els.length - 1; i >= 0; i--) {
       const o = els[i]
@@ -313,7 +314,7 @@ const FEEDBACK_PEOPLE = {
   waidah: 'Waida', yeni: 'Yeni', april: 'April', ardi: 'Ardiansyah', tita: 'Tita', tyas: 'Tyas', barkah: 'Barkah',
 }
 
-function feedbackSlide(slide, deck) {
+function feedbackSlide(slide, deck, opts = {}) {
   const base = baseLayout({ kind: 'closing', no: slide.no }, deck)
   // Bola hijau yang jatuh di belakang kolom poin dibuang (kartu kaca di atas bola tampak bergaris pucat);
   // bola lain dan nomor halaman tetap.
@@ -333,14 +334,32 @@ function feedbackSlide(slide, deck) {
   const h = (FB.w * FB.vh) / FB.vw
   const x = FB.x
   els.push(glass('fb-c', x - FB.pad, FB.y - FB.pad, FB.w + 2 * FB.pad, h + 2 * FB.pad))
+  if (opts.pptx) {
+    // PPTX: video animasi chat (public/masukan-sales.mp4, dibuat dengan tools/buat-video-chat.mjs) dan poin langsung tampil.
+    els.push({ type: 'video', id: 'fb-f', x, y: FB.y, w: FB.w, h })
+    FB_POINTS.forEach((p, i) => {
+      const bx = FB.rx
+      const by = 1.8 + i * 1.75
+      const bw = W - 0.8 - FB.rx
+      const bh = 1.45
+      const d = 0.62
+      els.push(glass(`fb-p${i}`, bx, by, bw, bh))
+      els.push({ type: 'rect', id: `fb-b${i}`, x: bx + 0.3, y: by + (bh - d) / 2, w: d, h: d, fill: C.green, alpha: 1, radius: d / 2 })
+      els.push(text(`fb-i${i}`, bx + 0.3, by + (bh - d) / 2, d, d, String(i + 1), { size: 18, bold: true, color: 'FFFFFF', align: 'center', valign: 'middle' }))
+      els.push(text(`fb-t${i}`, bx + 1.2, by + 0.27, bw - 1.5, 0.4, p.t, { size: 20, bold: true, color: C.ink }))
+      els.push(text(`fb-d${i}`, bx + 1.2, by + 0.7, bw - 1.5, 0.6, p.d, { size: 14, color: C.muted }))
+    })
+    return { bg: base.bg, elements: els }
+  }
   els.push({ type: 'frame', id: 'fb-f', x, y: FB.y, w: FB.w, h, vw: FB.vw, vh: FB.vh, radius: FB.radius, page: 'masukan-sales.html', photos,
     points: FB_POINTS.map((p, i) => ({ ...p, x: FB.rx, y: 1.8 + i * 1.75, w: W - 0.8 - FB.rx, h: 1.45 })) })
   return { bg: base.bg, elements: els }
 }
 
-export function layoutSlide(slide, deck) {
-  if (slide.kind === 'feedback') return feedbackSlide(slide, deck)
-  if (slide.kind === 'overview') return overviewSlide(slide, deck)
+// opts.pptx: bentuk untuk export PPTX (tanpa animasi): Ringkasan jadi kisi diam, Masukan Sales jadi video dan poin.
+export function layoutSlide(slide, deck, opts = {}) {
+  if (slide.kind === 'feedback') return feedbackSlide(slide, deck, opts)
+  if (slide.kind === 'overview') return overviewSlide(slide, deck, opts)
   if (slide.kind === 'canvas') return canvasSlide(slide, deck)
   if (slide.kind === 'sales' || slide.kind === 'summary') return personSlide(slide, deck)
   const base = baseLayout(slide, deck)

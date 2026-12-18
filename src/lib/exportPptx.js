@@ -2,6 +2,7 @@ import { buildSlides } from './deckModel'
 import { FONT, H, ORB, W, layoutSlide } from './layout'
 import { BAR_PAD, BAR_SHADOW, GLOSS, barPalette, barRadii, rgbStr } from './bar3d'
 import { MORPH_PPT_MS, morphName } from './morph'
+import { APP_VERSION } from './version'
 
 // Export memakai daftar elemen yang sama dengan renderer web (layout.js).
 // Hasilnya objek asli PowerPoint (kotak dan teks), bukan screenshot:
@@ -148,6 +149,35 @@ function saveFile(data, fileName) {
   setTimeout(() => URL.revokeObjectURL(url), 5000)
 }
 
+// Video animasi chat dan posternya (public/masukan-sales.mp4 dan .png, dibuat dengan tools/buat-video-chat.mjs).
+// Bila salah satu tidak bisa diambil, slide Masukan Sales dilewati dan export tetap jalan.
+async function loadChatMedia() {
+  try {
+    const base = import.meta.env.BASE_URL
+    const [vid, img] = await Promise.all([
+      fetch(`${base}masukan-sales.mp4?v=${APP_VERSION}`),
+      fetch(`${base}masukan-sales.png?v=${APP_VERSION}`),
+    ])
+    if (!vid.ok || !img.ok) return null
+    const b64 = async (res) => {
+      const blob = await res.blob()
+      const url = await new Promise((ok, no) => {
+        const r = new FileReader()
+        r.onload = () => ok(r.result)
+        r.onerror = () => no(r.error)
+        r.readAsDataURL(blob)
+      })
+      return String(url).split('base64,')[1]
+    }
+    const [video, poster] = await Promise.all([b64(vid), b64(img)])
+    if (!video || !poster) return null
+    return { video: `video/mp4;base64,${video}`, poster: `data:image/png;base64,${poster}` }
+  } catch (err) {
+    console.warn('Video chat untuk PPTX tidak bisa dimuat', err)
+    return null
+  }
+}
+
 export async function exportPptx(deck) {
   const { default: PptxGenJS } = await import('pptxgenjs')
   const pptx = new PptxGenJS()
@@ -155,13 +185,13 @@ export async function exportPptx(deck) {
   pptx.layout = 'WIDE'
   pptx.title = deck.cover?.title || 'Presentasi'
 
-  // Slide Ringkasan (strip bergerak) dan Masukan Sales (animasi chat) hanya ada di web; di PPTX dilewati
-  // dan nomor halaman dirapatkan kembali.
-  const slides = buildSlides(deck)
-    .filter((s) => s.kind !== 'overview' && s.kind !== 'feedback')
-    .map((s, i) => ({ ...s, no: i + 1 }))
+  // Semua slide ikut: Ringkasan menjadi kisi diam dan Masukan Sales menjadi video mp4 (layoutSlide dengan opts.pptx).
+  // Hanya bila videonya tidak bisa dimuat, slide Masukan Sales dilewati dan nomor halaman dirapatkan.
+  const all = buildSlides(deck)
+  const chat = all.some((s) => s.kind === 'feedback') ? await loadChatMedia() : null
+  const slides = all.filter((s) => s.kind !== 'feedback' || chat).map((s, i) => ({ ...s, no: i + 1 }))
   for (const slide of slides) {
-    const { bg, elements } = layoutSlide(slide, deck)
+    const { bg, elements } = layoutSlide(slide, deck, { pptx: true })
     const sl = pptx.addSlide()
     sl.background = { color: bg }
     const notes = []
@@ -198,6 +228,8 @@ export async function exportPptx(deck) {
             : {}),
           objectName,
         })
+      } else if (e.type === 'video') {
+        sl.addMedia({ type: 'video', data: chat.video, cover: chat.poster, x: e.x, y: e.y, w: e.w, h: e.h, objectName })
       } else if (e.text) {
         const content = e.runs
           ? e.runs.map((r) => ({
