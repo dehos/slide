@@ -308,7 +308,7 @@ export function EditorPanel({ slide, deck, canEdit, updateSales, updateTop }) {
       )}
       {slide.kind === 'feedback' && (
         <p className="rounded-xl bg-black/5 p-3 text-xs text-muted">
-          Slide ini otomatis: animasi chat grup sales (berkas public/masukan-sales.html) yang diputar sendiri setiap slide dibuka. Foto di chat diambil dari foto sales bernama Indah, Ralih, Yoga, Mia, Mas R, Waida, Yeni, April, Ardiansyah, dan Tita. Hanya tampil di web, tidak ikut export PPTX.
+          Slide ini otomatis: animasi chat grup sales (berkas public/masukan-sales.html) yang diputar sendiri setiap slide dibuka. Foto di chat diambil dari foto sales bernama Indah, Ralih, Yoga, Mia, Mas R, Waida, Yeni, April, Ardiansyah, Tita, Tyas, dan Barkah. Hanya tampil di web, tidak ikut export PPTX.
         </p>
       )}
       {slide.kind === 'cover' && <CoverPanel deck={deck} canEdit={canEdit} updateTop={updateTop} />}

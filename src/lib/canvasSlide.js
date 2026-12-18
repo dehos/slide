@@ -214,7 +214,7 @@ function overviewSlide(slide, deck) {
 const FB = { vw: 430, vh: 760, w: 3.65, y: 0.52, pad: 0.1, radius: 0.18 }
 const FEEDBACK_PEOPLE = {
   indah: 'Indah', ralih: 'Ralih', yoga: 'Yoga', mia: 'Mia', rohman: 'Mas R',
-  waidah: 'Waida', yeni: 'Yeni', april: 'April', ardi: 'Ardiansyah', tita: 'Tita',
+  waidah: 'Waida', yeni: 'Yeni', april: 'April', ardi: 'Ardiansyah', tita: 'Tita', tyas: 'Tyas', barkah: 'Barkah',
 }
 
 function feedbackSlide(slide, deck) {
