@@ -134,7 +134,6 @@ function FrameEl({ e, box, cls, lite }) {
   const ready = useRef(false)
   const sent = useRef(null)
   const [scale, setScale] = useState(0)
-  const [done, setDone] = useState(false)
 
   useLayoutEffect(() => {
     const el = host.current
@@ -145,16 +144,6 @@ function FrameEl({ e, box, cls, lite }) {
     ro.observe(el)
     return () => ro.disconnect()
   }, [lite, e.vw])
-
-  // Halaman chat mengirim {selesai:true} setelah pesan terakhir tampil: baru saat itu poin pembahasan (e.points) muncul.
-  useEffect(() => {
-    if (lite) return undefined
-    const on = (ev) => {
-      if (ev.source && ev.source === frame.current?.contentWindow && ev.data && ev.data.selesai === true) setDone(true)
-    }
-    window.addEventListener('message', on)
-    return () => window.removeEventListener('message', on)
-  }, [lite])
 
   // Kirim foto ke halaman di dalam iframe, hanya bila isinya berubah dan halaman sudah selesai dimuat.
   const send = () => {
@@ -170,7 +159,8 @@ function FrameEl({ e, box, cls, lite }) {
   useEffect(send)
 
   const cw = (v) => `${(v / W) * 100}cqw`
-  const pts = (lite || done) && e.points ? e.points : null
+  // Poin pembahasan (e.points) langsung tampil bersama slide, tidak menunggu animasi chat selesai.
+  const pts = e.points || null
   return (
     <>
     <div
@@ -227,7 +217,6 @@ function FrameEl({ e, box, cls, lite }) {
               boxShadow: lite ? undefined : '0 0.8cqw 2.4cqw rgba(20, 70, 45, 0.10)',
               backdropFilter: lite ? undefined : 'blur(1.1cqw)',
               WebkitBackdropFilter: lite ? undefined : 'blur(1.1cqw)',
-              animationDelay: lite ? undefined : `${i * 0.35}s`,
             }}
           >
             <div
