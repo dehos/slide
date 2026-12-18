@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { fetchDeckPublic, saveAsAdmin, saveAsSales } from '../services/deckService'
+import { saveAsAdmin, saveAsSales } from '../services/deckService'
+import { fetchDeckLight, loadAssets } from '../services/lightDeck'
 import { supabase } from '../lib/supabase'
 
 // Catatan canvasing (hanya baca). Gagal memuatnya tidak boleh menghalangi presentasi.
@@ -7,6 +8,8 @@ const fetchCanvas = () => supabase.rpc('lp_canvas_publik').then(({ data }) => da
 
 // Satu sumber data deck untuk editor, preview, mode presentasi, dan export.
 // Pembaruan hanya menyalin bagian yang berubah (deck bisa beberapa MB karena logo/foto).
+// Pemuatan dua tahap: deck ringan lebih dulu, foto dan logo menyusul (lihat services/lightDeck.js).
+// Foto dan logo yang datang menyusul tidak ditandai "berubah", jadi tidak pernah ikut tersimpan ulang.
 export function useDeck(session) {
   const [deck, setDeck] = useState(null)
   const [loadError, setLoadError] = useState(null)
@@ -17,6 +20,7 @@ export function useDeck(session) {
   const timer = useRef(null)
   const saving = useRef(false)
   const flushRef = useRef(() => {})
+  const loadId = useRef(0)
 
   useEffect(() => {
     sessionRef.current = session
@@ -24,11 +28,25 @@ export function useDeck(session) {
 
   const load = useCallback(() => {
     setLoadError(null)
-    Promise.all([fetchDeckPublic(), fetchCanvas()])
+    const id = ++loadId.current
+    Promise.all([fetchDeckLight(), fetchCanvas()])
       .then(([data, canvas]) => {
+        if (id !== loadId.current) return
         const d = { ...data, canvas }
         deckRef.current = d
         setDeck(d)
+        // Deck lengkap (cadangan) sudah membawa foto sendiri; selain itu foto dimuat menyusul.
+        if (data.assetsHash) {
+          loadAssets(data.assetsHash, (a) => {
+            if (id !== loadId.current) return
+            setDeck((prev) => {
+              if (!prev) return prev
+              const next = { ...prev, photos: a.photos || {}, logos: a.logos || {}, logosMono: a.logosMono || {} }
+              deckRef.current = next
+              return next
+            })
+          })
+        }
       })
       .catch((e) => setLoadError(e.message || 'Gagal memuat data'))
   }, [])
