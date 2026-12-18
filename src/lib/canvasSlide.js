@@ -1,6 +1,6 @@
 // Berkas ini menggantikan './layout' untuk SlideView dan exportPptx (lihat vite.config.js).
 // Isinya: slide Canvasing, logo dihapus, foto sales di kiri dengan kartu kaca dan lingkaran persen,
-// brand tanpa target berwarna biru di grafik, dan keterangan omzet tanpa target di Kesimpulan.
+// brand tanpa target berwarna biru di grafik, dan tabel Kesimpulan dengan bulan terbaru di atas.
 import { monthsInRange, noTargetBrands, rupiah, summarize } from './deckModel'
 import { C, layoutSlide as baseLayout } from './layout'
 
@@ -109,7 +109,8 @@ function ringImage(pct) {
 
 // Slide sales dan Kesimpulan: foto di kiri, di belakang kartu kaca. Lingkaran persen (akumulasi semua brand
 // dan semua bulan, hanya omzet yang ber-target) sama di slide brand maupun Kesimpulan.
-// Bulan di grafik selalu horizontal, lama ke baru dari kiri ke kanan; brand tanpa target berwarna biru.
+// Grafik brand: bulan horizontal, lama ke baru dari kiri ke kanan; brand tanpa target berwarna biru.
+// Tabel Kesimpulan: bulan terbaru di baris paling atas.
 function personSlide(slide, deck) {
   const base = baseLayout(slide, deck)
   const s = (deck.sales || []).find((x) => x.id === slide.salesId)
@@ -121,6 +122,13 @@ function personSlide(slide, deck) {
   const isBlue = (id) => {
     const m = /^(?:bar|pl|lb)-(\d+)-/.exec(id)
     return !!m && blue.has((slide.brands || [])[Number(m[1])]?.id)
+  }
+  // Baris tabel Kesimpulan dibalik: baris j pindah ke posisi n-1-j (tinggi baris sama dengan layout dasar).
+  const n = Math.max(st.perMonth.length, 1)
+  const rh = Math.min(0.62, (6.0 - 2.75) / n)
+  const rowShift = (id) => {
+    const m = /^t-(?:m|v|g|tr|bar|p|c)-(\d+)$/.exec(id)
+    return m ? (n - 1 - 2 * Number(m[1])) * rh : 0
   }
   const colX = 0.5
   const colW = 3.18
@@ -137,6 +145,7 @@ function personSlide(slide, deck) {
       if (e.id === 'note' && note) return { ...e, text: note }
       if (/^(orb-|!!no|note)/.test(e.id)) return e
       const moved = { ...e, x: e.x + dx }
+      if (slide.kind === 'summary') return { ...moved, y: e.y + rowShift(e.id) }
       if (slide.kind !== 'sales' || !isBlue(e.id)) return moved
       if (e.id.startsWith('bar-') && e.kind === 'flat') return { ...moved, color: BLUE.bar }
       if (e.id.startsWith('pl-')) return { ...moved, fill: BLUE.pill }
