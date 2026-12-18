@@ -1,6 +1,6 @@
 // Berkas ini menggantikan './layout' untuk SlideView dan exportPptx (lihat vite.config.js).
 // Isinya: slide Canvasing, logo dihapus, foto sales di kiri dengan kartu kaca dan lingkaran persen,
-// dan brand tanpa target berwarna biru di grafik.
+// brand tanpa target berwarna biru di grafik, dan keterangan omzet tanpa target di Kesimpulan.
 import { monthsInRange, noTargetBrands, rupiah, summarize } from './deckModel'
 import { C, layoutSlide as baseLayout } from './layout'
 
@@ -116,7 +116,8 @@ function personSlide(slide, deck) {
   if (!s) return base
   const months = monthsInRange(deck.range?.from, deck.range?.to)
   const st = summarize(s, months)
-  const blue = new Set(noTargetBrands(s, months).map((b) => b.id))
+  const noTarget = noTargetBrands(s, months)
+  const blue = new Set(noTarget.map((b) => b.id))
   const isBlue = (id) => {
     const m = /^(?:bar|pl|lb)-(\d+)-/.exec(id)
     return !!m && blue.has((slide.brands || [])[Number(m[1])]?.id)
@@ -142,6 +143,13 @@ function personSlide(slide, deck) {
       if (e.id.startsWith('lb-') && e.text !== '—') return { ...moved, color: BLUE.ink }
       return moved
     })
+  // Omzet brand/bulan tanpa target ada di kolom Omzet tabel, tetapi tidak ikut capaian: dijelaskan di sini.
+  const extra = st.total != null ? st.total - st.totalT : 0
+  if (slide.kind === 'summary' && extra > 0) {
+    const names = noTarget.map((b) => String(b.name).trim()).join(', ')
+    const label = names ? `Omzet tanpa target (${names})` : 'Omzet bulan tanpa target'
+    els.push(text('nt-note', 4.23, 5.82, 8.0, 0.28, `${cut(label, 70)}: ${rupiah(extra)} · tidak ikut hitungan capaian`, { size: 10, color: BLUE.ink }))
+  }
   const cardY = old ? 3.15 : 1.75
   if (old) els.push({ ...old, x: old.x - 9.65 + colX })
   els.push(glass('target-c', colX, cardY, colW, 6.2 - cardY))
