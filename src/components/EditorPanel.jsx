@@ -136,6 +136,8 @@ function ClosingPanel({ deck, canEdit, updateTop }) {
   )
 }
 
+// Panel isian memuat SEMUA brand sales ini, tidak tergantung slide yang sedang tampil
+// (satu slide brand hanya menampilkan sebagian brand, Kesimpulan tidak menampilkan brand).
 function SalesPanel({ slide, deck, canEdit, updateSales }) {
   const ref = useRef(null)
   const sales = deck.sales.find((s) => s.id === slide.salesId)
@@ -143,6 +145,7 @@ function SalesPanel({ slide, deck, canEdit, updateSales }) {
   const [picked, setPicked] = useState(null)
   const month = months.includes(picked) ? picked : months[months.length - 1]
   if (!sales) return null
+  const brands = sales.brands || []
   const prevMonth = months[months.indexOf(month) - 1]
 
   const setCell = (brandId, field, value) =>
@@ -172,7 +175,7 @@ function SalesPanel({ slide, deck, canEdit, updateSales }) {
 
   // Salin target bulan sebelumnya untuk brand yang targetnya bulan ini masih kosong.
   const copyable = prevMonth
-    ? slide.brands.filter((b) => toNum(sales.data?.[prevMonth]?.[b.id]?.target) && !toNum(sales.data?.[month]?.[b.id]?.target))
+    ? brands.filter((b) => toNum(sales.data?.[prevMonth]?.[b.id]?.target) && !toNum(sales.data?.[month]?.[b.id]?.target))
     : []
   const copyPrev = () =>
     updateSales(sales.id, (s) => {
@@ -192,7 +195,7 @@ function SalesPanel({ slide, deck, canEdit, updateSales }) {
     else e.target.blur()
   }
 
-  const anyNoTarget = slide.brands.some((b) => noTarget(sales.data?.[month]?.[b.id] || {}))
+  const anyNoTarget = brands.some((b) => noTarget(sales.data?.[month]?.[b.id] || {}))
 
   return (
     <div ref={ref} onKeyDown={onKeyDown} className="space-y-4">
@@ -211,7 +214,7 @@ function SalesPanel({ slide, deck, canEdit, updateSales }) {
           </TabsList>
         </Tabs>
       )}
-      {slide.brands.length === 0 ? (
+      {brands.length === 0 ? (
         <p className="text-sm text-muted">Sales ini belum punya brand.</p>
       ) : (
         <div className="space-y-2.5 rounded-2xl border border-line bg-white p-3">
@@ -221,7 +224,7 @@ function SalesPanel({ slide, deck, canEdit, updateSales }) {
             <div className="text-right">Target (Rp)</div>
             <div className="text-right">%</div>
           </div>
-          {slide.brands.map((b) => (
+          {brands.map((b) => (
             <BrandRow
               key={b.id}
               b={b}
@@ -240,7 +243,7 @@ function SalesPanel({ slide, deck, canEdit, updateSales }) {
           )}
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line pt-2.5 text-[11px] text-muted">
             <span>Lewati bulan ini:</span>
-            {slide.brands.map((b) => (
+            {brands.map((b) => (
               <label key={b.id} className="flex items-center gap-1.5">
                 <input
                   type="checkbox"
@@ -284,22 +287,16 @@ function SalesPanel({ slide, deck, canEdit, updateSales }) {
 
 // Panel hanya dirender bila pengguna boleh mengedit slide ini (App.jsx menyembunyikan tempatnya bila tidak):
 // sales hanya melihat slide sales lain, tanpa form.
+// Slide brand dan Kesimpulan sama-sama membuka isian semua brand sales tersebut.
 export function EditorPanel({ slide, deck, canEdit, updateSales, updateTop }) {
   if (!canEdit) return null
   const isSummary = slide.kind === 'summary'
-  const sales = isSummary ? deck.sales.find((s) => s.id === slide.salesId) : null
   return (
     <div className="space-y-4">
       {isSummary && (
-        <div className="space-y-2">
-          <div>
-            <div className="text-xs text-muted">Kesimpulan</div>
-            <div className="text-base font-semibold">{sales?.name}</div>
-          </div>
-          <p className="rounded-xl bg-black/5 p-3 text-xs text-muted">
-            Dihitung otomatis dari data semua brand sales ini. Ubah omzet atau target di slide brand, dan kesimpulan ikut berubah.
-          </p>
-        </div>
+        <p className="rounded-xl bg-black/5 p-3 text-xs text-muted">
+          Kesimpulan dihitung otomatis dari data semua brand sales ini. Ubah omzet atau target di bawah, dan kesimpulan ikut berubah.
+        </p>
       )}
       {slide.kind === 'overview' && (
         <p className="rounded-xl bg-black/5 p-3 text-xs text-muted">
@@ -313,7 +310,7 @@ export function EditorPanel({ slide, deck, canEdit, updateSales, updateTop }) {
       )}
       {slide.kind === 'cover' && <CoverPanel deck={deck} canEdit={canEdit} updateTop={updateTop} />}
       {slide.kind === 'closing' && <ClosingPanel deck={deck} canEdit={canEdit} updateTop={updateTop} />}
-      {slide.kind === 'sales' && (
+      {(slide.kind === 'sales' || isSummary) && (
         <SalesPanel key={slide.salesId} slide={slide} deck={deck} canEdit={canEdit} updateSales={updateSales} />
       )}
     </div>
