@@ -1,6 +1,6 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { cn } from '../lib/utils'
-import { H, ORB, W, FONT, layoutSlide } from '../lib/layout'
+import { C, H, ORB, W, FONT, layoutSlide } from '../lib/layout'
 import { BAR_SHADOW, GLOSS, barPalette, barRadii, rgbStr } from '../lib/bar3d'
 import { MORPH_MS } from '../lib/morph'
 import { APP_VERSION } from '../lib/version'
@@ -31,8 +31,10 @@ const MORPH_CSS = `
 .sv-out{animation:sv-out ${MORPH_MS}ms ease both;pointer-events:none}
 @keyframes sv-in{from{opacity:0}to{opacity:1}}
 @keyframes sv-out{from{opacity:1}to{opacity:0}}
+@keyframes sv-pt{from{opacity:0;transform:translateX(2.5cqw)}to{opacity:1;transform:none}}
+.sv-pt{animation:sv-pt 650ms ${EASE} both}
 @keyframes sv-marq{from{transform:translateX(0)}to{transform:translateX(var(--mq))}}
-@media (prefers-reduced-motion:reduce){.sv-m{transition:none}.sv-in{animation:none}.sv-out{display:none}.sv-marq{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.sv-pt{animation:none}.sv-m{transition:none}.sv-in{animation:none}.sv-out{display:none}.sv-marq{animation:none!important}}
 `
 
 // Strip sales di slide Ringkasan (elemen bertanda `marq`): bergerak dari kanan ke kiri terus-menerus.
@@ -132,6 +134,7 @@ function FrameEl({ e, box, cls, lite }) {
   const ready = useRef(false)
   const sent = useRef(null)
   const [scale, setScale] = useState(0)
+  const [done, setDone] = useState(false)
 
   useLayoutEffect(() => {
     const el = host.current
@@ -142,6 +145,16 @@ function FrameEl({ e, box, cls, lite }) {
     ro.observe(el)
     return () => ro.disconnect()
   }, [lite, e.vw])
+
+  // Halaman chat mengirim {selesai:true} setelah pesan terakhir tampil: baru saat itu poin pembahasan (e.points) muncul.
+  useEffect(() => {
+    if (lite) return undefined
+    const on = (ev) => {
+      if (ev.source && ev.source === frame.current?.contentWindow && ev.data && ev.data.selesai === true) setDone(true)
+    }
+    window.addEventListener('message', on)
+    return () => window.removeEventListener('message', on)
+  }, [lite])
 
   // Kirim foto ke halaman di dalam iframe, hanya bila isinya berubah dan halaman sudah selesai dimuat.
   const send = () => {
@@ -156,7 +169,10 @@ function FrameEl({ e, box, cls, lite }) {
   }
   useEffect(send)
 
+  const cw = (v) => `${(v / W) * 100}cqw`
+  const pts = (lite || done) && e.points ? e.points : null
   return (
+    <>
     <div
       ref={host}
       className={cls}
@@ -188,6 +204,58 @@ function FrameEl({ e, box, cls, lite }) {
         )
       )}
     </div>
+    {pts && (
+      <div className={cls} style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: box.zIndex }}>
+        {pts.map((p, i) => (
+          <div
+            key={i}
+            className={lite ? undefined : 'sv-pt'}
+            style={{
+              position: 'absolute',
+              left: pc(p.x, W),
+              top: pc(p.y, H),
+              width: pc(p.w, W),
+              height: pc(p.h, H),
+              boxSizing: 'border-box',
+              display: 'flex',
+              alignItems: 'center',
+              gap: cw(0.3),
+              padding: `0 ${cw(0.3)}`,
+              background: 'rgba(255, 255, 255, 0.55)',
+              border: '1px solid rgba(255, 255, 255, 0.9)',
+              borderRadius: cw(0.25),
+              boxShadow: lite ? undefined : '0 0.8cqw 2.4cqw rgba(20, 70, 45, 0.10)',
+              backdropFilter: lite ? undefined : 'blur(1.1cqw)',
+              WebkitBackdropFilter: lite ? undefined : 'blur(1.1cqw)',
+              animationDelay: lite ? undefined : `${i * 0.35}s`,
+            }}
+          >
+            <div
+              style={{
+                flex: 'none',
+                width: cw(0.62),
+                height: cw(0.62),
+                borderRadius: '50%',
+                background: `#${C.green}`,
+                color: '#fff',
+                fontWeight: 700,
+                fontSize: `${(18 / 960) * 100}cqw`,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              {i + 1}
+            </div>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontSize: `${(20 / 960) * 100}cqw`, fontWeight: 700, color: `#${C.ink}`, lineHeight: 1.2 }}>{p.t}</div>
+              <div style={{ marginTop: cw(0.08), fontSize: `${(14 / 960) * 100}cqw`, color: `#${C.muted}`, lineHeight: 1.3 }}>{p.d}</div>
+            </div>
+          </div>
+        ))}
+      </div>
+    )}
+    </>
   )
 }
 

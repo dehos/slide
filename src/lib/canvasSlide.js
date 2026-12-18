@@ -211,7 +211,14 @@ function overviewSlide(slide, deck) {
 // kartu kaca di tengah slide (judul di kiri atas). Foto avatar di chat diambil dari foto sales di deck bila namanya
 // sama; kunci dan nama di FEEDBACK_PEOPLE mengikuti isi halaman itu. Yang tidak ada fotonya memakai avatar acak
 // bawaan halaman.
-const FB = { vw: 430, vh: 760, w: 3.65, y: 0.52, pad: 0.1, radius: 0.18 }
+const FB = { vw: 430, vh: 760, w: 3.65, x: 0.8, y: 0.52, pad: 0.1, radius: 0.18, rx: 5.3 }
+// Poin pembahasan di sisi kanan: muncul setelah animasi chat selesai (halaman chat mengirim pesan `selesai`).
+// Isinya ringkasan isi chat; ubah di sini bila isi chat berubah.
+const FB_POINTS = [
+  { t: 'Ketentuan durasi keluar kurang lama', d: 'Check out 11.49, sampai toko 12.15. Kata Bu Devi 20 menit sudah cukup, tetapi antre saja bisa lebih 9 menit.' },
+  { t: 'Kipas lantai 1 banyak yang mati', d: 'Pengunjung banyak yang kepanasan, bahkan Bu Faidah sampai tidak betah memilih keramik.' },
+  { t: 'Ditampung dulu untuk bahan meeting', d: 'Masukan ini dicatat dulu dan dimasukkan ke bahan meeting dan presentasi.' },
+]
 const FEEDBACK_PEOPLE = {
   indah: 'Indah', ralih: 'Ralih', yoga: 'Yoga', mia: 'Mia', rohman: 'Mas R',
   waidah: 'Waida', yeni: 'Yeni', april: 'April', ardi: 'Ardiansyah', tita: 'Tita', tyas: 'Tyas', barkah: 'Barkah',
@@ -219,12 +226,15 @@ const FEEDBACK_PEOPLE = {
 
 function feedbackSlide(slide, deck) {
   const base = baseLayout({ kind: 'closing', no: slide.no }, deck)
-  const els = base.elements.filter((e) => /^(orb-|!!no)/.test(e.id))
+  // Bola hijau yang jatuh di belakang kolom poin dibuang (kartu kaca di atas bola tampak bergaris pucat);
+  // bola lain dan nomor halaman tetap.
+  const behindPoints = (e) => e.type === 'orb' && e.x < W - 0.6 && e.x + e.w > FB.rx - 0.2 && e.y < 6.9 && e.y + e.h > 1.6
+  const els = base.elements.filter((e) => /^(orb-|!!no)/.test(e.id) && !behindPoints(e))
   const title = [
     { text: 'Masukan ', color: C.ink, bold: true },
     { text: 'Sales', color: C.green, bold: true },
   ]
-  els.push({ type: 'text', id: '!!title', x: 0.8, y: 0.62, w: 6.5, h: 0.65, runs: title, text: 'Masukan Sales', size: 30 })
+  els.push({ type: 'text', id: '!!title', x: FB.rx, y: 0.62, w: 6.5, h: 0.65, runs: title, text: 'Masukan Sales', size: 30 })
   const photos = {}
   for (const [key, name] of Object.entries(FEEDBACK_PEOPLE)) {
     const s = (deck.sales || []).find((x) => String(x.name || '').trim().toLowerCase() === name.toLowerCase())
@@ -232,9 +242,10 @@ function feedbackSlide(slide, deck) {
     if (typeof src === 'string' && src.startsWith('data:image/')) photos[key] = src
   }
   const h = (FB.w * FB.vh) / FB.vw
-  const x = (W - FB.w) / 2
+  const x = FB.x
   els.push(glass('fb-c', x - FB.pad, FB.y - FB.pad, FB.w + 2 * FB.pad, h + 2 * FB.pad))
-  els.push({ type: 'frame', id: 'fb-f', x, y: FB.y, w: FB.w, h, vw: FB.vw, vh: FB.vh, radius: FB.radius, page: 'masukan-sales.html', photos })
+  els.push({ type: 'frame', id: 'fb-f', x, y: FB.y, w: FB.w, h, vw: FB.vw, vh: FB.vh, radius: FB.radius, page: 'masukan-sales.html', photos,
+    points: FB_POINTS.map((p, i) => ({ ...p, x: FB.rx, y: 1.8 + i * 1.75, w: W - 0.8 - FB.rx, h: 1.45 })) })
   return { bg: base.bg, elements: els }
 }
 

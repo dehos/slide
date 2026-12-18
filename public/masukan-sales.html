@@ -198,6 +198,8 @@ async function putar(){
   if(p.stiker){const im=chat.lastElementChild.querySelector(".stk");im.onload=()=>chat.scrollTop=chat.scrollHeight;}
   await tunggu(1200);
  }
+ // Ditambahkan untuk aplikasi Slide: kabari halaman induk bahwa chat sudah selesai (slide menampilkan poin pembahasan)
+ if(ini===putaran)parent.postMessage({selesai:true},"*");
 }
 // Foto asli dari database presentasi (Supabase); yang tidak ada tetap acak
 function pasang(k,src){
