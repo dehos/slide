@@ -190,6 +190,53 @@ function photoRatio(src) {
   return ratios.get(src)
 }
 
+// Jenis animasi slide Ringkasan: 'gelombang' = semua sales tampil sekaligus dalam kisi dan tiap kartu naik turun
+// bergantian seperti gelombang; 'strip' = satu baris kartu yang bergerak terus dari kanan ke kiri (kode di bawah).
+const OV_ANIM = 'gelombang'
+
+// Kisi semua sales (maksimal 7 kolom). Elemen satu sales bertanda `bob` (nomor kartu) dan `bobD` (jeda dalam detik,
+// bertambah ke kanan dan ke bawah supaya naik-turunnya merambat seperti gelombang); SlideView menggambarnya dalam
+// satu wadah per kartu yang digerakkan dengan animasi CSS. Kartu, foto, dan teks memakai resep yang sama dengan strip.
+function gridOverview(els, list, stats, deck) {
+  const n = list.length
+  const cols = n <= 7 ? n : Math.ceil(n / 2)
+  const rows = Math.ceil(n / cols)
+  const gap = 0.2
+  const rowGap = 0.3
+  const area = { y: 1.9, h: 5.0 }
+  const geo = (w) => ({ cardH: w * 0.8, ph: w * 1.07 })
+  const varH = (w) => rows * (0.7 * geo(w).ph + geo(w).cardH)
+  let cw = Math.min(2.2, (W - 1.6 - (cols - 1) * gap) / cols)
+  if (varH(cw) + (rows - 1) * rowGap > area.h) cw *= (area.h - (rows - 1) * rowGap) / varH(cw)
+  const g = geo(cw)
+  const s = cw / 1.5
+  const y0 = area.y + (area.h - (varH(cw) + (rows - 1) * rowGap)) / 2
+  list.forEach((sl, i) => {
+    const st = stats[i]
+    const r = Math.floor(i / cols)
+    const c = i % cols
+    const rowN = Math.min(cols, n - r * cols)
+    const x = (W - (rowN * cw + (rowN - 1) * gap)) / 2 + c * (cw + gap)
+    const cardY = y0 + r * (0.7 * g.ph + g.cardH + rowGap) + 0.7 * g.ph
+    const tag = { bob: i, bobD: c * 0.3 + r * 0.15 }
+    const src = deck.photos?.[sl.id]
+    if (typeof src === 'string' && src.startsWith('data:image/')) {
+      const ar = photoRatio(src)
+      let ph = g.ph
+      let pw = ph * ar
+      if (pw > cw - 0.2) {
+        pw = cw - 0.2
+        ph = pw / ar
+      }
+      els.push({ type: 'photo', id: `ov-ph-${i}`, x: x + (cw - pw) / 2, y: cardY - 0.7 * ph, w: pw, h: ph, src, ...tag })
+    }
+    els.push({ ...glass(`ov-c-${i}`, x, cardY, cw, g.cardH), blur: false, ...tag })
+    els.push(text(`ov-n-${i}`, x + 0.08, cardY + 0.47 * g.cardH, cw - 0.16, 0.2, cut(sl.name, 18), { size: Math.max(7, Math.round(10 * s)), bold: true, color: C.ink, align: 'center', ...tag }))
+    els.push(text(`ov-p-${i}`, x + 0.08, cardY + 0.58 * g.cardH, cw - 0.16, 0.3 * g.cardH, st.pct == null ? '—' : `${Math.round(st.pct * 100)}%`, { size: Math.round(20 * s), bold: true, color: st.pct == null ? C.muted : tone(st.pct), align: 'center', valign: 'middle', ...tag }))
+    els.push(text(`ov-t-${i}`, x + 0.08, cardY + 0.875 * g.cardH, cw - 0.16, 0.17, st.target ? `${compact(st.totalT)} dari ${compact(st.target)}` : 'Belum ada target', { size: Math.max(6, Math.round(8 * s)), color: C.muted, align: 'center', ...tag }))
+  })
+}
+
 function overviewSlide(slide, deck) {
   const base = baseLayout({ kind: 'closing', no: slide.no }, deck)
   const els = base.elements.filter((e) => /^(orb-|!!no)/.test(e.id))
@@ -209,6 +256,15 @@ function overviewSlide(slide, deck) {
   if (!list.length) return { bg: base.bg, elements: els }
 
   const stats = list.map((s) => summarize(s, months))
+  if (OV_ANIM === 'gelombang') {
+    // Bola hijau yang jatuh di belakang kisi dibuang (kartu kaca di atas bola tampak bergaris pucat).
+    for (let i = els.length - 1; i >= 0; i--) {
+      const o = els[i]
+      if (o.type === 'orb' && o.x < W - 0.6 && o.x + o.w > 0.6 && o.y < 6.9 && o.y + o.h > 1.8) els.splice(i, 1)
+    }
+    gridOverview(els, list, stats, deck)
+    return { bg: base.bg, elements: els }
+  }
   const pitch = OV.cw + OV.gap
   const loop = list.length * pitch
   const copies = Math.ceil(W / loop) + 1

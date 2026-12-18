@@ -41,8 +41,10 @@ const MORPH_CSS = `
 @keyframes sv-out{from{opacity:1}to{opacity:0}}
 @keyframes sv-pt{from{opacity:0;transform:translateX(2.5cqw)}to{opacity:1;transform:none}}
 .sv-pt{animation:sv-pt 650ms ${EASE} both}
+@keyframes sv-bob{from{transform:translateY(0)}to{transform:translateY(-1.8cqw)}}
+.sv-bob{animation:sv-bob 2.4s ease-in-out infinite alternate;will-change:transform}
 @keyframes sv-marq{from{transform:translateX(0)}to{transform:translateX(var(--mq))}}
-@media (prefers-reduced-motion:reduce){.sv-pt{animation:none}.sv-m{transition:none}.sv-in,.sv-ru,.sv-rr{animation:none}.sv-out{display:none}.sv-marq{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.sv-bob{animation:none}.sv-pt{animation:none}.sv-m{transition:none}.sv-in,.sv-ru,.sv-rr{animation:none}.sv-out{display:none}.sv-marq{animation:none!important}}
 `
 
 // Strip sales di slide Ringkasan (elemen bertanda `marq`): bergerak dari kanan ke kiri terus-menerus.
@@ -350,6 +352,9 @@ function SlideViewBase({ slide, deck, className, lite = false }) {
   // Thumbnail hanya menggambar bagian strip yang terlihat (salinan di luar slide dilewati).
   const marq = items.filter((it) => it.e.marq && (!lite || (it.e.x < W && it.e.x + it.e.w > 0)))
   const loop = marq[0]?.e.marq
+  // Kartu bertanda `bob` (slide Ringkasan, jenis gelombang): satu wadah per kartu yang naik turun. Thumbnail diam.
+  const bobs = new Map()
+  if (!lite) for (const it of items) if (it.e.bob != null) bobs.set(it.e.bob, [...(bobs.get(it.e.bob) || []), it])
   const mqH = MQ.bottom - MQ.top
   const mqZ = marq.some((it) => it.z != null) ? Math.min(...marq.map((it) => it.z ?? 0)) : undefined
   return (
@@ -358,7 +363,22 @@ function SlideViewBase({ slide, deck, className, lite = false }) {
       style={{ background: `#${bg}`, containerType: 'inline-size', fontFamily: FONT }}
     >
       {!lite && <style>{MORPH_CSS}</style>}
-      {items.map((it) => (it.e.marq ? null : renderEl(it.e, lite, it.cls, it.z)))}
+      {items.map((it) => (it.e.marq || (!lite && it.e.bob != null) ? null : renderEl(it.e, lite, it.cls, it.z)))}
+      {[...bobs].map(([g, list]) => (
+        <div
+          key={`bob-${g}`}
+          className="sv-bob"
+          style={{
+            position: 'absolute',
+            inset: 0,
+            pointerEvents: 'none',
+            animationDelay: `-${list[0].e.bobD || 0}s`,
+            zIndex: list.some((it) => it.z != null) ? Math.min(...list.map((it) => it.z ?? 0)) : undefined,
+          }}
+        >
+          {list.map((it) => renderEl(it.e, lite, it.cls, it.z))}
+        </div>
+      ))}
       {marq.length > 0 && (
         <div
           style={{
