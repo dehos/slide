@@ -8,7 +8,9 @@
     <title>Slide</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <!-- Font dimuat tanpa menahan tampilan pertama (media=print lalu diganti all saat selesai); display=swap menjaga teks tetap terbaca. -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" /></noscript>
     <!-- Skeleton awal: tampil sebelum JavaScript termuat; React menggantinya saat render pertama. -->
     <style>
       html, body, #root { height: 100%; margin: 0; background: #f4efe6; }
