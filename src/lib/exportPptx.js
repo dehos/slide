@@ -121,6 +121,20 @@ const MORPH_XML =
   '<p159:morph option="byObject"/></p:transition></mc:Choice>' +
   '<mc:Fallback><p:transition spd="slow"><p:fade/></p:transition></mc:Fallback></mc:AlternateContent>'
 
+// Pemicu "putar otomatis" untuk video dengan id bentuk `id` (format yang sama dengan yang ditulis PowerPoint:
+// efek media "mediacall" yang berjalan sendiri setelah transisi slide selesai, diputar dari awal).
+const autoplayXml = (id) =>
+  '<p:timing><p:tnLst><p:par><p:cTn id="1" dur="indefinite" restart="never" nodeType="tmRoot"><p:childTnLst>' +
+  '<p:seq concurrent="1" nextAc="seek"><p:cTn id="2" dur="indefinite" nodeType="mainSeq"><p:childTnLst>' +
+  '<p:par><p:cTn id="3" fill="hold"><p:stCondLst><p:cond delay="indefinite"/><p:cond evt="onBegin" delay="0"><p:tn val="2"/></p:cond></p:stCondLst><p:childTnLst>' +
+  '<p:par><p:cTn id="4" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst>' +
+  '<p:par><p:cTn id="5" presetID="1" presetClass="mediacall" presetSubtype="0" fill="hold" nodeType="afterEffect"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst>' +
+  `<p:cmd type="call" cmd="playFrom(0.0)"><p:cBhvr><p:cTn id="6" dur="1" fill="hold"/><p:tgtEl><p:spTgt spid="${id}"/></p:tgtEl></p:cBhvr></p:cmd>` +
+  '</p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn>' +
+  '<p:prevCondLst><p:cond evt="onPrev" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:prevCondLst>' +
+  '<p:nextCondLst><p:cond evt="onNext" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:nextCondLst></p:seq>' +
+  '</p:childTnLst></p:cTn></p:par></p:tnLst></p:timing>'
+
 async function addMorphTransitions(data) {
   const { default: JSZip } = await import('jszip')
   const zip = await JSZip.loadAsync(data)
@@ -133,6 +147,17 @@ async function addMorphTransitions(data) {
     const xml = await zip.file(f.name).async('string')
     if (xml.includes('<p:transition') || xml.includes('p159:morph') || !xml.includes('</p:clrMapOvr>')) continue
     zip.file(f.name, xml.replace('</p:clrMapOvr>', () => `</p:clrMapOvr>${MORPH_XML}`))
+  }
+  // Video diputar otomatis begitu slide-nya terbuka (PptxGenJS hanya menulis video, tanpa pemicu putar).
+  for (const f of files) {
+    const xml = await zip.file(f.name).async('string')
+    const at = xml.indexOf('<a:videoFile')
+    if (at < 0 || xml.includes('<p:timing')) continue
+    const id = /<p:cNvPr id="(\d+)"/.exec(xml.slice(xml.lastIndexOf('<p:pic>', at)))?.[1]
+    if (!id) continue
+    const ext = xml.lastIndexOf('<p:extLst>')
+    const end = ext > xml.lastIndexOf('</p:clrMapOvr>') ? ext : xml.lastIndexOf('</p:sld>')
+    zip.file(f.name, xml.slice(0, end) + autoplayXml(id) + xml.slice(end))
   }
   return zip.generateAsync({ type: 'arraybuffer', compression: 'DEFLATE' })
 }
