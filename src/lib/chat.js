@@ -107,11 +107,32 @@ export function planItems(deck) {
 // Ukuran gelembung (inci) untuk skala huruf s dan lebar kolom colW; dipakai web dan PPTX.
 export function bubbleMetrics(items, colW, s) {
   const av = Math.max(0.3, 0.46 * s)
-  const bubbleW = colW - av - 0.1
+  const bubbleW = colW - av - 0.12
   const inner = bubbleW - 0.4 * s
-  const cpl = Math.max(8, Math.floor(inner / (0.115 * s)))
+  // Lebar huruf rata-rata sekitar 0,1 inci per skala (dipakai 0,105 sebagai pengaman); baris dipotong per kata seperti di browser (bukan per huruf).
+  const cpl = Math.max(8, Math.floor(inner / (0.105 * s)))
+  const countLines = (para) => {
+    let lines = 1
+    let len = 0
+    for (const w of para.split(' ')) {
+      let wl = w.length
+      while (wl > cpl) {
+        if (len > 0) lines++
+        lines += Math.floor((wl - 1) / cpl)
+        wl = ((wl - 1) % cpl) + 1
+        len = 0
+      }
+      if (len === 0) len = wl
+      else if (len + 1 + wl <= cpl) len += 1 + wl
+      else {
+        lines++
+        len = wl
+      }
+    }
+    return lines
+  }
   const hs = items.map((r) => {
-    const lines = String(r.teks).split('\n').reduce((a, l) => a + Math.max(1, Math.ceil(l.length / cpl)), 0)
+    const lines = String(r.teks).split('\n').reduce((a, l) => a + countLines(l), 0)
     return Math.max(av, (0.17 + 0.23) * s + lines * 0.29 * s)
   })
   return { s, av, bubbleW, hs, rowGap: 0.14 * s }
@@ -135,11 +156,11 @@ export function planGrid(items, boxW = 11.29, boxH = 4.76, forceS = null) {
   const geo = (s) => {
     const m = bubbleMetrics(items, colW, s)
     const colH = cols.map((idx) => idx.reduce((a, i) => a + m.hs[i], 0) + (idx.length - 1) * m.rowGap)
-    return { ...m, fit: Math.max(0, ...colH) <= boxH }
+    return { ...m, fit: Math.max(0, ...colH) <= boxH * 0.95 }
   }
   if (forceS) return { cols, colW, gap, boxH, ...geo(forceS) }
   let g = geo(1)
-  for (let s = 1; s >= 0.5 - 1e-9 && !g.fit; s -= 0.05) g = geo(Math.round(s * 100) / 100)
+  for (let k = 99; k >= 50 && !g.fit; k--) g = geo(k / 100)
   return { cols, colW, gap, boxH, ...g }
 }
 

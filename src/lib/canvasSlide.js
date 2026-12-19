@@ -349,38 +349,37 @@ function chatAvatars(deck) {
 }
 
 // Slide Rencana dibagi dua dengan bentuk yang sama persis: kiri chat "Masukan dan saran" (semua sales mengetik
-// kalimat yang sama), kanan chat "Rencana sales". Keduanya setengah slide penuh dengan wallpaper doodle, header
-// WhatsApp setinggi sama, kotak chat di posisi sama, dan skala huruf yang sama (diambil yang terkecil dari dua
-// sisi supaya semuanya muat). Judul besar "Rencana" digantikan header di kanan.
+// kalimat yang sama), kanan chat "Rencana sales". Keduanya kartu menjorok dengan header WhatsApp membulat, wallpaper
+// doodle di dalam kartu, gelembung 2 kolom, dan skala huruf yang sama (yang terkecil dari dua sisi supaya semua muat).
+// Judul besar "Rencana" digantikan header di tiap kartu.
+const PLAN_CARD = { y: 0.35, w: 6.0, h: 6.5, margin: 0.45 }
 function planSlide(slide, deck, opts = {}) {
   const base = baseLayout({ kind: 'closing', no: slide.no }, deck)
   const keep = base.elements.filter((e) => /^(orb-|!!no)/.test(e.id))
   const els = keep.filter((e) => !e.id.startsWith('!!no'))
   const nos = keep.filter((e) => e.id.startsWith('!!no'))
   const avatars = chatAvatars(deck)
-  const HALF = W / 2
-  const box = { w: 5.35, h: 5.85, y: 1.15 }
+  const box = { w: PLAN_CARD.w - 0.5, h: PLAN_CARD.h - 1.4 }
   const sa = saranItems(deck.sales)
   const items = planItems(deck)
   const gl = sa.length ? planGrid(sa, box.w, box.h) : null
   const gr = items.length ? planGrid(items, box.w, box.h) : null
   const sc = Math.min(gl ? gl.s : 1, gr ? gr.s : 1)
 
-  const panel = (id, x0, title, list, letter, grid, delay) => {
-    els.push({ type: 'rect', id: `${id}-card`, doodle: true, x: x0, y: 0, w: HALF, h: H, fill: PLAN_BG, alpha: 1 })
-    waHeader(els, `${id}-h`, x0, 0, HALF, title, list.length ? `${list.length} sales` : 'Belum ada sales', letter, false)
-    const bx = { x: x0 + 0.3, ...box }
+  const panel = (id, x0, title, list, letter, elId, delay) => {
+    els.push({ type: 'rect', id: `${id}-card`, doodle: true, x: x0, y: PLAN_CARD.y, w: PLAN_CARD.w, h: PLAN_CARD.h, fill: PLAN_BG, alpha: 1, line: 'FFFFFF', lineAlpha: 0.9, radius: 0.25, shadow: true })
+    waHeader(els, `${id}-h`, x0, PLAN_CARD.y, PLAN_CARD.w, title, list.length ? `${list.length} sales` : 'Belum ada sales', letter, true)
+    const bx = { x: x0 + 0.25, y: PLAN_CARD.y + 1.15, ...box }
     if (!list.length) {
       els.push(text(`${id}-empty`, bx.x, bx.y + bx.h / 2 - 0.2, bx.w, 0.4, 'Belum ada rencana yang ditulis.', { size: 14, color: C.muted, align: 'center', valign: 'middle' }))
       return
     }
     const g = planGrid(list, bx.w, bx.h, sc)
     if (opts.pptx) planBubbles(list, g, els, { x: bx.x, y: bx.y })
-    else els.push({ type: 'chat', id: grid, ...bx, items: list, grid: g, avatars, delay })
+    else els.push({ type: 'chat', id: elId, ...bx, items: list, grid: g, avatars, delay })
   }
-  panel('sa', 0, 'Masukan dan saran', sa, 'M', 'chat-saran', 850)
-  panel('rc', HALF, 'Rencana sales', items, 'R', 'chat', null)
-  els.push({ type: 'rect', id: 'rc-seam', x: HALF - 0.01, y: 0, w: 0.02, h: H, fill: 'D5CFC4', alpha: 1 })
+  panel('sa', PLAN_CARD.margin, 'Masukan dan saran', sa, 'M', 'chat-saran', 850)
+  panel('rc', W - PLAN_CARD.margin - PLAN_CARD.w, 'Rencana sales', items, 'R', 'chat', null)
   els.push(...nos)
   return { bg: base.bg, elements: els }
 }
