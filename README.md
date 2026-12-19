@@ -11,6 +11,7 @@ Versi tampil di header aplikasi (lencana kecil di samping judul), dibaca dari `"
 
 | Versi | Tanggal | Perubahan |
 | --- | --- | --- |
+| v1.42 | 2026-12-19 | **Chat Rencana: gelembung selalu muncul satu per satu**, termasuk di perangkat yang mengaktifkan "kurangi animasi" (sebelumnya semua langsung tampil sekaligus). Di mode itu gelembung hanya memudar halus, tanpa gerak membesar |
 | v1.41 | 2026-12-19 | **Slide Masukan Sales: teks dua poin pembahasan diganti** sesuai permintaan: "20 menit dirasa kurang cukup untuk keluar" dan "Bagian Flooring banyak yang mati, bikin gerah konsumen" |
 | v1.40 | 2026-12-19 | **Slide Capaian Semua Sales tampil diam**: animasi kartu naik-turun dihapus, kisi foto dan persen sama seperti di export PPTX |
 | v1.39 | 2026-12-19 | **Admin bisa menulis dan mengubah pesan Toni** di slide Rencana (Toni anggota sekaligus admin). Hanya untuk sales bernama Toni, pesan lain tetap hanya bisa dihapus admin |
@@ -64,6 +65,8 @@ Acuan lengkap perilaku aplikasi lama ada di README repo itu. Yang belum dibuat d
 
 ## Jejak Agen
 Aturan: baca bagian ini sebelum mulai, lalu tinggalkan catatan (terbaru di atas) setelah selesai.
+
+- **2026-12-19 · Agen Claude** (v1.42, bubble Rencana satu per satu): atas permintaan pengguna. Penyebab: `ChatEl` memakai `prefers-reduced-motion` untuk langsung menampilkan semua pesan. **`SlideView.jsx`**: `instant` kini hanya untuk thumbnail; pengaturan kurangi animasi memakai mode `calm` (muncul bergiliran dengan pudar 350 ms, tanpa transisi tinggi). Diuji dengan Playwright (`reducedMotion: reduce` dan normal) saat berpindah dari slide lain ke slide Rencana.
 
 - **2026-12-19 · Agen Claude** (v1.41, poin Masukan Sales): atas permintaan pengguna (isi slide dengan dua poin: Peninjauan kembali waktu izin keluar; Kenyamanan pelanggan). **`canvasSlide.js`**: hanya teks `d` pada `FB_POINTS` yang diganti, judul poin tidak berubah. Animasi chat di `public/masukan-sales.html` dan video PPTX tidak diubah.
 

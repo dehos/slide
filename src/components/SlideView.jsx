@@ -277,7 +277,7 @@ function ChatAvatar({ name, src, size }) {
   )
 }
 
-function ChatBubble({ r, instant, avatar }) {
+function ChatBubble({ r, instant, calm, avatar }) {
   const [open, setOpen] = useState(instant)
   useEffect(() => {
     if (instant) return undefined
@@ -296,9 +296,10 @@ function ChatBubble({ r, instant, avatar }) {
     <div
       style={{
         display: 'grid',
-        gridTemplateRows: open ? '1fr' : '0fr',
+        // calm = pengaturan "kurangi animasi": tetap muncul satu per satu, hanya memudar tanpa gerak membesar.
+        gridTemplateRows: calm || open ? '1fr' : '0fr',
         opacity: open ? 1 : 0,
-        transition: instant ? undefined : 'grid-template-rows 520ms cubic-bezier(.4,0,.2,1), opacity 520ms ease',
+        transition: instant ? undefined : calm ? 'opacity 350ms ease' : 'grid-template-rows 520ms cubic-bezier(.4,0,.2,1), opacity 520ms ease',
         flex: 'none',
       }}
     >
@@ -333,7 +334,8 @@ function ChatBubble({ r, instant, avatar }) {
 function ChatEl({ e, box, cls, lite }) {
   const all = useMemo(() => chatRows(e.messages), [e.messages])
   const rows = lite ? all.slice(-8) : all
-  const instant = lite || (typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+  const instant = lite
+  const calm = !lite && typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   const [shown, setShown] = useState(instant ? rows.length : 0)
   const total = rows.length
   useEffect(() => {
@@ -357,7 +359,7 @@ function ChatEl({ e, box, cls, lite }) {
       }}
     >
       {visible.map((r) => (
-        <ChatBubble key={r.id} r={r} instant={instant} avatar={e.avatars?.[String(r.sales || '').trim().toLowerCase()]} />
+        <ChatBubble key={r.id} r={r} instant={instant} calm={calm} avatar={e.avatars?.[String(r.sales || '').trim().toLowerCase()]} />
       ))}
     </div>
   )
