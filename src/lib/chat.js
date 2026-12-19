@@ -44,8 +44,10 @@ export function chatRows(messages) {
   return out
 }
 
-// Jeda sebelum pesan berikutnya muncul: sebanding dengan panjang pesan yang baru tampil (waktu membaca), 0,9 sampai 2,6 detik.
-export const chatDelay = (row) => Math.min(2600, 900 + 28 * String(row?.teks || '').length)
+// Jeda sebelum pesan berikutnya muncul: sebanding dengan panjang pesan yang baru tampil, supaya penonton sempat membaca.
+// Pesan singkat cepat berlalu (paling cepat 0,9 detik); pesan panjang ditahan lebih lama:
+// 0,6 detik ditambah 40 milidetik per huruf, paling lama 20 detik. Contoh: 17 huruf = 1,3 detik, 65 huruf = 3,2 detik, 375 huruf = 15,6 detik.
+export const chatDelay = (row) => Math.min(20000, Math.max(900, 600 + 40 * String(row?.teks || '').length))
 
 // Slide Rencana menampilkan SEMUA sales, urut sesuai daftar sales di deck. Sales yang belum menulis tampil dengan
 // "Belum ada rencana". Jam disusun mulai 16.00 mengikuti pola chat Masukan Sales: tiap pesan satu menit setelah pesan
