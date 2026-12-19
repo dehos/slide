@@ -68,10 +68,11 @@ function pctColor(p) {
 
 // Satu kartu per brand, ditata untuk layar HP: nama brand penuh (boleh turun baris) bersama persen di baris atas,
 // lalu Omzet dan Target berdampingan dengan labelnya sendiri, dan pilihan lewati bulan ini di bawahnya.
+// Kartu putih di atas pembungkus abu-abu (latar sama dengan tab bulan), jadi kolom angka tetap jelas.
 function BrandRow({ b, c, month, canEdit, setCell, onTargetBlur }) {
   const p = c.skip ? null : pctOf(c)
   return (
-    <div className={cn('rounded-xl border border-line p-2.5', c.skip && 'bg-black/[0.03]')}>
+    <div className={cn('rounded-xl border border-line bg-white p-2.5', c.skip && 'bg-white/50')}>
       <div className="mb-2 flex items-start justify-between gap-3">
         <div className={cn('min-w-0 break-words text-sm font-semibold leading-snug', c.skip ? 'text-muted line-through' : 'text-brand')}>{b.name}</div>
         <div className="shrink-0 text-sm font-bold tabular-nums" style={p == null ? undefined : { color: pctColor(p) }}>
@@ -225,10 +226,16 @@ function SalesPanel({ slide, deck, canEdit, updateSales }) {
     <div ref={ref} onKeyDown={onKeyDown} className="space-y-5">
       <Section title="Omzet dan target" hint={`Sales: ${sales.name}`}>
         {months.length > 0 && (
+          // Pilihan bulan berbentuk kontrol segmen selebar penuh: tiap bulan sama lebar, cukup tinggi untuk disentuh,
+          // bulan aktif berlatar putih dan tebal. Gaya khusus di sini saja; Tabs dipakai juga di tempat lain.
           <Tabs value={month} onValueChange={setPicked}>
-            <TabsList>
+            <TabsList aria-label="Pilih bulan" className="grid auto-cols-fr grid-flow-col gap-1 overflow-visible p-1">
               {months.map((m) => (
-                <TabsTrigger key={m} value={m}>
+                <TabsTrigger
+                  key={m}
+                  value={m}
+                  className="h-10 min-w-0 px-2 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 data-[state=active]:bg-white data-[state=active]:font-semibold"
+                >
                   {monthShort(m)}
                 </TabsTrigger>
               ))}
@@ -238,7 +245,8 @@ function SalesPanel({ slide, deck, canEdit, updateSales }) {
         {brands.length === 0 ? (
           <p className="text-sm text-muted">Sales ini belum punya brand.</p>
         ) : (
-          <div className="space-y-2 rounded-2xl border border-line bg-white p-2.5">
+          // Pembungkus berlatar sama dengan pilihan bulan (bg-black/5); kartu brand putih di dalamnya.
+          <div className="space-y-2 rounded-2xl bg-black/5 p-2">
             {brands.map((b) => (
               <BrandRow
                 key={b.id}
