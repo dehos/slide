@@ -37,7 +37,8 @@ function Field({ label, htmlFor, children }) {
   )
 }
 
-// Kolom nominal ringkas (satuan Rp ada di judul kolom): rata kanan, pilih semua saat disentuh, keyboard angka.
+// Kolom nominal (satuan Rp ada di label di atasnya): rata kanan, pilih semua saat disentuh, keyboard angka.
+// Huruf 16px di HP (di bawah itu browser HP memperbesar layar saat kolom disentuh), 14px di layar lebar.
 function MoneyInput({ id, label, value, onChange, onBlur, disabled }) {
   return (
     <Input
@@ -48,7 +49,7 @@ function MoneyInput({ id, label, value, onChange, onBlur, disabled }) {
       enterKeyHint="next"
       placeholder="0"
       disabled={disabled}
-      className="h-9 px-2 text-right text-sm tabular-nums"
+      className="h-10 px-2.5 text-right text-base tabular-nums sm:h-9 sm:text-sm"
       value={dots(value)}
       onFocus={(e) => e.target.select()}
       onChange={(e) => onChange(e.target.value.replace(/\D/g, ''))}
@@ -63,34 +64,51 @@ function pctColor(p) {
   return `hsl(${Math.round(x * 120)} 72% 36%)`
 }
 
-const ROW = 'grid grid-cols-[4.5rem_minmax(0,1fr)_minmax(0,1fr)_2.75rem] items-center gap-1.5'
-
-// Satu baris per brand: Brand | Omzet | Target | %
+// Satu kartu per brand, ditata untuk layar HP: nama brand penuh (boleh turun baris) bersama persen di baris atas,
+// lalu Omzet dan Target berdampingan dengan labelnya sendiri, dan pilihan lewati bulan ini di bawahnya.
 function BrandRow({ b, c, month, canEdit, setCell, onTargetBlur }) {
   const p = c.skip ? null : pctOf(c)
   return (
-    <div className={ROW}>
-      <div className={cn('truncate text-sm font-semibold', c.skip ? 'text-muted line-through' : 'text-brand')} title={b.name}>
-        {b.name}
+    <div className={cn('rounded-xl border border-line p-2.5', c.skip && 'bg-black/[0.03]')}>
+      <div className="mb-2 flex items-start justify-between gap-3">
+        <div className={cn('min-w-0 break-words text-sm font-semibold leading-snug', c.skip ? 'text-muted line-through' : 'text-brand')}>{b.name}</div>
+        <div className="shrink-0 text-sm font-bold tabular-nums" style={p == null ? undefined : { color: pctColor(p) }}>
+          {p != null ? `${Math.round(p * 100)}%` : noTarget(c) ? <BlueDot /> : <span className="font-normal text-muted">—</span>}
+        </div>
       </div>
-      <MoneyInput
-        id={`${b.id}-${month}-total`}
-        label={`Omzet ${b.name}`}
-        value={c.total}
-        disabled={!canEdit || !!c.skip}
-        onChange={(v) => setCell(b.id, 'total', v)}
-      />
-      <MoneyInput
-        id={`${b.id}-${month}-target`}
-        label={`Target ${b.name}`}
-        value={c.target}
-        disabled={!canEdit || !!c.skip}
-        onChange={(v) => setCell(b.id, 'target', v)}
-        onBlur={onTargetBlur}
-      />
-      <div className="text-right text-sm font-bold tabular-nums" style={p == null ? undefined : { color: pctColor(p) }}>
-        {p != null ? Math.round(p * 100) : noTarget(c) ? <BlueDot /> : <span className="font-normal text-muted">—</span>}
+      <div className="grid grid-cols-2 gap-2">
+        <div className="min-w-0 space-y-1">
+          <div className="text-[11px] text-muted">Omzet (Rp)</div>
+          <MoneyInput
+            id={`${b.id}-${month}-total`}
+            label={`Omzet ${b.name}`}
+            value={c.total}
+            disabled={!canEdit || !!c.skip}
+            onChange={(v) => setCell(b.id, 'total', v)}
+          />
+        </div>
+        <div className="min-w-0 space-y-1">
+          <div className="text-[11px] text-muted">Target (Rp)</div>
+          <MoneyInput
+            id={`${b.id}-${month}-target`}
+            label={`Target ${b.name}`}
+            value={c.target}
+            disabled={!canEdit || !!c.skip}
+            onChange={(v) => setCell(b.id, 'target', v)}
+            onBlur={onTargetBlur}
+          />
+        </div>
       </div>
+      <label className="mt-2 flex items-center gap-2 text-[11px] text-muted">
+        <input
+          type="checkbox"
+          className="size-4 accent-[#1b5e3a]"
+          checked={!!c.skip}
+          disabled={!canEdit}
+          onChange={(e) => setCell(b.id, 'skip', e.target.checked)}
+        />
+        Lewati bulan ini
+      </label>
     </div>
   )
 }
@@ -220,13 +238,7 @@ function SalesPanel({ slide, deck, canEdit, updateSales }) {
       {brands.length === 0 ? (
         <p className="text-sm text-muted">Sales ini belum punya brand.</p>
       ) : (
-        <div className="space-y-2.5 rounded-2xl border border-line bg-white p-3">
-          <div className={cn(ROW, 'text-[11px] text-muted')}>
-            <div>Brand</div>
-            <div className="text-right">Omzet (Rp)</div>
-            <div className="text-right">Target (Rp)</div>
-            <div className="text-right">%</div>
-          </div>
+        <div className="space-y-2 rounded-2xl border border-line bg-white p-2.5">
           {brands.map((b) => (
             <BrandRow
               key={b.id}
@@ -239,26 +251,11 @@ function SalesPanel({ slide, deck, canEdit, updateSales }) {
             />
           ))}
           {anyNoTarget && (
-            <div className="flex items-center gap-1.5 text-[11px] font-medium" style={{ color: BLUE }}>
+            <div className="flex items-center gap-1.5 px-1 pt-1 text-[11px] font-medium" style={{ color: BLUE }}>
               <BlueDot />
               Tanpa target: persen tidak dihitung, ditampilkan biru di slide
             </div>
           )}
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line pt-2.5 text-[11px] text-muted">
-            <span>Lewati bulan ini:</span>
-            {brands.map((b) => (
-              <label key={b.id} className="flex items-center gap-1.5">
-                <input
-                  type="checkbox"
-                  className="size-4 accent-[#1b5e3a]"
-                  checked={!!sales.data?.[month]?.[b.id]?.skip}
-                  disabled={!canEdit}
-                  onChange={(e) => setCell(b.id, 'skip', e.target.checked)}
-                />
-                {b.name}
-              </label>
-            ))}
-          </div>
         </div>
       )}
       {canEdit && copyable.length > 0 && (
