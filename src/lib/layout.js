@@ -188,11 +188,22 @@ function chrome(slide) {
   return els
 }
 
+// Catatan sales di footer slide: kapsul putih hampir pekat bertepi hijau, label hijau "Catatan", dan teks gelap
+// yang lebih besar supaya jelas terbaca di atas latar kaca dan bola hijau. Nama sales tidak diulang karena sudah
+// ada di judul slide. Ukuran teks menyesuaikan panjang catatan (batas editor 300 karakter tetap muat).
+function noteSize(t) {
+  const n = String(t || '').length
+  return n <= 90 ? 15 : n <= 160 ? 14 : n <= 230 ? 13 : 12
+}
+
 function notePill(s) {
   if (!s.note) return []
+  const t = String(s.note).trim()
   return [
-    glass('note-c', 0.8, 6.35, 11.4, 0.62, 0.31),
-    text('note', 1.1, 6.35, 10.8, 0.62, `Catatan dari ${s.name}: “${s.note}”`, { size: 11, color: C.muted, valign: 'middle' }),
+    rect('note-c', 0.8, 6.3, 11.4, 0.92, { fill: 'FFFFFF', alpha: 0.94, line: C.green, lineAlpha: 0.55, radius: 0.3, shadow: true, blur: true }),
+    rect('note-chip', 1.05, 6.59, 1.05, 0.34, { fill: C.green, radius: 0.17 }),
+    text('note-chip-t', 1.05, 6.59, 1.05, 0.34, 'Catatan', { size: 10, bold: true, color: 'FFFFFF', align: 'center', valign: 'middle' }),
+    text('note', 2.3, 6.3, 9.7, 0.92, `“${t}”`, { size: noteSize(t), color: C.ink, valign: 'middle' }),
   ]
 }
 
