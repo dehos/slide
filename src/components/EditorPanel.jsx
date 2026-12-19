@@ -5,6 +5,7 @@ import { chatTime } from '../lib/chat'
 import { RENCANA_MAX, removeRencana, saveRencanaToni, sendRencana } from '../services/deckService'
 import { Button } from './ui/button'
 import { CanvasPanel } from './CanvasPanel'
+import { Section, SubTitle } from './SectionTitle'
 import { Input, Textarea } from './ui/input'
 import { Label } from './ui/label'
 import { Tabs, TabsList, TabsTrigger } from './ui/tabs'
@@ -120,7 +121,7 @@ function CoverPanel({ deck, canEdit, updateTop }) {
   const range = deck.range || {}
   const setRange = (k) => (e) => e.target.value && updateTop('range', { ...range, [k]: e.target.value })
   return (
-    <div className="space-y-4">
+    <Section title="Sampul">
       <Field label="Judul">
         <Input value={c.title || ''} onChange={set('title')} disabled={!canEdit} />
       </Field>
@@ -139,7 +140,7 @@ function CoverPanel({ deck, canEdit, updateTop }) {
         </Field>
       </div>
       <p className="text-xs text-muted">Rentang bulan berlaku untuk semua slide (maksimal 6 bulan).</p>
-    </div>
+    </Section>
   )
 }
 
@@ -147,19 +148,20 @@ function ClosingPanel({ deck, canEdit, updateTop }) {
   const c = deck.closing || {}
   const set = (k) => (e) => updateTop('closing', { ...c, [k]: e.target.value })
   return (
-    <div className="space-y-4">
+    <Section title="Penutup">
       <Field label="Judul">
         <Input value={c.title || ''} onChange={set('title')} disabled={!canEdit} />
       </Field>
       <Field label="Teks penutup">
         <Textarea value={c.sub || ''} onChange={set('sub')} disabled={!canEdit} rows={5} />
       </Field>
-    </div>
+    </Section>
   )
 }
 
 // Panel isian memuat SEMUA brand sales ini, tidak tergantung slide yang sedang tampil
 // (satu slide brand hanya menampilkan sebagian brand, Kesimpulan tidak menampilkan brand).
+// Dua bagian berjudul: "Omzet dan target" (nama sales sebagai keterangan) dan "Catatan".
 function SalesPanel({ slide, deck, canEdit, updateSales }) {
   const ref = useRef(null)
   const sales = deck.sales.find((s) => s.id === slide.salesId)
@@ -220,60 +222,59 @@ function SalesPanel({ slide, deck, canEdit, updateSales }) {
   const anyNoTarget = brands.some((b) => noTarget(sales.data?.[month]?.[b.id] || {}))
 
   return (
-    <div ref={ref} onKeyDown={onKeyDown} className="space-y-4">
-      <div>
-        <div className="text-xs text-muted">Sales</div>
-        <div className="text-base font-semibold">{sales.name}</div>
-      </div>
-      {months.length > 0 && (
-        <Tabs value={month} onValueChange={setPicked}>
-          <TabsList>
-            {months.map((m) => (
-              <TabsTrigger key={m} value={m}>
-                {monthShort(m)}
-              </TabsTrigger>
+    <div ref={ref} onKeyDown={onKeyDown} className="space-y-5">
+      <Section title="Omzet dan target" hint={`Sales: ${sales.name}`}>
+        {months.length > 0 && (
+          <Tabs value={month} onValueChange={setPicked}>
+            <TabsList>
+              {months.map((m) => (
+                <TabsTrigger key={m} value={m}>
+                  {monthShort(m)}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
+        )}
+        {brands.length === 0 ? (
+          <p className="text-sm text-muted">Sales ini belum punya brand.</p>
+        ) : (
+          <div className="space-y-2 rounded-2xl border border-line bg-white p-2.5">
+            {brands.map((b) => (
+              <BrandRow
+                key={b.id}
+                b={b}
+                c={sales.data?.[month]?.[b.id] || {}}
+                month={month}
+                canEdit={canEdit}
+                setCell={setCell}
+                onTargetBlur={() => spreadTarget(b.id)}
+              />
             ))}
-          </TabsList>
-        </Tabs>
-      )}
-      {brands.length === 0 ? (
-        <p className="text-sm text-muted">Sales ini belum punya brand.</p>
-      ) : (
-        <div className="space-y-2 rounded-2xl border border-line bg-white p-2.5">
-          {brands.map((b) => (
-            <BrandRow
-              key={b.id}
-              b={b}
-              c={sales.data?.[month]?.[b.id] || {}}
-              month={month}
-              canEdit={canEdit}
-              setCell={setCell}
-              onTargetBlur={() => spreadTarget(b.id)}
-            />
-          ))}
-          {anyNoTarget && (
-            <div className="flex items-center gap-1.5 px-1 pt-1 text-[11px] font-medium" style={{ color: BLUE }}>
-              <BlueDot />
-              Tanpa target: persen tidak dihitung, ditampilkan biru di slide
-            </div>
-          )}
-        </div>
-      )}
-      {canEdit && copyable.length > 0 && (
-        <button
-          type="button"
-          className="w-full rounded-lg bg-brand-soft px-3 py-2 text-left text-xs font-medium text-brand hover:bg-brand-soft/70"
-          onClick={copyPrev}
-        >
-          Salin target {monthShort(prevMonth)} ke bulan ini ({copyable.length} brand)
-        </button>
-      )}
-      <p className="text-[11px] text-muted">
-        Target yang pertama kali diisi otomatis dipakai bulan lain yang masih kosong. Setelah itu tiap bulan bisa diubah sendiri.
-      </p>
-      <Field label="Catatan" htmlFor={`${sales.id}-note`}>
+            {anyNoTarget && (
+              <div className="flex items-center gap-1.5 px-1 pt-1 text-[11px] font-medium" style={{ color: BLUE }}>
+                <BlueDot />
+                Tanpa target: persen tidak dihitung, ditampilkan biru di slide
+              </div>
+            )}
+          </div>
+        )}
+        {canEdit && copyable.length > 0 && (
+          <button
+            type="button"
+            className="w-full rounded-lg bg-brand-soft px-3 py-2 text-left text-xs font-medium text-brand hover:bg-brand-soft/70"
+            onClick={copyPrev}
+          >
+            Salin target {monthShort(prevMonth)} ke bulan ini ({copyable.length} brand)
+          </button>
+        )}
+        <p className="text-[11px] text-muted">
+          Target yang pertama kali diisi otomatis dipakai bulan lain yang masih kosong. Setelah itu tiap bulan bisa diubah sendiri.
+        </p>
+      </Section>
+      <Section title="Catatan" divider>
         <Textarea
           id={`${sales.id}-note`}
+          aria-label="Catatan sales"
           rows={3}
           maxLength={300}
           disabled={!canEdit}
@@ -281,7 +282,7 @@ function SalesPanel({ slide, deck, canEdit, updateSales }) {
           onChange={(e) => updateSales(sales.id, (s) => ({ ...s, note: e.target.value }))}
         />
         <p className="text-right text-[11px] text-muted">{(sales.note || '').length}/300</p>
-      </Field>
+      </Section>
     </div>
   )
 }
@@ -314,7 +315,7 @@ function ToniEditor({ msg, onChanged }) {
   }
   return (
     <div className="space-y-2 rounded-xl border border-line bg-white p-3">
-      <div className="text-xs font-semibold">Pesan Toni {msg ? '(ubah)' : '(belum ada)'}</div>
+      <SubTitle>Pesan Toni {msg ? '(ubah)' : '(belum ada)'}</SubTitle>
       <Textarea
         value={text}
         onChange={(e) => {
@@ -343,7 +344,7 @@ function ToniEditor({ msg, onChanged }) {
   )
 }
 
-function PlanPanel({ deck, session, onChanged, embedded }) {
+function PlanPanel({ deck, session, onChanged, divider }) {
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -384,8 +385,7 @@ function PlanPanel({ deck, session, onChanged, embedded }) {
   }
 
   return (
-    <div className="space-y-3">
-      {embedded && <div className="text-sm font-semibold">Rencana</div>}
+    <Section title="Rencana" divider={divider}>
       <p className="rounded-xl bg-black/5 p-3 text-xs text-muted">
         {isAdmin
           ? 'Slide Rencana: pesan dari semua sales tampil seperti chat grup. Sebagai admin Anda bisa menghapus pesan, dan menulis atau mengubah pesan Toni.'
@@ -426,7 +426,7 @@ function PlanPanel({ deck, session, onChanged, embedded }) {
         </p>
       )}
       <div className="space-y-2">
-        <div className="text-xs font-medium text-muted">{isAdmin ? 'Semua pesan' : 'Pesan saya'}</div>
+        <SubTitle>{isAdmin ? 'Semua pesan' : 'Pesan saya'}</SubTitle>
         {list.length === 0 && <p className="text-xs text-muted">Belum ada pesan.</p>}
         {list.map((m) => (
           <div key={m.id} className="rounded-xl border border-line bg-white p-3">
@@ -443,7 +443,7 @@ function PlanPanel({ deck, session, onChanged, embedded }) {
           </div>
         ))}
       </div>
-    </div>
+    </Section>
   )
 }
 
@@ -455,7 +455,7 @@ export function EditorPanel({ slide, deck, canEdit, updateSales, updateTop, sess
   const canvasPanel =
     session?.role === 'sales' ? <CanvasPanel deck={deck} session={session} onChanged={() => onRencana?.({ canvas: true })} /> : null
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       {isSummary && (
         <p className="rounded-xl bg-black/5 p-3 text-xs text-muted">
           Kesimpulan dihitung otomatis dari data semua brand sales ini. Ubah omzet atau target di bawah, dan kesimpulan ikut berubah.
@@ -474,10 +474,10 @@ export function EditorPanel({ slide, deck, canEdit, updateSales, updateTop, sess
         <SalesPanel key={slide.salesId} slide={slide} deck={deck} canEdit={canEdit} updateSales={updateSales} />
       )}
       {(slide.kind === 'sales' || isSummary) && session?.role === 'sales' && (
-        <div className="space-y-4 border-t border-line pt-4">
-          <PlanPanel deck={deck} session={session} onChanged={onRencana} embedded />
+        <>
+          <PlanPanel deck={deck} session={session} onChanged={onRencana} divider />
           {canvasPanel}
-        </div>
+        </>
       )}
     </div>
   )

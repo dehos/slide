@@ -4,6 +4,7 @@ import { CANVAS_MAX, removeCanvas, saveCanvas } from '../services/canvasService'
 import { Button } from './ui/button'
 import { Input, Textarea } from './ui/input'
 import { Label } from './ui/label'
+import { Section, SubTitle } from './SectionTitle'
 
 function Field({ label, htmlFor, children, hint }) {
   return (
@@ -100,13 +101,12 @@ export function CanvasPanel({ deck, session, onChanged }) {
   }
 
   return (
-    <div className="space-y-3 border-t border-line pt-4">
-      <div className="text-sm font-semibold">Canvasing</div>
+    <Section title="Canvasing" divider>
       <p className="rounded-xl bg-black/5 p-3 text-xs text-muted">
         Catat kontraktor atau lokasi yang Anda datangi. Catatan tampil di slide Canvasing bersama foto.
       </p>
       <div className="space-y-3 rounded-xl border border-line bg-white p-3">
-        <div className="text-xs font-semibold">{editId ? 'Ubah catatan' : 'Catatan baru'}</div>
+        <SubTitle>{editId ? 'Ubah catatan' : 'Catatan baru'}</SubTitle>
         <Field label="Kontraktor atau lokasi" htmlFor="cv-kontraktor">
           <Input
             id="cv-kontraktor"
@@ -184,7 +184,7 @@ export function CanvasPanel({ deck, session, onChanged }) {
         )}
       </div>
       <div className="space-y-2">
-        <div className="text-xs font-medium text-muted">Canvasing saya</div>
+        <SubTitle>Canvasing saya</SubTitle>
         {list.length === 0 && <p className="text-xs text-muted">Belum ada catatan.</p>}
         {list.map((c) => (
           <div key={c.id} className="flex gap-3 rounded-xl border border-line bg-white p-2.5">
@@ -209,6 +209,6 @@ export function CanvasPanel({ deck, session, onChanged }) {
           </div>
         ))}
       </div>
-    </div>
+    </Section>
   )
 }
