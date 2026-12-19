@@ -11,8 +11,8 @@ Versi tampil di header aplikasi (lencana kecil di samping judul), dibaca dari `"
 
 | Versi | Tanggal | Perubahan |
 | --- | --- | --- |
-| v1.33 | 2026-12-19 | Batas brand per slide sales dinaikkan dari 3 menjadi 4 (perubahan pengguna sendiri) |
 | v1.34 | 2026-12-19 | **Slide Rencana jadi ruang chat bersama**: tiap sales yang login bisa menulis pesan di slide Rencana (maks. 400 huruf, 30 pesan/jam). Satu slide untuk semua; tampil seperti chat WhatsApp (gelembung putih, nama berwarna, jam, penanda hari) dan muncul satu per satu. Pengunjung tanpa login hanya membaca; admin bisa menghapus pesan siapa pun, sales hanya miliknya. Pesan baru dimuat otomatis tiap 30 detik. Export PPTX menampilkan gelembung statis (pesan terbaru yang muat) |
+| v1.33 | 2026-12-19 | Batas brand per slide sales dinaikkan dari 3 menjadi 4 (perubahan pengguna sendiri) |
 | v1.32 | 2026-12-19 | **Slide baru Rencana tepat sebelum Masukan Sales** (slide ke-38 dari 40 dengan data sekarang; Masukan Sales jadi ke-39 dan Penutup ke-40). Berisi judul "Rencana" di kiri atas dengan latar bola dan nomor halaman seperti slide Canvasing (isi chat ditambahkan di v1.34). Ikut ke export PPTX |
 | v1.31 | 2026-12-19 | **Video di PPTX (slide Masukan Sales) diputar otomatis** begitu slide-nya terbuka, dari awal. Sebelumnya harus diklik |
 | v1.30 | 2026-12-19 | **Semua slide ikut export PPTX.** Ringkasan menjadi kisi diam (tata letak sama dengan versi gelombang di web) dan Masukan Sales menjadi video mp4 animasi chat di kotak ponsel (diputar dengan klik di PowerPoint) beserta poin di kanan. Video dan poster (`public/masukan-sales.mp4` dan `.png`) dibuat dengan `tools/buat-video-chat.mjs` dan harus dibuat ulang bila isi chat atau foto sales berubah |
