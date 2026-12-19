@@ -1,9 +1,10 @@
-import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { cn } from '../lib/utils'
 import { C, H, ORB, W, FONT, layoutSlide } from '../lib/layout'
 import { BAR_SHADOW, GLOSS, barPalette, barRadii, rgbStr } from '../lib/bar3d'
 import { MORPH_MS } from '../lib/morph'
 import { APP_VERSION } from '../lib/version'
+import { chatColor, chatDelay, chatRows } from '../lib/chat'
 
 const pc = (v, total) => `${(v / total) * 100}%`
 
@@ -258,6 +259,95 @@ function FrameEl({ e, box, cls, lite }) {
   )
 }
 
+// Slide Rencana: pesan sales tampil seperti chat grup. Pesan muncul satu per satu (jeda mengikuti panjang pesan yang
+// baru tampil), bubble baru membuka tingginya perlahan sehingga pesan lama bergeser naik, dan yang terlama terpotong
+// di atas. Pesan baru yang masuk saat slide terbuka ikut muncul dengan cara yang sama. Thumbnail dan pengguna yang
+// mengurangi animasi langsung melihat semuanya. Pointer-events none: ketukan tetap sampai ke slide.
+function ChatBubble({ r, instant }) {
+  const [open, setOpen] = useState(instant)
+  useEffect(() => {
+    if (instant) return undefined
+    let b
+    const a = requestAnimationFrame(() => {
+      b = requestAnimationFrame(() => setOpen(true))
+    })
+    return () => {
+      cancelAnimationFrame(a)
+      cancelAnimationFrame(b)
+    }
+  }, [instant])
+  const cw = (v) => `${(v / W) * 100}cqw`
+  const fs = (px) => `${(px / 960) * 100}cqw`
+  return (
+    <div
+      style={{
+        display: 'grid',
+        gridTemplateRows: open ? '1fr' : '0fr',
+        opacity: open ? 1 : 0,
+        transition: instant ? undefined : 'grid-template-rows 520ms cubic-bezier(.4,0,.2,1), opacity 520ms ease',
+        flex: 'none',
+      }}
+    >
+      <div style={{ overflow: 'hidden', minHeight: 0 }}>
+        {r.day && (
+          <div style={{ display: 'flex', justifyContent: 'center', padding: `${cw(0.05)} 0 ${cw(0.14)}` }}>
+            <span style={{ background: 'rgba(255,255,255,0.85)', color: `#${C.muted}`, fontSize: fs(10.5), padding: `${cw(0.03)} ${cw(0.2)}`, borderRadius: cw(0.2), boxShadow: '0 1px 2px rgba(0,0,0,0.08)' }}>{r.day}</span>
+          </div>
+        )}
+        <div style={{ display: 'flex', paddingBottom: cw(0.14) }}>
+          <div
+            style={{
+              maxWidth: '72%',
+              minWidth: cw(1.7),
+              background: '#fff',
+              borderRadius: `${cw(0.04)} ${cw(0.16)} ${cw(0.16)} ${cw(0.16)}`,
+              padding: `${cw(0.1)} ${cw(0.2)} ${cw(0.07)}`,
+              boxShadow: '0 1px 2px rgba(0,0,0,0.13)',
+            }}
+          >
+            <div style={{ color: chatColor(r.sales), fontSize: fs(13.5), fontWeight: 700, lineHeight: 1.25 }}>{r.sales}</div>
+            <div style={{ color: `#${C.ink}`, fontSize: fs(16.5), lineHeight: 1.3, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{r.teks}</div>
+            <div style={{ color: `#${C.muted}`, fontSize: fs(9.5), textAlign: 'right', marginTop: cw(0.02) }}>{r.time}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function ChatEl({ e, box, cls, lite }) {
+  const all = useMemo(() => chatRows(e.messages), [e.messages])
+  const rows = lite ? all.slice(-8) : all
+  const instant = lite || (typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+  const [shown, setShown] = useState(instant ? rows.length : 0)
+  const total = rows.length
+  useEffect(() => {
+    if (instant || shown >= total) return undefined
+    const t = setTimeout(() => setShown((n) => Math.min(n + 1, total)), shown === 0 ? 500 : chatDelay(rows[shown - 1]))
+    return () => clearTimeout(t)
+  }, [instant, shown, total, rows])
+  const visible = instant ? rows : rows.slice(0, Math.min(shown, total))
+  return (
+    <div
+      className={cls}
+      style={{
+        ...box,
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'flex-end',
+        overflow: 'hidden',
+        pointerEvents: 'none',
+        WebkitMaskImage: 'linear-gradient(to bottom, transparent 0, #000 7%)',
+        maskImage: 'linear-gradient(to bottom, transparent 0, #000 7%)',
+      }}
+    >
+      {visible.map((r) => (
+        <ChatBubble key={r.id} r={r} instant={instant} />
+      ))}
+    </div>
+  )
+}
+
 function renderEl(e, lite, cls, z) {
   const box = {
     position: 'absolute',
@@ -270,6 +360,10 @@ function renderEl(e, lite, cls, z) {
 
   if (e.type === 'frame') {
     return <FrameEl key={e.id} e={e} box={box} cls={cls} lite={lite} />
+  }
+
+  if (e.type === 'chat') {
+    return <ChatEl key={e.id} e={e} box={box} cls={cls} lite={lite} />
   }
 
   if (e.type === 'orb') {
@@ -421,6 +515,7 @@ export const SlideView = memo(
     // sampul memuat total semua sales; Ringkasan dan Masukan Sales memakai nama dan foto semua sales,
     // jadi ketiganya ikut berubah bila data sales mana pun berubah
     (!['cover', 'overview', 'feedback'].includes(a.slide.kind) || a.deck.sales === b.deck.sales) &&
+    (a.slide.kind !== 'plan' || a.deck.rencana === b.deck.rencana) &&
     a.deck.cover === b.deck.cover &&
     a.deck.closing === b.deck.closing &&
     a.deck.range === b.deck.range &&

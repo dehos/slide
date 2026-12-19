@@ -55,7 +55,7 @@ export default function App() {
       return null
     }
   })
-  const { deck, loadError, status, updateSales, updateTop, saveNow, reload } = useDeck(session)
+  const { deck, loadError, status, updateSales, updateTop, saveNow, reload, refreshRencana } = useDeck(session)
   const isDesktop = useIsDesktop()
   const [index, setIndex] = useState(0)
   const [tab, setTab] = useState('edit') // HP: 'edit' atau 'slide'
@@ -73,11 +73,13 @@ export default function App() {
   const safeIndex = Math.min(index, Math.max(slides.length - 1, 0))
   const slide = slides[safeIndex]
 
-  // Editor hanya ada di slide yang boleh diedit pengguna: admin di semua slide, sales hanya di slide brand miliknya.
+  // Editor hanya ada di slide yang boleh diedit pengguna: admin di semua slide, sales hanya di slide brand miliknya
+  // dan di slide Rencana (tempat semua sales menulis).
   // Di slide lain (sales lain, Kesimpulan, sampul, penutup) tempat editor dihilangkan, pengguna hanya melihat slide.
   const canEdit = useMemo(() => {
     if (!session || !slide || !deck) return false
     if (session.role === 'admin') return true
+    if (slide.kind === 'plan') return true
     if (slide.kind !== 'sales') return false
     const s = deck.sales.find((x) => x.id === slide.salesId)
     return !!s && s.name.trim().toLowerCase() === session.name.trim().toLowerCase()
@@ -164,6 +166,8 @@ export default function App() {
       canEdit={canEdit}
       updateSales={updateSales}
       updateTop={updateTop}
+      session={session}
+      onRencana={refreshRencana}
     />
   )
 

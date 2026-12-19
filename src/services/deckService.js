@@ -118,3 +118,37 @@ export async function setSalesBlocked(name, blocked) {
   const { error } = await q
   if (error) throw error
 }
+
+// Slide Rencana (tabel lp_rencana): tiap sales menulis pesan yang tampil seperti chat grup di satu slide.
+// Baca publik lewat lp_rencana_publik; sales menulis dan menghapus pesannya sendiri lewat fungsi database
+// (nama + password dicek di server, sales yang diblokir ditolak); admin menghapus pesan siapa pun lewat RLS.
+export const RENCANA_MAX = 400
+const RENCANA_ALASAN = {
+  login: 'Sesi sales tidak valid atau akses dihentikan. Coba masuk lagi.',
+  kosong: 'Tulis sesuatu dulu.',
+  panjang: `Pesan terlalu panjang (maksimal ${RENCANA_MAX} huruf).`,
+  sering: 'Terlalu banyak pesan dalam 1 jam. Coba lagi nanti.',
+}
+
+// null bila gagal diambil (supaya pesan yang sudah tampil tidak hilang).
+export async function fetchRencana() {
+  const { data, error } = await supabase.rpc('lp_rencana_publik')
+  if (error || !Array.isArray(data)) return null
+  return data
+}
+
+export async function sendRencana(name, pass, teks) {
+  const { data, error } = await supabase.rpc('lp_rencana_add', { p_name: name, p_pass: pass, p_teks: teks })
+  if (error) throw new Error('Pesan belum terkirim. Periksa koneksi lalu coba lagi.')
+  if (!data?.ok) throw new Error(RENCANA_ALASAN[data?.alasan] || 'Pesan belum terkirim.')
+}
+
+export async function removeRencana(session, id) {
+  if (session?.role === 'admin') {
+    const { error } = await supabase.from('lp_rencana').delete().eq('id', id)
+    if (error) throw new Error('Pesan belum terhapus.')
+    return
+  }
+  const { data, error } = await supabase.rpc('lp_rencana_delete', { p_name: session?.name, p_pass: session?.pass, p_id: id })
+  if (error || !data) throw new Error('Pesan belum terhapus.')
+}

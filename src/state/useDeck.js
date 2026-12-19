@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { saveAsAdmin, saveAsSales } from '../services/deckService'
+import { fetchRencana, saveAsAdmin, saveAsSales } from '../services/deckService'
 import { fetchDeckLight, loadAssets } from '../services/lightDeck'
 import { supabase } from '../lib/supabase'
 
@@ -29,10 +29,10 @@ export function useDeck(session) {
   const load = useCallback(() => {
     setLoadError(null)
     const id = ++loadId.current
-    Promise.all([fetchDeckLight(), fetchCanvas()])
-      .then(([data, canvas]) => {
+    Promise.all([fetchDeckLight(), fetchCanvas(), fetchRencana()])
+      .then(([data, canvas, rencana]) => {
         if (id !== loadId.current) return
-        const d = { ...data, canvas }
+        const d = { ...data, canvas, rencana: rencana || [] }
         deckRef.current = d
         setDeck(d)
         // Deck lengkap (cadangan) sudah membawa foto sendiri; selain itu foto dimuat menyusul.
@@ -54,6 +54,26 @@ export function useDeck(session) {
   useEffect(() => {
     load()
   }, [load])
+
+  // Pesan slide Rencana: diambil ulang setiap 30 detik (selama tab terlihat) dan setelah sales mengirim atau menghapus.
+  // Deck hanya diganti bila isinya berubah, jadi slide tidak digambar ulang percuma.
+  const refreshRencana = useCallback(async () => {
+    const list = await fetchRencana()
+    if (!list) return
+    setDeck((prev) => {
+      if (!prev || JSON.stringify(prev.rencana) === JSON.stringify(list)) return prev
+      const next = { ...prev, rencana: list }
+      deckRef.current = next
+      return next
+    })
+  }, [])
+
+  useEffect(() => {
+    const t = setInterval(() => {
+      if (document.visibilityState === 'visible') refreshRencana()
+    }, 30000)
+    return () => clearInterval(t)
+  }, [refreshRencana])
 
   const schedule = useCallback((delay = 1200) => {
     setStatus('dirty')
@@ -137,5 +157,5 @@ export function useDeck(session) {
     return () => window.removeEventListener('beforeunload', warn)
   }, [status])
 
-  return { deck, loadError, status, updateSales, updateTop, saveNow, reload: load }
+  return { deck, loadError, status, updateSales, updateTop, saveNow, reload: load, refreshRencana }
 }

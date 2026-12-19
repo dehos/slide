@@ -1,6 +1,9 @@
 import { useRef, useState } from 'react'
 import { dots, monthLabel, monthsInRange, pctOf, toNum } from '../lib/deckModel'
 import { cn } from '../lib/utils'
+import { chatTime } from '../lib/chat'
+import { RENCANA_MAX, removeRencana, sendRencana } from '../services/deckService'
+import { Button } from './ui/button'
 import { Input, Textarea } from './ui/input'
 import { Label } from './ui/label'
 import { Tabs, TabsList, TabsTrigger } from './ui/tabs'
@@ -288,7 +291,105 @@ function SalesPanel({ slide, deck, canEdit, updateSales }) {
 // Panel hanya dirender bila pengguna boleh mengedit slide ini (App.jsx menyembunyikan tempatnya bila tidak):
 // sales hanya melihat slide sales lain, tanpa form.
 // Slide brand dan Kesimpulan sama-sama membuka isian semua brand sales tersebut.
-export function EditorPanel({ slide, deck, canEdit, updateSales, updateTop }) {
+// Slide Rencana: sales menulis pesan untuk semua orang (tampil seperti chat grup di slide). Nama pengirim diambil dari
+// akun yang masuk. Sales hanya bisa menghapus pesannya sendiri; admin bisa menghapus pesan siapa pun.
+function PlanPanel({ deck, session, onChanged }) {
+  const [text, setText] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const isAdmin = session?.role === 'admin'
+  const me = String(session?.name || '').trim().toLowerCase()
+  const list = [...(deck.rencana || [])].reverse().filter((m) => isAdmin || String(m.sales || '').trim().toLowerCase() === me)
+
+  async function send() {
+    const t = text.trim()
+    if (!t || busy) return
+    setBusy(true)
+    setError('')
+    try {
+      await sendRencana(session.name, session.pass, t)
+      setText('')
+      await onChanged()
+    } catch (e) {
+      setError(e.message)
+    }
+    setBusy(false)
+  }
+
+  async function remove(m) {
+    if (busy || !window.confirm('Hapus pesan ini dari slide Rencana?')) return
+    setBusy(true)
+    setError('')
+    try {
+      await removeRencana(session, m.id)
+      await onChanged()
+    } catch (e) {
+      setError(e.message)
+    }
+    setBusy(false)
+  }
+
+  return (
+    <div className="space-y-3">
+      <p className="rounded-xl bg-black/5 p-3 text-xs text-muted">
+        {isAdmin
+          ? 'Slide Rencana: pesan dari semua sales tampil seperti chat grup. Sebagai admin Anda bisa menghapus pesan.'
+          : 'Slide Rencana: tulis rencana Anda di sini. Pesan tampil di slide bersama nama Anda, seperti chat grup, dan dilihat semua orang.'}
+      </p>
+      {!isAdmin && (
+        <div className="space-y-2">
+          <Textarea
+            value={text}
+            onChange={(e) => setText(e.target.value.slice(0, RENCANA_MAX))}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                e.preventDefault()
+                send()
+              }
+            }}
+            rows={4}
+            maxLength={RENCANA_MAX}
+            placeholder="Tulis rencana Anda…"
+            aria-label="Pesan untuk slide Rencana"
+          />
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] text-muted">
+              {text.length}/{RENCANA_MAX}
+            </span>
+            <Button size="sm" onClick={send} disabled={busy || !text.trim()}>
+              {busy ? 'Mengirim…' : 'Kirim'}
+            </Button>
+          </div>
+        </div>
+      )}
+      {error && (
+        <p role="alert" className="rounded-xl bg-red-50 p-3 text-xs text-red-700">
+          {error}
+        </p>
+      )}
+      <div className="space-y-2">
+        <div className="text-xs font-medium text-muted">{isAdmin ? 'Semua pesan' : 'Pesan saya'}</div>
+        {list.length === 0 && <p className="text-xs text-muted">Belum ada pesan.</p>}
+        {list.map((m) => (
+          <div key={m.id} className="rounded-xl border border-line bg-white p-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="truncate text-xs font-semibold">{m.sales}</span>
+              <span className="shrink-0 text-[11px] text-muted">{chatTime(m.at)}</span>
+            </div>
+            <p className="mt-1 whitespace-pre-wrap break-words text-sm">{m.teks}</p>
+            <div className="mt-2 flex justify-end">
+              <Button variant="outline" size="sm" onClick={() => remove(m)} disabled={busy}>
+                Hapus
+              </Button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+export function EditorPanel({ slide, deck, canEdit, updateSales, updateTop, session, onRencana }) {
   if (!canEdit) return null
   const isSummary = slide.kind === 'summary'
   return (
@@ -303,11 +404,7 @@ export function EditorPanel({ slide, deck, canEdit, updateSales, updateTop }) {
           Slide ini otomatis: foto dan persen capaian semua sales (akumulasi semua bulan, hanya brand yang punya target). Ubah omzet atau target di slide brand, dan persen di sini ikut berubah. Di web kartu bergerak; di export PPTX semua sales ditata diam dalam kisi yang sama.
         </p>
       )}
-      {slide.kind === 'plan' && (
-        <p className="rounded-xl bg-black/5 p-3 text-xs text-muted">
-          Slide Rencana: baru berisi judul saja. Isinya belum ditentukan.
-        </p>
-      )}
+      {slide.kind === 'plan' && <PlanPanel deck={deck} session={session} onChanged={onRencana} />}
       {slide.kind === 'feedback' && (
         <p className="rounded-xl bg-black/5 p-3 text-xs text-muted">
           Slide ini otomatis: animasi chat grup sales (berkas public/masukan-sales.html) yang diputar sendiri setiap slide dibuka. Foto di chat diambil dari foto sales bernama Indah, Ralih, Yoga, Mia, Mas R, Waida, Yeni, April, Ardiansyah, Tita, Tyas, dan Barkah. Di export PPTX slide ini berisi video chat (public/masukan-sales.mp4) yang diputar dengan klik; video itu perlu dibuat ulang bila isi chat atau foto berubah (tools/buat-video-chat.mjs).

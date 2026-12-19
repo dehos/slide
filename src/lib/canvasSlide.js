@@ -3,6 +3,7 @@
 // brand tanpa target berwarna biru di grafik, dan tabel Kesimpulan dengan bulan terbaru di atas.
 import { monthLabel, monthsInRange, noTargetBrands, rupiah, summarize } from './deckModel'
 import { C, W, compact, layoutSlide as baseLayout } from './layout'
+import { chatColor, chatRows } from './chat'
 
 export * from './layout'
 
@@ -356,17 +357,73 @@ function feedbackSlide(slide, deck, opts = {}) {
   return { bg: base.bg, elements: els }
 }
 
-// Slide Rencana (sebelum Masukan Sales): baru judulnya saja; latar bola dan nomor halaman diambil dari slide penutup.
-function planSlide(slide, deck) {
+// Slide Rencana (sebelum Masukan Sales): tiap sales menulis pesan (tabel lp_rencana, deck.rencana) dan semuanya tampil
+// seperti chat grup di satu slide. Web: elemen `chat` (SlideView) memunculkan pesan satu per satu dan menggulir ke
+// yang terbaru. PPTX (opts.pptx): bubble diam yang ditumpuk dari bawah; pesan lama yang tidak muat tidak ikut.
+const PL = { x: 0.8, y: 1.5, w: 11.73, h: 5.2, pad: 0.22 }
+const PLAN_BG = 'EFEAE2'
+
+// Perkiraan jumlah baris teks 16 pt di lebar tertentu (inci), dipakai untuk menaksir tinggi bubble di PPTX.
+function wrapLines(t, widthIn) {
+  const cpl = Math.max(8, Math.floor(widthIn / 0.115))
+  return String(t).split('\n').reduce((n, line) => n + Math.max(1, Math.ceil(line.length / cpl)), 0)
+}
+
+function planBubbles(rows, els) {
+  const maxW = 8.4
+  const left = PL.x + PL.pad
+  const top = PL.y + PL.pad
+  let y = PL.y + PL.h - PL.pad
+  let shown = 0
+  for (let i = rows.length - 1; i >= 0; i--) {
+    const r = rows[i]
+    const inner = maxW - 0.4
+    const lines = wrapLines(r.teks, inner)
+    const longest = Math.min(inner, Math.max(...String(r.teks).split('\n').map((l) => l.length)) * 0.115)
+    const w = Math.max(1.7, Math.min(maxW, Math.max(longest, r.sales.length * 0.11 + 0.9) + 0.4))
+    const h = 0.1 + 0.26 + lines * 0.27 + 0.22 + 0.04
+    const day = r.day ? 0.4 : 0
+    if (y - h - day < top + (i > 0 ? 0.3 : 0)) break
+    y -= h
+    const bx = left
+    els.push({ type: 'rect', id: `rc-b${i}`, x: bx, y, w, h, fill: 'FFFFFF', alpha: 1, radius: 0.14, shadow: true })
+    els.push(text(`rc-n${i}`, bx + 0.2, y + 0.1, w - 0.4, 0.26, r.sales, { size: 12, bold: true, color: chatColor(r.sales).slice(1) }))
+    els.push(text(`rc-t${i}`, bx + 0.2, y + 0.36, w - 0.4, lines * 0.27, r.teks, { size: 16, color: C.ink }))
+    els.push(text(`rc-h${i}`, bx + w - 1.0, y + h - 0.28, 0.8, 0.2, r.time, { size: 9, color: C.muted, align: 'right' }))
+    if (r.day) {
+      y -= day
+      const dw = Math.max(1.8, r.day.length * 0.1 + 0.5)
+      els.push({ type: 'rect', id: `rc-d${i}`, x: PL.x + (PL.w - dw) / 2, y: y + 0.06, w: dw, h: 0.28, fill: 'FFFFFF', alpha: 0.85, radius: 0.14 })
+      els.push(text(`rc-dl${i}`, PL.x + (PL.w - dw) / 2, y + 0.06, dw, 0.28, r.day, { size: 10, color: C.muted, align: 'center', valign: 'middle' }))
+    }
+    y -= 0.14
+    shown++
+  }
+  return shown
+}
+
+function planSlide(slide, deck, opts = {}) {
   const base = baseLayout({ kind: 'closing', no: slide.no }, deck)
   const els = base.elements.filter((e) => /^(orb-|!!no)/.test(e.id))
   els.push(text('!!title', 0.8, 0.62, 8.4, 0.65, 'Rencana', { size: 30, bold: true, color: C.green }))
+  const rows = chatRows(deck.rencana)
+  els.push({ type: 'rect', id: 'rc-card', x: PL.x, y: PL.y, w: PL.w, h: PL.h, fill: PLAN_BG, alpha: 1, line: 'FFFFFF', lineAlpha: 0.9, radius: 0.25, shadow: true })
+  if (!rows.length) {
+    els.push(text('rc-empty', PL.x, PL.y + PL.h / 2 - 0.2, PL.w, 0.4, 'Belum ada rencana yang ditulis.', { size: 16, color: C.muted, align: 'center', valign: 'middle' }))
+  } else if (opts.pptx) {
+    const shown = planBubbles(rows, els)
+    if (shown < rows.length) {
+      els.push(text('rc-more', PL.x + PL.pad, PL.y + 0.08, 6, 0.26, `${rows.length - shown} pesan sebelumnya tidak ditampilkan`, { size: 10, color: C.muted }))
+    }
+  } else {
+    els.push({ type: 'chat', id: 'chat', x: PL.x + PL.pad, y: PL.y + PL.pad, w: PL.w - 2 * PL.pad, h: PL.h - 2 * PL.pad, messages: deck.rencana })
+  }
   return { bg: base.bg, elements: els }
 }
 
 // opts.pptx: bentuk untuk export PPTX (tanpa animasi): Ringkasan jadi kisi diam, Masukan Sales jadi video dan poin.
 export function layoutSlide(slide, deck, opts = {}) {
-  if (slide.kind === 'plan') return planSlide(slide, deck)
+  if (slide.kind === 'plan') return planSlide(slide, deck, opts)
   if (slide.kind === 'feedback') return feedbackSlide(slide, deck, opts)
   if (slide.kind === 'overview') return overviewSlide(slide, deck, opts)
   if (slide.kind === 'canvas') return canvasSlide(slide, deck)
