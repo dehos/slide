@@ -126,6 +126,8 @@ export const RENCANA_MAX = 400
 const RENCANA_ALASAN = {
   login: 'Sesi sales tidak valid atau akses dihentikan. Coba masuk lagi.',
   kosong: 'Tulis sesuatu dulu.',
+  izin: 'Hanya admin yang bisa mengubah pesan ini. Coba masuk lagi sebagai admin.',
+  tidak_ada: 'Sales bernama Toni tidak ditemukan di deck.',
   sudah: 'Anda sudah menulis rencana. Hapus pesan lama dulu bila ingin menulis ulang.',
   panjang: `Pesan terlalu panjang (maksimal ${RENCANA_MAX} huruf).`,
   sering: 'Terlalu banyak pesan dalam 1 jam. Coba lagi nanti.',
@@ -152,4 +154,11 @@ export async function removeRencana(session, id) {
   }
   const { data, error } = await supabase.rpc('lp_rencana_delete', { p_name: session?.name, p_pass: session?.pass, p_id: id })
   if (error || !data) throw new Error('Pesan belum terhapus.')
+}
+
+// Admin menulis atau mengubah pesan Toni (Toni anggota sekaligus admin). Pesan tetap di posisinya bila sudah ada.
+export async function saveRencanaToni(teks) {
+  const { data, error } = await supabase.rpc('lp_rencana_toni_simpan', { p_teks: teks })
+  if (error) throw new Error('Pesan belum tersimpan. Periksa koneksi lalu coba lagi.')
+  if (!data?.ok) throw new Error(RENCANA_ALASAN[data?.alasan] || 'Pesan belum tersimpan.')
 }

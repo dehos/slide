@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { dots, monthLabel, monthsInRange, pctOf, toNum } from '../lib/deckModel'
 import { cn } from '../lib/utils'
 import { chatTime } from '../lib/chat'
-import { RENCANA_MAX, removeRencana, sendRencana } from '../services/deckService'
+import { RENCANA_MAX, removeRencana, saveRencanaToni, sendRencana } from '../services/deckService'
 import { Button } from './ui/button'
 import { Input, Textarea } from './ui/input'
 import { Label } from './ui/label'
@@ -293,6 +293,58 @@ function SalesPanel({ slide, deck, canEdit, updateSales }) {
 // Slide brand dan Kesimpulan sama-sama membuka isian semua brand sales tersebut.
 // Slide Rencana: sales menulis pesan untuk semua orang (tampil seperti chat grup di slide). Nama pengirim diambil dari
 // akun yang masuk. Sales hanya bisa menghapus pesannya sendiri; admin bisa menghapus pesan siapa pun.
+// Admin: tulis atau ubah pesan Toni (Toni sales sekaligus admin). Hanya untuk sales bernama Toni.
+function ToniEditor({ msg, onChanged }) {
+  const [text, setText] = useState(msg?.teks || '')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [ok, setOk] = useState(false)
+  async function save() {
+    const t = text.trim()
+    if (!t || busy) return
+    setBusy(true)
+    setError('')
+    setOk(false)
+    try {
+      await saveRencanaToni(t)
+      await onChanged()
+      setOk(true)
+    } catch (e) {
+      setError(e.message)
+    }
+    setBusy(false)
+  }
+  return (
+    <div className="space-y-2 rounded-xl border border-line bg-white p-3">
+      <div className="text-xs font-semibold">Pesan Toni {msg ? '(ubah)' : '(belum ada)'}</div>
+      <Textarea
+        value={text}
+        onChange={(e) => {
+          setText(e.target.value.slice(0, RENCANA_MAX))
+          setOk(false)
+        }}
+        rows={4}
+        maxLength={RENCANA_MAX}
+        placeholder="Tulis rencana Toni…"
+        aria-label="Pesan Toni untuk slide Rencana"
+      />
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[11px] text-muted">
+          {ok ? 'Tersimpan.' : `${text.length}/${RENCANA_MAX}`}
+        </span>
+        <Button size="sm" onClick={save} disabled={busy || !text.trim() || text.trim() === (msg?.teks || '')}>
+          {busy ? 'Menyimpan…' : 'Simpan'}
+        </Button>
+      </div>
+      {error && (
+        <p role="alert" className="rounded-xl bg-red-50 p-3 text-xs text-red-700">
+          {error}
+        </p>
+      )}
+    </div>
+  )
+}
+
 function PlanPanel({ deck, session, onChanged, embedded }) {
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
@@ -302,6 +354,8 @@ function PlanPanel({ deck, session, onChanged, embedded }) {
   const list = [...(deck.rencana || [])].reverse().filter((m) => isAdmin || String(m.sales || '').trim().toLowerCase() === me)
 
   const sudah = !isAdmin && list.length > 0
+  const hasToni = (deck.sales || []).some((x) => String(x.name || '').trim().toLowerCase() === 'toni')
+  const toniMsg = (deck.rencana || []).find((m) => String(m.sales || '').trim().toLowerCase() === 'toni')
 
   async function send() {
     const t = text.trim()
@@ -336,11 +390,12 @@ function PlanPanel({ deck, session, onChanged, embedded }) {
       {embedded && <div className="text-sm font-semibold">Rencana</div>}
       <p className="rounded-xl bg-black/5 p-3 text-xs text-muted">
         {isAdmin
-          ? 'Slide Rencana: pesan dari semua sales tampil seperti chat grup. Sebagai admin Anda bisa menghapus pesan.'
+          ? 'Slide Rencana: pesan dari semua sales tampil seperti chat grup. Sebagai admin Anda bisa menghapus pesan, dan menulis atau mengubah pesan Toni.'
           : sudah
             ? 'Rencana Anda sudah tampil di slide Rencana bersama nama Anda. Setiap sales hanya bisa menulis satu kali; hapus pesan di bawah bila ingin menulis ulang.'
             : 'Tulis rencana Anda di sini (hanya bisa satu kali). Pesan tampil di slide Rencana bersama nama Anda, seperti chat grup, dan dilihat semua orang.'}
       </p>
+      {isAdmin && hasToni && <ToniEditor key={`${toniMsg?.id || 'baru'}:${toniMsg?.teks || ''}`} msg={toniMsg} onChanged={onChanged} />}
       {!isAdmin && !sudah && (
         <div className="space-y-2">
           <Textarea
