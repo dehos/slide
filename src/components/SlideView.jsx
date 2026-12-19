@@ -44,8 +44,12 @@ const MORPH_CSS = `
 .sv-pt{animation:sv-pt 650ms ${EASE} both}
 @keyframes sv-bob{from{transform:translateY(0)}to{transform:translateY(-1.8cqw)}}
 .sv-bob{animation:sv-bob 2.4s ease-in-out infinite alternate;will-change:transform}
+@keyframes sv-typ{0%,60%,100%{opacity:.35;transform:translateY(0)}30%{opacity:1;transform:translateY(-0.3cqw)}}
+.sv-typ i{display:inline-block;width:0.55cqw;height:0.55cqw;border-radius:50%;background:#8a8f87;margin-right:0.35cqw;animation:sv-typ 1.2s infinite ease-in-out}
+.sv-typ i:nth-child(2){animation-delay:.16s}
+.sv-typ i:nth-child(3){animation-delay:.32s;margin-right:0}
 @keyframes sv-marq{from{transform:translateX(0)}to{transform:translateX(var(--mq))}}
-@media (prefers-reduced-motion:reduce){.sv-bob{animation:none}.sv-pt{animation:none}.sv-m{transition:none}.sv-in,.sv-ru,.sv-rr{animation:none}.sv-out{display:none}.sv-marq{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.sv-bob{animation:none}.sv-pt{animation:none}.sv-typ i{animation:none;opacity:.6}.sv-m{transition:none}.sv-in,.sv-ru,.sv-rr{animation:none}.sv-out{display:none}.sv-marq{animation:none!important}}
 `
 
 // Strip sales di slide Ringkasan (elemen bertanda `marq`): bergerak dari kanan ke kiri terus-menerus.
@@ -261,7 +265,9 @@ function FrameEl({ e, box, cls, lite }) {
 
 // Slide Rencana: pesan sales tampil seperti chat grup. Pesan muncul satu per satu (jeda mengikuti panjang pesan yang
 // baru tampil), bubble baru membuka tingginya perlahan sehingga pesan lama bergeser naik, dan yang terlama terpotong
-// di atas. Pesan baru yang masuk saat slide terbuka ikut muncul dengan cara yang sama. Thumbnail dan pengguna yang
+// di atas. Selama pesan di atas ditahan untuk dibaca, di bagian bawah tampil gelembung "mengetik" milik sales berikutnya
+// (tiga titik bergerak); gelembung ini tetap di bawah, berganti pengirim di tiap pesan, dan menciut setelah pesan terakhir.
+// Pesan baru yang masuk saat slide terbuka ikut muncul dengan cara yang sama. Thumbnail dan pengguna yang
 // mengurangi animasi langsung melihat semuanya. Pointer-events none: ketukan tetap sampai ke slide.
 const DOODLE = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='640' viewBox='0 0 640 640' fill='none' stroke='%238a7350' stroke-opacity='.26' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg transform='translate%28355 572%29 rotate%2822%29 scale%281.08%29'%3E%3Ccircle r='9'/%3E%3Cpath d='M-4-2v1M4-2v1M-5 3c3 4 7 4 10 0'/%3E%3C/g%3E%3Cg transform='translate%2849 605%29 rotate%2811%29 scale%281.50%29'%3E%3Cpath d='M-7 5c2-2 2-5 2-8a5 5 0 0110 0c0 3 0 6 2 8zM-2 8a2 2 0 004 0'/%3E%3C/g%3E%3Cg transform='translate%28117 33%29 rotate%28-31%29 scale%281.30%29'%3E%3Cpath d='M-10-5h4l2-3h8l2 3h4v13h-20z'/%3E%3Ccircle cy='1' r='4'/%3E%3C/g%3E%3Cg transform='translate%28166 40%29 rotate%28-4%29 scale%281.13%29'%3E%3Ccircle r='2.2'/%3E%3Ccircle cy='-6' r='3.6'/%3E%3Ccircle cx='5.7' cy='-1.9' r='3.6'/%3E%3Ccircle cx='3.5' cy='4.9' r='3.6'/%3E%3Ccircle cx='-3.5' cy='4.9' r='3.6'/%3E%3Ccircle cx='-5.7' cy='-1.9' r='3.6'/%3E%3C/g%3E%3Cg transform='translate%28331 403%29 rotate%2811%29 scale%281.37%29'%3E%3Cpath d='M0 8C-12-1-8-11-3-9 -1-8 0-6 0-5 0-6 1-8 3-9 8-11 12-1 0 8z'/%3E%3C/g%3E%3Cg transform='translate%28188 615%29 rotate%2824%29 scale%281.42%29'%3E%3Cpath d='M-8 8C-9-2-2-9 9-9 9 2 2 9-8 8zM-8 8L2-2'/%3E%3C/g%3E%3Cg transform='translate%28211 160%29 rotate%28-30%29 scale%281.24%29'%3E%3Crect x='-6' y='-10' width='12' height='20' rx='2.5'/%3E%3Cpath d='M-2 7h4'/%3E%3C/g%3E%3Cg transform='translate%28261 525%29 rotate%2832%29 scale%281.30%29'%3E%3Cpath d='M0 3C-9-1-7-11 0-11S9-1 0 3zM0 3l-2 3h4zM0 6c-2 3 2 5 0 8'/%3E%3C/g%3E%3Cg transform='translate%2826 149%29 rotate%28-2%29 scale%281.54%29'%3E%3Cpath d='M-10 0l20-8-7 16-4-6zM-1 2l11-10'/%3E%3C/g%3E%3Cg transform='translate%28260 69%29 rotate%2819%29 scale%281.48%29'%3E%3Cpath d='M0-9l2.6 5.6 6 .7-4.4 4.1 1.2 6L0 4.4-5.4 7.4l1.2-6-4.4-4.1 6-.7z'/%3E%3C/g%3E%3Cg transform='translate%2874 220%29 rotate%2818%29 scale%281.33%29'%3E%3Cpath d='M-9-7h18a3 3 0 013 3v7a3 3 0 01-3 3H-1l-6 5v-5h-2a3 3 0 01-3-3v-7a3 3 0 013-3z'/%3E%3Cpath d='M-5-2h10M-5 2h6'/%3E%3C/g%3E%3Cg transform='translate%28169 82%29 rotate%2821%29 scale%280.97%29'%3E%3Cpath d='M-8-4h14v8a5 5 0 01-5 5h-4a5 5 0 01-5-5zM6-2h3a3 3 0 010 6H6M-4-9c-1 2 1 3 0 5M1-9c-1 2 1 3 0 5'/%3E%3C/g%3E%3Cg transform='translate%28355 289%29 rotate%2816%29 scale%281.03%29'%3E%3Crect x='-9' y='-3' width='18' height='12'/%3E%3Cpath d='M-10-3h20v-4h-20zM0-7v16M0-7c-3-5-8-4-6 0M0-7c3-5 8-4 6 0'/%3E%3C/g%3E%3Cg transform='translate%28406 91%29 rotate%28-20%29 scale%281.09%29'%3E%3Cpath d='M-5-8c0 5 1 8 5 9 4-1 5-4 5-9l-3 3-2-4-2 4zM0 1v10M0 8c-3 0-5-2-5-4M0 8c3 0 5-2 5-4'/%3E%3C/g%3E%3Cg transform='translate%28600 501%29 rotate%2827%29 scale%281.10%29'%3E%3Cpath d='M-3 8V-7l10-2V5'/%3E%3Ccircle cx='-6' cy='8' r='3'/%3E%3Ccircle cx='4' cy='6' r='3'/%3E%3C/g%3E%3Cg transform='translate%28176 482%29 rotate%28-26%29 scale%281.19%29'%3E%3Cpath d='M-3 8V-7l10-2V5'/%3E%3Ccircle cx='-6' cy='8' r='3'/%3E%3Ccircle cx='4' cy='6' r='3'/%3E%3C/g%3E%3Cg transform='translate%28517 104%29 rotate%289%29 scale%281.24%29'%3E%3Cpath d='M-7 5c2-2 2-5 2-8a5 5 0 0110 0c0 3 0 6 2 8zM-2 8a2 2 0 004 0'/%3E%3C/g%3E%3Cg transform='translate%28158 386%29 rotate%28-24%29 scale%281.26%29'%3E%3Cpath d='M0-9l2.6 5.6 6 .7-4.4 4.1 1.2 6L0 4.4-5.4 7.4l1.2-6-4.4-4.1 6-.7z'/%3E%3C/g%3E%3Cg transform='translate%28310 70%29 rotate%28-27%29 scale%281.05%29'%3E%3Ccircle r='2.2'/%3E%3Ccircle cy='-6' r='3.6'/%3E%3Ccircle cx='5.7' cy='-1.9' r='3.6'/%3E%3Ccircle cx='3.5' cy='4.9' r='3.6'/%3E%3Ccircle cx='-3.5' cy='4.9' r='3.6'/%3E%3Ccircle cx='-5.7' cy='-1.9' r='3.6'/%3E%3C/g%3E%3Cg transform='translate%28100 308%29 rotate%288%29 scale%281.49%29'%3E%3Crect x='-9' y='-3' width='18' height='12'/%3E%3Cpath d='M-10-3h20v-4h-20zM0-7v16M0-7c-3-5-8-4-6 0M0-7c3-5 8-4 6 0'/%3E%3C/g%3E%3Cg transform='translate%28148 568%29 rotate%28-30%29 scale%281.18%29'%3E%3Cpath d='M-5-8c0 5 1 8 5 9 4-1 5-4 5-9l-3 3-2-4-2 4zM0 1v10M0 8c-3 0-5-2-5-4M0 8c3 0 5-2 5-4'/%3E%3C/g%3E%3Cg transform='translate%28459 333%29 rotate%286%29 scale%281.35%29'%3E%3Cpath d='M-10 0l20-8-7 16-4-6zM-1 2l11-10'/%3E%3C/g%3E%3Cg transform='translate%28305 236%29 rotate%28-33%29 scale%281.32%29'%3E%3Cpath d='M-9-7h18a3 3 0 013 3v7a3 3 0 01-3 3H-1l-6 5v-5h-2a3 3 0 01-3-3v-7a3 3 0 013-3z'/%3E%3Cpath d='M-5-2h10M-5 2h6'/%3E%3C/g%3E%3Cg transform='translate%2868 64%29 rotate%28-25%29 scale%281.21%29'%3E%3Cpath d='M-8-4h14v8a5 5 0 01-5 5h-4a5 5 0 01-5-5zM6-2h3a3 3 0 010 6H6M-4-9c-1 2 1 3 0 5M1-9c-1 2 1 3 0 5'/%3E%3C/g%3E%3Cg transform='translate%28581 462%29 rotate%2832%29 scale%280.97%29'%3E%3Ccircle r='9'/%3E%3Cpath d='M-4-2v1M4-2v1M-5 3c3 4 7 4 10 0'/%3E%3C/g%3E%3Cg transform='translate%28533 585%29 rotate%28-0%29 scale%280.94%29'%3E%3Cpath d='M0 8C-12-1-8-11-3-9 -1-8 0-6 0-5 0-6 1-8 3-9 8-11 12-1 0 8z'/%3E%3C/g%3E%3Cg transform='translate%28417 248%29 rotate%28-30%29 scale%280.92%29'%3E%3Cpath d='M-10-5h4l2-3h8l2 3h4v13h-20z'/%3E%3Ccircle cy='1' r='4'/%3E%3C/g%3E%3Cg transform='translate%2890 175%29 rotate%28-12%29 scale%281.08%29'%3E%3Cpath d='M-8 8C-9-2-2-9 9-9 9 2 2 9-8 8zM-8 8L2-2'/%3E%3C/g%3E%3Cg transform='translate%28344 331%29 rotate%28-13%29 scale%281.24%29'%3E%3Cpath d='M0 3C-9-1-7-11 0-11S9-1 0 3zM0 3l-2 3h4zM0 6c-2 3 2 5 0 8'/%3E%3C/g%3E%3Cg transform='translate%28487 416%29 rotate%2828%29 scale%281.11%29'%3E%3Crect x='-6' y='-10' width='12' height='20' rx='2.5'/%3E%3Cpath d='M-2 7h4'/%3E%3C/g%3E%3Cg transform='translate%28108 386%29 rotate%28-8%29 scale%281.34%29'%3E%3Ccircle r='2.2'/%3E%3Ccircle cy='-6' r='3.6'/%3E%3Ccircle cx='5.7' cy='-1.9' r='3.6'/%3E%3Ccircle cx='3.5' cy='4.9' r='3.6'/%3E%3Ccircle cx='-3.5' cy='4.9' r='3.6'/%3E%3Ccircle cx='-5.7' cy='-1.9' r='3.6'/%3E%3C/g%3E%3Cg transform='translate%28211 105%29 rotate%2824%29 scale%281.28%29'%3E%3Cpath d='M-7 5c2-2 2-5 2-8a5 5 0 0110 0c0 3 0 6 2 8zM-2 8a2 2 0 004 0'/%3E%3C/g%3E%3Cg transform='translate%28445 585%29 rotate%28-23%29 scale%281.28%29'%3E%3Cpath d='M-8 8C-9-2-2-9 9-9 9 2 2 9-8 8zM-8 8L2-2'/%3E%3C/g%3E%3Cg transform='translate%28395 316%29 rotate%2824%29 scale%281.15%29'%3E%3Cpath d='M0 8C-12-1-8-11-3-9 -1-8 0-6 0-5 0-6 1-8 3-9 8-11 12-1 0 8z'/%3E%3C/g%3E%3Cg transform='translate%28543 46%29 rotate%285%29 scale%281.15%29'%3E%3Cpath d='M-10-5h4l2-3h8l2 3h4v13h-20z'/%3E%3Ccircle cy='1' r='4'/%3E%3C/g%3E%3Cg transform='translate%28493 34%29 rotate%28-3%29 scale%281.05%29'%3E%3Cpath d='M-5-8c0 5 1 8 5 9 4-1 5-4 5-9l-3 3-2-4-2 4zM0 1v10M0 8c-3 0-5-2-5-4M0 8c3 0 5-2 5-4'/%3E%3C/g%3E%3Cg transform='translate%28517 163%29 rotate%28-32%29 scale%280.96%29'%3E%3Cpath d='M0 3C-9-1-7-11 0-11S9-1 0 3zM0 3l-2 3h4zM0 6c-2 3 2 5 0 8'/%3E%3C/g%3E%3Cg transform='translate%2828 303%29 rotate%28-22%29 scale%281.21%29'%3E%3Cpath d='M-9-7h18a3 3 0 013 3v7a3 3 0 01-3 3H-1l-6 5v-5h-2a3 3 0 01-3-3v-7a3 3 0 013-3z'/%3E%3Cpath d='M-5-2h10M-5 2h6'/%3E%3C/g%3E%3Cg transform='translate%28228 437%29 rotate%288%29 scale%281.18%29'%3E%3Cpath d='M-8-4h14v8a5 5 0 01-5 5h-4a5 5 0 01-5-5zM6-2h3a3 3 0 010 6H6M-4-9c-1 2 1 3 0 5M1-9c-1 2 1 3 0 5'/%3E%3C/g%3E%3Cg transform='translate%28563 247%29 rotate%2827%29 scale%281.32%29'%3E%3Cpath d='M-3 8V-7l10-2V5'/%3E%3Ccircle cx='-6' cy='8' r='3'/%3E%3Ccircle cx='4' cy='6' r='3'/%3E%3C/g%3E%3Cg transform='translate%28582 299%29 rotate%28-21%29 scale%281.42%29'%3E%3Ccircle r='9'/%3E%3Cpath d='M-4-2v1M4-2v1M-5 3c3 4 7 4 10 0'/%3E%3C/g%3E%3Cg transform='translate%28214 562%29 rotate%28-11%29 scale%281.50%29'%3E%3Crect x='-6' y='-10' width='12' height='20' rx='2.5'/%3E%3Cpath d='M-2 7h4'/%3E%3C/g%3E%3Cg transform='translate%28285 350%29 rotate%28-1%29 scale%281.19%29'%3E%3Cpath d='M-10 0l20-8-7 16-4-6zM-1 2l11-10'/%3E%3C/g%3E%3Cg transform='translate%28127 223%29 rotate%28-25%29 scale%281.47%29'%3E%3Cpath d='M0-9l2.6 5.6 6 .7-4.4 4.1 1.2 6L0 4.4-5.4 7.4l1.2-6-4.4-4.1 6-.7z'/%3E%3C/g%3E%3Cg transform='translate%28330 453%29 rotate%2813%29 scale%281.24%29'%3E%3Crect x='-9' y='-3' width='18' height='12'/%3E%3Cpath d='M-10-3h20v-4h-20zM0-7v16M0-7c-3-5-8-4-6 0M0-7c3-5 8-4 6 0'/%3E%3C/g%3E%3Cg transform='translate%28154 336%29 rotate%28-21%29 scale%281.13%29'%3E%3Cpath d='M-10-5h4l2-3h8l2 3h4v13h-20z'/%3E%3Ccircle cy='1' r='4'/%3E%3C/g%3E%3Cg transform='translate%28386 25%29 rotate%2833%29 scale%28.7%29'%3E%3Cpath d='M0-5v10M-5 0h10'/%3E%3C/g%3E%3Cg transform='translate%28580 347%29 rotate%2831%29 scale%28.7%29'%3E%3Cpath d='M0-5v10M-5 0h10'/%3E%3C/g%3E%3Cg transform='translate%2866 112%29 rotate%2826%29 scale%28.7%29'%3E%3Ccircle r='1.6'/%3E%3C/g%3E%3Cg transform='translate%28260 162%29 rotate%288%29 scale%28.7%29'%3E%3Ccircle r='1.6'/%3E%3C/g%3E%3Cg transform='translate%28592 582%29 rotate%286%29 scale%28.7%29'%3E%3Ccircle r='1.6'/%3E%3C/g%3E%3Cg transform='translate%28585 89%29 rotate%282%29 scale%28.7%29'%3E%3Cpath d='M0-5v10M-5 0h10'/%3E%3C/g%3E%3Cg transform='translate%28129 150%29 rotate%2820%29 scale%28.7%29'%3E%3Ccircle r='1.6'/%3E%3C/g%3E%3Cg transform='translate%28460 161%29 rotate%286%29 scale%28.7%29'%3E%3Ccircle r='1.6'/%3E%3C/g%3E%3Cg transform='translate%28540 397%29 rotate%2844%29 scale%28.7%29'%3E%3Cpath d='M0-5v10M-5 0h10'/%3E%3C/g%3E%3Cg transform='translate%28242 266%29 rotate%2834%29 scale%28.7%29'%3E%3Cpath d='M0-5v10M-5 0h10'/%3E%3C/g%3E%3Cg transform='translate%28470 514%29 rotate%2820%29 scale%28.7%29'%3E%3Cpath d='M0-5v10M-5 0h10'/%3E%3C/g%3E%3Cg transform='translate%28129 494%29 rotate%286%29 scale%28.7%29'%3E%3Cpath d='M0-5v10M-5 0h10'/%3E%3C/g%3E%3Cg transform='translate%2869 527%29 rotate%2834%29 scale%28.7%29'%3E%3Ccircle r='1.6'/%3E%3C/g%3E%3Cg transform='translate%28612 80%29 rotate%2832%29 scale%28.7%29'%3E%3Ccircle r='1.6'/%3E%3C/g%3E%3Cg transform='translate%28631 528%29 rotate%2830%29 scale%28.7%29'%3E%3Cpath d='M0-5v10M-5 0h10'/%3E%3C/g%3E%3Cg transform='translate%2874 31%29 rotate%289%29 scale%28.7%29'%3E%3Ccircle r='1.6'/%3E%3C/g%3E%3Cg transform='translate%28126 80%29 rotate%2810%29 scale%28.7%29'%3E%3Cpath d='M0-5v10M-5 0h10'/%3E%3C/g%3E%3Cg transform='translate%28626 586%29 rotate%2837%29 scale%28.7%29'%3E%3Cpath d='M0-5v10M-5 0h10'/%3E%3C/g%3E%3Cg transform='translate%28296 485%29 rotate%2825%29 scale%28.7%29'%3E%3Ccircle r='1.6'/%3E%3C/g%3E%3Cg transform='translate%28276 383%29 rotate%2840%29 scale%28.7%29'%3E%3Cpath d='M0-5v10M-5 0h10'/%3E%3C/g%3E%3Cg transform='translate%28445 535%29 rotate%2826%29 scale%28.7%29'%3E%3Cpath d='M0-5v10M-5 0h10'/%3E%3C/g%3E%3Cg transform='translate%28261 130%29 rotate%286%29 scale%28.7%29'%3E%3Cpath d='M0-5v10M-5 0h10'/%3E%3C/g%3E%3Cg transform='translate%28328 18%29 rotate%2845%29 scale%28.7%29'%3E%3Cpath d='M0-5v10M-5 0h10'/%3E%3C/g%3E%3Cg transform='translate%28594 363%29 rotate%2832%29 scale%28.7%29'%3E%3Cpath d='M0-5v10M-5 0h10'/%3E%3C/g%3E%3C/svg%3E"
 
@@ -331,6 +337,51 @@ function ChatBubble({ r, instant, calm, avatar }) {
   )
 }
 
+// Gelembung "sedang mengetik" milik sales berikutnya. Wadah tetap terpasang di bawah chat: terbuka saat ada pesan
+// yang sedang ditunggu (active) dan menciut setelah pesan terakhir. Isinya (nama dan foto) berganti mengikuti
+// pengirim berikutnya, dan tetap memakai pengirim terakhir selama menciut supaya tidak berkedip kosong.
+function ChatTyping({ row, active, calm, avatar }) {
+  const last = useRef(row)
+  if (row) last.current = row
+  const r = last.current
+  if (!r) return null
+  const cw = (v) => `${(v / W) * 100}cqw`
+  const fs = (px) => `${(px / 960) * 100}cqw`
+  return (
+    <div
+      style={{
+        display: 'grid',
+        gridTemplateRows: active ? '1fr' : '0fr',
+        opacity: active ? 1 : 0,
+        transition: calm ? 'opacity 350ms ease' : 'grid-template-rows 520ms cubic-bezier(.4,0,.2,1), opacity 520ms ease',
+        flex: 'none',
+      }}
+    >
+      <div style={{ overflow: 'hidden', minHeight: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'flex-start', paddingBottom: cw(0.14) }}>
+          <ChatAvatar name={r.sales} src={avatar} size={cw(0.46)} />
+          <div
+            style={{
+              minWidth: cw(1.7),
+              background: '#fff',
+              borderRadius: `${cw(0.04)} ${cw(0.16)} ${cw(0.16)} ${cw(0.16)}`,
+              padding: `${cw(0.1)} ${cw(0.2)} ${cw(0.1)}`,
+              boxShadow: '0 1px 2px rgba(0,0,0,0.13)',
+            }}
+          >
+            <div style={{ color: chatColor(r.sales), fontSize: fs(13.5), fontWeight: 700, lineHeight: 1.25 }}>{r.sales}</div>
+            <div className="sv-typ" style={{ display: 'flex', alignItems: 'center', height: fs(16.5), marginTop: cw(0.04) }}>
+              <i />
+              <i />
+              <i />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function ChatEl({ e, box, cls, lite }) {
   const all = useMemo(() => chatRows(e.messages), [e.messages])
   const rows = lite ? all.slice(-8) : all
@@ -344,6 +395,8 @@ function ChatEl({ e, box, cls, lite }) {
     return () => clearTimeout(t)
   }, [instant, shown, total, rows])
   const visible = instant ? rows : rows.slice(0, Math.min(shown, total))
+  // Sales berikutnya mengetik selama pesan di atasnya masih ditahan untuk dibaca (setelah pesan pertama tampil).
+  const typingRow = !instant && shown > 0 && shown < total ? rows[shown] : null
   return (
     <div
       className={cls}
@@ -361,6 +414,9 @@ function ChatEl({ e, box, cls, lite }) {
       {visible.map((r) => (
         <ChatBubble key={r.id} r={r} instant={instant} calm={calm} avatar={e.avatars?.[String(r.sales || '').trim().toLowerCase()]} />
       ))}
+      {!instant && (
+        <ChatTyping row={typingRow} active={!!typingRow} calm={calm} avatar={typingRow ? e.avatars?.[String(typingRow.sales || '').trim().toLowerCase()] : undefined} />
+      )}
     </div>
   )
 }
