@@ -3,7 +3,7 @@
 // brand tanpa target berwarna biru di grafik, dan tabel Kesimpulan dengan bulan terbaru di atas.
 import { monthLabel, monthsInRange, noTargetBrands, rupiah, summarize } from './deckModel'
 import { C, H, W, compact, layoutSlide as baseLayout } from './layout'
-import { chatColor, planFeed, planGrid, planItems, saranItems } from './chat'
+import { chatColor, planGrid, planItems, saranItems } from './chat'
 
 export * from './layout'
 
@@ -327,26 +327,6 @@ function planBubbles(items, grid, els, origin) {
   })
 }
 
-// PPTX: chat "Masukan dan saran" statis, rata bawah, hanya gelembung terbaru yang muat.
-function feedBubbles(items, box, els) {
-  const f = planFeed(items, box.w, box.h)
-  const s = f.s
-  let y = box.y + box.h
-  for (let i = items.length - 1; i >= f.start; i--) {
-    const r = items[i]
-    const h = f.hs[i]
-    y -= h
-    const bx = box.x + f.av + 0.1
-    els.push({ type: 'rect', id: `sa-a${i}`, x: box.x, y, w: f.av, h: f.av, fill: chatColor(r.sales).slice(1), alpha: 1, radius: f.av / 2 })
-    els.push(text(`sa-ai${i}`, box.x, y, f.av, f.av, String(r.sales).trim().charAt(0).toUpperCase(), { size: Math.max(8, Math.round(14 * s)), bold: true, color: 'FFFFFF', align: 'center', valign: 'middle' }))
-    els.push({ type: 'rect', id: `sa-b${i}`, x: bx, y, w: f.bubbleW, h, fill: 'FFFFFF', alpha: 1, radius: 0.12 * s + 0.04, shadow: true })
-    els.push(text(`sa-n${i}`, bx + 0.2 * s, y + 0.1 * s, f.bubbleW - 0.4 * s - 0.8, 0.23 * s, r.sales, { size: Math.max(7, Math.round(13 * s)), bold: true, color: chatColor(r.sales).slice(1) }))
-    els.push(text(`sa-t${i}`, bx + 0.2 * s, y + 0.1 * s + 0.23 * s, f.bubbleW - 0.4 * s, h - 0.33 * s - 0.07 * s, r.teks, { size: Math.max(7, Math.round(16 * s)), color: C.ink }))
-    els.push(text(`sa-h${i}`, bx + f.bubbleW - 0.2 * s - 0.8, y + 0.1 * s, 0.8, 0.23 * s, r.time, { size: Math.max(6, Math.round(9 * s)), color: C.muted, align: 'right' }))
-    y -= f.rowGap
-  }
-}
-
 // Header ala WhatsApp: bilah hijau, avatar bulat putih berhuruf awal, judul dan keterangan.
 const WA_HEAD = '008069'
 function waHeader(els, id, x, y, w, title, sub, letter, round) {
@@ -368,10 +348,10 @@ function chatAvatars(deck) {
   return out
 }
 
-// Slide Rencana dibagi dua: kiri chat "Masukan dan saran" (semua sales mengetik kalimat yang sama), kanan chat
-// "Rencana sales" dengan wallpaper doodle penuh setengah slide (terpotong di tengah). Judul besar "Rencana"
-// digantikan header WhatsApp di kanan.
-const SARAN_CARD = { x: 0.5, y: 0.5, w: 5.95, h: 6.5 }
+// Slide Rencana dibagi dua dengan bentuk yang sama persis: kiri chat "Masukan dan saran" (semua sales mengetik
+// kalimat yang sama), kanan chat "Rencana sales". Keduanya setengah slide penuh dengan wallpaper doodle, header
+// WhatsApp setinggi sama, kotak chat di posisi sama, dan skala huruf yang sama (diambil yang terkecil dari dua
+// sisi supaya semuanya muat). Judul besar "Rencana" digantikan header di kanan.
 function planSlide(slide, deck, opts = {}) {
   const base = baseLayout({ kind: 'closing', no: slide.no }, deck)
   const keep = base.elements.filter((e) => /^(orb-|!!no)/.test(e.id))
@@ -379,29 +359,28 @@ function planSlide(slide, deck, opts = {}) {
   const nos = keep.filter((e) => e.id.startsWith('!!no'))
   const avatars = chatAvatars(deck)
   const HALF = W / 2
-
-  // Kiri: Masukan dan saran
+  const box = { w: 5.35, h: 5.85, y: 1.15 }
   const sa = saranItems(deck.sales)
-  els.push({ type: 'rect', id: 'sa-card', doodle: true, ...SARAN_CARD, fill: PLAN_BG, alpha: 1, line: 'FFFFFF', lineAlpha: 0.9, radius: 0.25, shadow: true })
-  waHeader(els, 'sa-h', SARAN_CARD.x, SARAN_CARD.y, SARAN_CARD.w, 'Masukan dan saran', sa.length ? `${sa.length} sales` : 'Belum ada sales', 'M', true)
-  const sbox = { x: SARAN_CARD.x + 0.25, y: SARAN_CARD.y + 1.15, w: SARAN_CARD.w - 0.5, h: SARAN_CARD.h - 1.4 }
-  if (sa.length) {
-    if (opts.pptx) feedBubbles(sa, sbox, els)
-    else els.push({ type: 'chat', mode: 'feed', id: 'chat-saran', ...sbox, items: sa, s: 0.85, avatars })
-  }
-
-  // Kanan: Rencana sales, wallpaper doodle penuh setengah slide
   const items = planItems(deck)
-  els.push({ type: 'rect', id: 'rc-card', doodle: true, x: HALF, y: 0, w: HALF, h: H, fill: PLAN_BG, alpha: 1 })
-  waHeader(els, 'rc-h', HALF, 0, HALF, 'Rencana sales', items.length ? `${items.length} sales` : 'Belum ada sales', 'R', false)
-  const box = { x: HALF + 0.3, y: 1.15, w: 5.35, h: 5.85 }
-  if (!items.length) {
-    els.push(text('rc-empty', box.x, box.y + box.h / 2 - 0.2, box.w, 0.4, 'Belum ada rencana yang ditulis.', { size: 14, color: C.muted, align: 'center', valign: 'middle' }))
-  } else {
-    const grid = planGrid(items, box.w, box.h)
-    if (opts.pptx) planBubbles(items, grid, els, { x: box.x, y: box.y })
-    else els.push({ type: 'chat', id: 'chat', ...box, items, grid, avatars })
+  const gl = sa.length ? planGrid(sa, box.w, box.h) : null
+  const gr = items.length ? planGrid(items, box.w, box.h) : null
+  const sc = Math.min(gl ? gl.s : 1, gr ? gr.s : 1)
+
+  const panel = (id, x0, title, list, letter, grid, delay) => {
+    els.push({ type: 'rect', id: `${id}-card`, doodle: true, x: x0, y: 0, w: HALF, h: H, fill: PLAN_BG, alpha: 1 })
+    waHeader(els, `${id}-h`, x0, 0, HALF, title, list.length ? `${list.length} sales` : 'Belum ada sales', letter, false)
+    const bx = { x: x0 + 0.3, ...box }
+    if (!list.length) {
+      els.push(text(`${id}-empty`, bx.x, bx.y + bx.h / 2 - 0.2, bx.w, 0.4, 'Belum ada rencana yang ditulis.', { size: 14, color: C.muted, align: 'center', valign: 'middle' }))
+      return
+    }
+    const g = planGrid(list, bx.w, bx.h, sc)
+    if (opts.pptx) planBubbles(list, g, els, { x: bx.x, y: bx.y })
+    else els.push({ type: 'chat', id: grid, ...bx, items: list, grid: g, avatars, delay })
   }
+  panel('sa', 0, 'Masukan dan saran', sa, 'M', 'chat-saran', 850)
+  panel('rc', HALF, 'Rencana sales', items, 'R', 'chat', null)
+  els.push({ type: 'rect', id: 'rc-seam', x: HALF - 0.01, y: 0, w: 0.02, h: H, fill: 'D5CFC4', alpha: 1 })
   els.push(...nos)
   return { bg: base.bg, elements: els }
 }

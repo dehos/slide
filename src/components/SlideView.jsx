@@ -3,7 +3,7 @@ import { cn } from '../lib/utils'
 import { C, H, ORB, W, FONT, layoutSlide } from '../lib/layout'
 import { BAR_SHADOW, GLOSS, barPalette, barRadii, rgbStr } from '../lib/bar3d'
 import { MORPH_MS } from '../lib/morph'
-import { bubbleMetrics, chatColor, chatDelay } from '../lib/chat'
+import { chatColor, chatDelay } from '../lib/chat'
 
 const pc = (v, total) => `${(v / total) * 100}%`
 
@@ -146,15 +146,8 @@ function ChatAvatar({ name, src, size }) {
   )
 }
 
-function ChatBubble({ r, s, av, on: onProp, enter, instant, calm, avatar }) {
-  // enter: gelembung baru dipasang lalu memudar masuk (mode chat rata bawah).
-  const [mounted, setMounted] = useState(!enter || instant)
-  useEffect(() => {
-    if (mounted) return undefined
-    const a = requestAnimationFrame(() => setMounted(true))
-    return () => cancelAnimationFrame(a)
-  }, [mounted])
-  const on = onProp && mounted
+function ChatBubble({ r, s, av, on: onProp, instant, calm, avatar }) {
+  const on = onProp
   const cw = (v) => `${(v / W) * 100}cqw`
   const fs = (px) => `${(px / 960) * 100}cqw`
   return (
@@ -201,38 +194,10 @@ function ChatEl({ e, box, cls, lite }) {
   const [shown, setShown] = useState(instant ? total : 0)
   useEffect(() => {
     if (instant || shown >= total) return undefined
-    const t = setTimeout(() => setShown((n) => Math.min(n + 1, total)), e.mode === 'feed' ? (shown === 0 ? 900 : 850) : shown === 0 ? 500 : chatDelay(items[shown - 1]))
+    const t = setTimeout(() => setShown((n) => Math.min(n + 1, total)), shown === 0 ? 500 : e.delay || chatDelay(items[shown - 1]))
     return () => clearTimeout(t)
   }, [instant, shown, total, items])
   const cw = (v) => `${(v / W) * 100}cqw`
-  if (e.mode === 'feed') {
-    const fs = e.s || 0.85
-    const m = bubbleMetrics(items, e.w, fs)
-    const nextName = items[shown]?.sales
-    return (
-      <div
-        className={cls}
-        style={{
-          ...box,
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'flex-end',
-          gap: cw(m.rowGap),
-          overflow: 'hidden',
-          pointerEvents: 'none',
-          WebkitMaskImage: 'linear-gradient(to bottom, transparent 0, #000 8%)',
-          maskImage: 'linear-gradient(to bottom, transparent 0, #000 8%)',
-        }}
-      >
-        {items.slice(0, instant ? total : shown).map((r) => (
-          <ChatBubble key={r.id} r={r} s={fs} av={m.av} on enter instant={instant} calm={calm} avatar={e.avatars?.[String(r.sales || '').trim().toLowerCase()]} />
-        ))}
-        {!instant && nextName && (
-          <div style={{ flex: 'none', color: `#${C.muted}`, fontSize: `${((12 * fs) / 960) * 100}cqw`, fontStyle: 'italic', paddingLeft: cw(m.av + 0.1) }}>{nextName} sedang mengetik…</div>
-        )}
-      </div>
-    )
-  }
   if (!g) return null
   return (
     <div className={cls} style={{ ...box, display: 'flex', gap: cw(g.gap), overflow: 'hidden', pointerEvents: 'none' }}>

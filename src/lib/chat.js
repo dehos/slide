@@ -119,7 +119,7 @@ export function bubbleMetrics(items, colW, s) {
 
 // Pembagian kolom dan skala huruf supaya semua gelembung muat di kotak (inci). Dipakai web dan PPTX.
 // Kolom diisi berurutan dari atas ke bawah, jumlah per kolom dibuat rata; skala s mengecil (maks. 1 sampai min. 0,5).
-export function planGrid(items, boxW = 11.29, boxH = 4.76) {
+export function planGrid(items, boxW = 11.29, boxH = 4.76, forceS = null) {
   const n = items.length
   const narrow = boxW < 8
   const ncol = narrow ? (n <= 4 ? 1 : n <= 16 ? 2 : 3) : n <= 3 ? 1 : n <= 6 ? 2 : n <= 15 ? 3 : 4
@@ -137,6 +137,7 @@ export function planGrid(items, boxW = 11.29, boxH = 4.76) {
     const colH = cols.map((idx) => idx.reduce((a, i) => a + m.hs[i], 0) + (idx.length - 1) * m.rowGap)
     return { ...m, fit: Math.max(0, ...colH) <= boxH }
   }
+  if (forceS) return { cols, colW, gap, boxH, ...geo(forceS) }
   let g = geo(1)
   for (let s = 1; s >= 0.5 - 1e-9 && !g.fit; s -= 0.05) g = geo(Math.round(s * 100) / 100)
   return { cols, colW, gap, boxH, ...g }
@@ -154,18 +155,4 @@ export function saranItems(sales) {
     out.push({ id: k, sales: String(sl.name).trim(), teks: SARAN_TEKS })
   }
   return out.map((r, i) => ({ ...r, time: `${String(16 + Math.floor(i / 60)).padStart(2, '0')}:${String(i % 60).padStart(2, '0')}` }))
-}
-
-// Gelembung yang muat di kotak (rata bawah seperti chat): indeks pertama yang tampil dan ukurannya.
-export function planFeed(items, boxW, boxH, s = 0.85) {
-  const m = bubbleMetrics(items, boxW, s)
-  let used = 0
-  let start = items.length
-  for (let i = items.length - 1; i >= 0; i--) {
-    const need = m.hs[i] + (start === items.length ? 0 : m.rowGap)
-    if (used + need > boxH) break
-    used += need
-    start = i
-  }
-  return { ...m, start }
 }
