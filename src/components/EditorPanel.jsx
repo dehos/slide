@@ -4,6 +4,7 @@ import { cn } from '../lib/utils'
 import { chatTime } from '../lib/chat'
 import { RENCANA_MAX, removeRencana, saveRencanaToni, sendRencana } from '../services/deckService'
 import { Button } from './ui/button'
+import { CanvasPanel } from './CanvasPanel'
 import { Input, Textarea } from './ui/input'
 import { Label } from './ui/label'
 import { Tabs, TabsList, TabsTrigger } from './ui/tabs'
@@ -449,6 +450,10 @@ function PlanPanel({ deck, session, onChanged, embedded }) {
 export function EditorPanel({ slide, deck, canEdit, updateSales, updateTop, session, onRencana }) {
   if (!canEdit) return null
   const isSummary = slide.kind === 'summary'
+  // Canvasing: input di bawah input Rencana, hanya untuk sales yang masuk dengan password (admin tidak punya jalur simpan).
+  // Setelah simpan atau hapus, daftar canvasing diambil ulang (onRencana dengan { canvas: true }) supaya slide ikut berubah.
+  const canvasPanel =
+    session?.role === 'sales' ? <CanvasPanel deck={deck} session={session} onChanged={() => onRencana?.({ canvas: true })} /> : null
   return (
     <div className="space-y-4">
       {isSummary && (
@@ -462,14 +467,16 @@ export function EditorPanel({ slide, deck, canEdit, updateSales, updateTop, sess
         </p>
       )}
       {slide.kind === 'plan' && <PlanPanel deck={deck} session={session} onChanged={onRencana} />}
+      {slide.kind === 'plan' && canvasPanel}
       {slide.kind === 'cover' && <CoverPanel deck={deck} canEdit={canEdit} updateTop={updateTop} />}
       {slide.kind === 'closing' && <ClosingPanel deck={deck} canEdit={canEdit} updateTop={updateTop} />}
       {(slide.kind === 'sales' || isSummary) && (
         <SalesPanel key={slide.salesId} slide={slide} deck={deck} canEdit={canEdit} updateSales={updateSales} />
       )}
       {(slide.kind === 'sales' || isSummary) && session?.role === 'sales' && (
-        <div className="border-t border-line pt-4">
+        <div className="space-y-4 border-t border-line pt-4">
           <PlanPanel deck={deck} session={session} onChanged={onRencana} embedded />
+          {canvasPanel}
         </div>
       )}
     </div>
