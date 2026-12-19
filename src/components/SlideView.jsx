@@ -263,7 +263,19 @@ function FrameEl({ e, box, cls, lite }) {
 // baru tampil), bubble baru membuka tingginya perlahan sehingga pesan lama bergeser naik, dan yang terlama terpotong
 // di atas. Pesan baru yang masuk saat slide terbuka ikut muncul dengan cara yang sama. Thumbnail dan pengguna yang
 // mengurangi animasi langsung melihat semuanya. Pointer-events none: ketukan tetap sampai ke slide.
-function ChatBubble({ r, instant }) {
+function ChatAvatar({ name, src, size }) {
+  const base = { flex: 'none', width: size, height: size, borderRadius: '50%', marginRight: `${(0.12 / W) * 100}cqw`, boxShadow: '0 1px 2px rgba(0,0,0,0.18)' }
+  if (src) {
+    return <div style={{ ...base, backgroundImage: `url(${src})`, backgroundSize: 'cover', backgroundPosition: 'center top', backgroundColor: '#fff' }} />
+  }
+  return (
+    <div style={{ ...base, background: chatColor(name), color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: `calc(${size} * 0.46)` }}>
+      {String(name || '?').trim().charAt(0).toUpperCase()}
+    </div>
+  )
+}
+
+function ChatBubble({ r, instant, avatar }) {
   const [open, setOpen] = useState(instant)
   useEffect(() => {
     if (instant) return undefined
@@ -294,7 +306,8 @@ function ChatBubble({ r, instant }) {
             <span style={{ background: 'rgba(255,255,255,0.85)', color: `#${C.muted}`, fontSize: fs(10.5), padding: `${cw(0.03)} ${cw(0.2)}`, borderRadius: cw(0.2), boxShadow: '0 1px 2px rgba(0,0,0,0.08)' }}>{r.day}</span>
           </div>
         )}
-        <div style={{ display: 'flex', paddingBottom: cw(0.14) }}>
+        <div style={{ display: 'flex', alignItems: 'flex-start', paddingBottom: cw(0.14) }}>
+          <ChatAvatar name={r.sales} src={avatar} size={cw(0.46)} />
           <div
             style={{
               maxWidth: '72%',
@@ -342,7 +355,7 @@ function ChatEl({ e, box, cls, lite }) {
       }}
     >
       {visible.map((r) => (
-        <ChatBubble key={r.id} r={r} instant={instant} />
+        <ChatBubble key={r.id} r={r} instant={instant} avatar={e.avatars?.[String(r.sales || '').trim().toLowerCase()]} />
       ))}
     </div>
   )

@@ -11,6 +11,7 @@ Versi tampil di header aplikasi (lencana kecil di samping judul), dibaca dari `"
 
 | Versi | Tanggal | Perubahan |
 | --- | --- | --- |
+| v1.35 | 2026-12-19 | **Avatar bulat di chat Rencana** seperti WhatsApp: foto sales bila ada, jika tidak lingkaran berwarna dengan huruf awal nama. Di export PPTX avatar berupa lingkaran huruf awal |
 | v1.34 | 2026-12-19 | **Slide Rencana jadi ruang chat bersama**: tiap sales yang login bisa menulis pesan di slide Rencana (maks. 400 huruf, 30 pesan/jam). Satu slide untuk semua; tampil seperti chat WhatsApp (gelembung putih, nama berwarna, jam, penanda hari) dan muncul satu per satu. Pengunjung tanpa login hanya membaca; admin bisa menghapus pesan siapa pun, sales hanya miliknya. Pesan baru dimuat otomatis tiap 30 detik. Export PPTX menampilkan gelembung statis (pesan terbaru yang muat) |
 | v1.33 | 2026-12-19 | Batas brand per slide sales dinaikkan dari 3 menjadi 4 (perubahan pengguna sendiri) |
 | v1.32 | 2026-12-19 | **Slide baru Rencana tepat sebelum Masukan Sales** (slide ke-38 dari 40 dengan data sekarang; Masukan Sales jadi ke-39 dan Penutup ke-40). Berisi judul "Rencana" di kiri atas dengan latar bola dan nomor halaman seperti slide Canvasing (isi chat ditambahkan di v1.34). Ikut ke export PPTX |
@@ -57,6 +58,8 @@ Acuan lengkap perilaku aplikasi lama ada di README repo itu. Yang belum dibuat d
 
 ## Jejak Agen
 Aturan: baca bagian ini sebelum mulai, lalu tinggalkan catatan (terbaru di atas) setelah selesai.
+
+- **2026-12-19 · Agen Claude** (v1.35, avatar chat Rencana): atas permintaan pengguna (avatar bulat seperti chat WhatsApp). **`SlideView.jsx`**: komponen `ChatAvatar` (foto dari `deck.photos` dengan `background-size: cover`, atau lingkaran warna `chatColor` + huruf awal). **`canvasSlide.js`**: `chatAvatars(deck)` memetakan nama sales ke foto, dikirim lewat elemen `chat`; `planBubbles` (PPTX) menambah lingkaran huruf awal dan menggeser gelembung ke kanan.
 
 - **2026-12-19 · Agen Claude** (v1.34, chat Rencana): atas permintaan pengguna (sales menulis di slide Rencana, nama + teks dari akun masing-masing, satu slide untuk semua, format chat WhatsApp, muncul satu per satu). **Database** (migrasi `lp_rencana_sales`, SQL ada di repo dehos/presentasi `sql/rencana-sales.sql`): tabel `lp_rencana` (RLS hanya admin, anon tanpa akses langsung) dan tiga fungsi RPC: `lp_rencana_publik()` (200 pesan terbaru, bisa dibaca pengunjung), `lp_rencana_add(nama, sandi, teks)` (cek `lp_sales_ok` sehingga sales yang diblokir ditolak, nama dikanonkan dari deck, maks. 400 huruf, 30 pesan/jam) dan `lp_rencana_delete` (hanya milik sendiri). **`lib/chat.js`** baru: warna nama, jam, penanda hari, jeda antar pesan. **`canvasSlide.js`**: `planSlide` memberi kartu krem + elemen `chat` (web) atau gelembung statis (PPTX). **`SlideView.jsx`**: `ChatEl` memunculkan gelembung satu per satu (thumbnail dan prefers-reduced-motion langsung tampil semua). **`deckService.js`/`useDeck.js`**: `fetchRencana`, `sendRencana`, `removeRencana`, polling 30 detik. **`EditorPanel.jsx`/`App.jsx`**: `PlanPanel` (kotak tulis + daftar pesan sendiri + Hapus; admin melihat semua) dan aturan `canEdit` agar sales boleh membuka panel ini hanya di slide Rencana. Akses admin tidak diubah.
 

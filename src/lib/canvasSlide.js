@@ -371,7 +371,8 @@ function wrapLines(t, widthIn) {
 
 function planBubbles(rows, els) {
   const maxW = 8.4
-  const left = PL.x + PL.pad
+  const AV = 0.46
+  const left = PL.x + PL.pad + AV + 0.12
   const top = PL.y + PL.pad
   let y = PL.y + PL.h - PL.pad
   let shown = 0
@@ -386,6 +387,8 @@ function planBubbles(rows, els) {
     if (y - h - day < top + (i > 0 ? 0.3 : 0)) break
     y -= h
     const bx = left
+    els.push({ type: 'rect', id: `rc-a${i}`, x: PL.x + PL.pad, y, w: AV, h: AV, fill: chatColor(r.sales).slice(1), alpha: 1, radius: AV / 2 })
+    els.push(text(`rc-ai${i}`, PL.x + PL.pad, y, AV, AV, String(r.sales).trim().charAt(0).toUpperCase(), { size: 14, bold: true, color: 'FFFFFF', align: 'center', valign: 'middle' }))
     els.push({ type: 'rect', id: `rc-b${i}`, x: bx, y, w, h, fill: 'FFFFFF', alpha: 1, radius: 0.14, shadow: true })
     els.push(text(`rc-n${i}`, bx + 0.2, y + 0.1, w - 0.4, 0.26, r.sales, { size: 12, bold: true, color: chatColor(r.sales).slice(1) }))
     els.push(text(`rc-t${i}`, bx + 0.2, y + 0.36, w - 0.4, lines * 0.27, r.teks, { size: 16, color: C.ink }))
@@ -402,6 +405,16 @@ function planBubbles(rows, els) {
   return shown
 }
 
+// Foto sales (jika ada) untuk avatar bulat di chat, dicari lewat nama.
+function chatAvatars(deck) {
+  const out = {}
+  for (const sl of deck.sales || []) {
+    const src = deck.photos?.[sl.id]
+    if (typeof src === 'string' && src.startsWith('data:image/')) out[String(sl.name || '').trim().toLowerCase()] = src
+  }
+  return out
+}
+
 function planSlide(slide, deck, opts = {}) {
   const base = baseLayout({ kind: 'closing', no: slide.no }, deck)
   const els = base.elements.filter((e) => /^(orb-|!!no)/.test(e.id))
@@ -416,7 +429,7 @@ function planSlide(slide, deck, opts = {}) {
       els.push(text('rc-more', PL.x + PL.pad, PL.y + 0.08, 6, 0.26, `${rows.length - shown} pesan sebelumnya tidak ditampilkan`, { size: 10, color: C.muted }))
     }
   } else {
-    els.push({ type: 'chat', id: 'chat', x: PL.x + PL.pad, y: PL.y + PL.pad, w: PL.w - 2 * PL.pad, h: PL.h - 2 * PL.pad, messages: deck.rencana })
+    els.push({ type: 'chat', id: 'chat', x: PL.x + PL.pad, y: PL.y + PL.pad, w: PL.w - 2 * PL.pad, h: PL.h - 2 * PL.pad, messages: deck.rencana, avatars: chatAvatars(deck) })
   }
   return { bg: base.bg, elements: els }
 }
