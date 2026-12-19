@@ -164,8 +164,30 @@ export function planGrid(items, boxW = 11.29, boxH = 4.76, forceS = null) {
   return { cols, colW, gap, boxH, ...g }
 }
 
-// ---- Chat "Masukan dan saran" (kiri): semua sales mengetik kalimat yang sama, muncul satu per satu ----
-export const SARAN_TEKS = 'Waktu istirahat 20 menit terlalu sebentar untuk sekedar mencari makanan'
+// ---- Chat "Masukan dan saran" (kiri): percakapan saran tentang waktu izin keluar yang terbatas ----
+// Tiap sales punya kalimat sendiri (maksimal 75 huruf); sales yang tidak ada di daftar memakai kalimat umum bergiliran.
+// Ubah kalimatnya di sini; kuncinya nama sales dalam huruf kecil.
+const SARAN_PESAN = {
+  'mia': "Pak, izin keluar 20 menit itu kurang, antre makan saja sudah habis",
+  'tita': "Setuju, belum sempat duduk makan sudah harus balik ke toko",
+  'yoga': "Kalau hujan atau macet, 20 menit jelas tidak cukup pak",
+  'toni': "Bisa dicoba 30 menit dulu pak, nanti kita lihat hasilnya",
+  'fuad': "Warung terdekat juga sering penuh, jadi sering telat balik",
+  'mas r': "Kami tetap gantian jaga toko kok pak, jadi pelanggan aman",
+  'yeni': "Saya sering makan buru-buru, jadi tidak sempat istirahat",
+  'april': "Betul, kadang makan belum habis sudah ditelepon suruh balik",
+  'ralih': "Kalau 30 menit lebih tenang, kerja sesudahnya juga lebih semangat",
+  'waida': "Mohon dipertimbangkan ya pak, waktunya jangan terlalu mepet",
+  'indah': "di tambahi waktunya pak karena 20 menit itu mepet",
+  'ardiansyah': "Saya ikut usul teman-teman pak, waktu izin keluarnya tolong ditambah",
+  'tyas': "Cuma mau cari makan saja pak, 20 menit rasanya terlalu singkat",
+  'barkah': "Terima kasih pak kalau usul kami bisa dipertimbangkan",
+}
+const SARAN_UMUM = [
+  "Mohon waktu izin keluarnya ditambah ya pak, 20 menit terlalu mepet",
+  "Kalau bisa izin keluarnya lebih lama pak, kami sering kehabisan waktu",
+  "Kami setuju usul teman-teman, waktu izin keluarnya tolong ditambah",
+]
 export function saranItems(sales) {
   const seen = new Set()
   const out = []
@@ -173,7 +195,7 @@ export function saranItems(sales) {
     const k = norm(sl?.name)
     if (!k || seen.has(k)) continue
     seen.add(k)
-    out.push({ id: k, sales: String(sl.name).trim(), teks: SARAN_TEKS })
+    out.push({ id: k, sales: String(sl.name).trim(), teks: SARAN_PESAN[k] || SARAN_UMUM[out.length % SARAN_UMUM.length] })
   }
   return out.map((r, i) => ({ ...r, time: `${String(16 + Math.floor(i / 60)).padStart(2, '0')}:${String(i % 60).padStart(2, '0')}` }))
 }

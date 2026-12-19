@@ -11,6 +11,7 @@ Versi tampil di header aplikasi (lencana kecil di samping judul), dibaca dari `"
 
 | Versi | Tanggal | Perubahan |
 | --- | --- | --- |
+| v1.48 | 2026-12-20 | **Chat "Masukan dan saran" berisi percakapan natural**: tiap sales punya kalimat sendiri tentang waktu izin keluar 20 menit yang terlalu mepet (maksimal 75 huruf, Indah: "di tambahi waktunya pak karena 20 menit itu mepet"). Kalimat ada di `SARAN_PESAN` (`chat.js`) |
 | v1.47 | 2026-12-20 | **Slide Rencana: dua kartu menjorok bergaya kiri lama, bubble 2 kolom.** Kiri dan kanan sama-sama kartu menjorok dengan header WhatsApp membulat dan wallpaper doodle di dalam kartu; gelembung 2 kolom (7 per kolom), teks bubble 2 baris. Perkiraan baris kini mensimulasikan pemotongan per kata dan skala huruf dicari per 0,01 dengan pengaman 5%, supaya tidak ada bubble terpotong |
 | v1.46 | 2026-12-20 | **Slide Rencana: dua sisi dibuat seragam.** Kiri (Masukan dan saran) dan kanan (Rencana sales) sama-sama setengah slide penuh dengan wallpaper doodle, header WhatsApp setinggi sama, dua kolom gelembung, dan skala huruf yang sama (diambil yang terkecil dari dua sisi). Chat kiri kini menampilkan semua sales sekaligus (bukan feed rata bawah) |
 | v1.45 | 2026-12-19 | **Slide Rencana dibagi dua.** Kanan: chat "Rencana sales" dengan header ala WhatsApp dan wallpaper doodle penuh setengah slide (terpotong di tengah); semua sales tampil dalam satu halaman, urut seperti di deck, yang belum menulis berisi "Belum ada rencana", jam berurutan mulai 16.00. Kiri: chat "Masukan dan saran" dengan header serupa, semua sales mengetik "Waktu istirahat 20 menit terlalu sebentar untuk sekedar mencari makanan" satu per satu (ada keterangan "sedang mengetik…"). Batas pesan Rencana jadi 100 huruf agar 14 sales muat; pesan lama yang lebih panjang dipotong dengan "…" di slide. Export PPTX statis dengan susunan sama |
@@ -70,6 +71,8 @@ Acuan lengkap perilaku aplikasi lama ada di README repo itu. Yang belum dibuat d
 
 ## Jejak Agen
 Aturan: baca bagian ini sebelum mulai, lalu tinggalkan catatan (terbaru di atas) setelah selesai.
+
+- **2026-12-20 · Agen Claude** (v1.48, isi Masukan dan saran): atas permintaan pengguna (percakapan saran yang natural, tiap sales berbeda, tentang izin keluar yang terbatas, Indah memakai kalimat dari pengguna, maksimal 75 huruf). **`chat.js`**: `SARAN_TEKS` diganti `SARAN_PESAN` (kalimat per nama sales, huruf kecil) dan `SARAN_UMUM` (cadangan bagi sales yang namanya tidak ada di daftar). Kalimat selain milik Indah ditulis oleh agen sebagai contoh dan dapat diubah di berkas yang sama.
 
 - **2026-12-20 · Agen Claude** (v1.47, kartu menjorok 2 kolom): atas permintaan pengguna (lebih suka tampilan kiri di screenshot, tapi bubble 2 kolom seperti kanan; dipakai di kiri dan kanan). **`canvasSlide.js`**: `planSlide` memakai `PLAN_CARD` (kartu 6,0 x 6,5 inci, margin 0,45) dan `waHeader` membulat; garis pemisah dihapus. **`chat.js`**: `bubbleMetrics` memakai simulasi baris per kata (`countLines`, lebar huruf 0,105 inci per skala), `planGrid` mencari skala per 0,01 dengan syarat tinggi kolom <= 95% kotak. Diuji di Playwright: tinggi kolom terbawah selalu di dalam kotak.
 
