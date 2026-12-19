@@ -11,6 +11,7 @@ Versi tampil di header aplikasi (lencana kecil di samping judul), dibaca dari `"
 
 | Versi | Tanggal | Perubahan |
 | --- | --- | --- |
+| v1.49 | 2026-12-20 | **Slide Rencana: pesan panjang tampil utuh (tidak dipotong).** Batas 100 huruf tetap hanya di kotak input; pesan lama yang lebih panjang ditampilkan penuh. Kolom dibagi menurut tinggi gelembung (bukan jumlah) dan skala huruf bisa turun sampai 0,4 agar semuanya muat |
 | v1.48 | 2026-12-20 | **Chat "Masukan dan saran" berisi percakapan natural**: tiap sales punya kalimat sendiri tentang waktu izin keluar 20 menit yang terlalu mepet (maksimal 75 huruf, Indah: "di tambahi waktunya pak karena 20 menit itu mepet"). Kalimat ada di `SARAN_PESAN` (`chat.js`) |
 | v1.47 | 2026-12-20 | **Slide Rencana: dua kartu menjorok bergaya kiri lama, bubble 2 kolom.** Kiri dan kanan sama-sama kartu menjorok dengan header WhatsApp membulat dan wallpaper doodle di dalam kartu; gelembung 2 kolom (7 per kolom), teks bubble 2 baris. Perkiraan baris kini mensimulasikan pemotongan per kata dan skala huruf dicari per 0,01 dengan pengaman 5%, supaya tidak ada bubble terpotong |
 | v1.46 | 2026-12-20 | **Slide Rencana: dua sisi dibuat seragam.** Kiri (Masukan dan saran) dan kanan (Rencana sales) sama-sama setengah slide penuh dengan wallpaper doodle, header WhatsApp setinggi sama, dua kolom gelembung, dan skala huruf yang sama (diambil yang terkecil dari dua sisi). Chat kiri kini menampilkan semua sales sekaligus (bukan feed rata bawah) |
@@ -71,6 +72,8 @@ Acuan lengkap perilaku aplikasi lama ada di README repo itu. Yang belum dibuat d
 
 ## Jejak Agen
 Aturan: baca bagian ini sebelum mulai, lalu tinggalkan catatan (terbaru di atas) setelah selesai.
+
+- **2026-12-20 · Agen Claude** (v1.49, pesan panjang utuh): atas permintaan pengguna (dua sales melebihi 100 huruf: 390 dan 365; tampilan jangan dipotong, batas input tetap 100). **`chat.js`**: pemotongan `PLAN_SHOW_MAX` dihapus; `planGrid` memakai `splitColumns` (titik potong kolom meminimalkan tinggi kolom tertinggi) dan skala 0,99 sampai 0,4. Konsekuensi: bila ada pesan sangat panjang, huruf di kedua kartu mengecil (skala dipakai bersama agar seragam).
 
 - **2026-12-20 · Agen Claude** (v1.48, isi Masukan dan saran): atas permintaan pengguna (percakapan saran yang natural, tiap sales berbeda, tentang izin keluar yang terbatas, Indah memakai kalimat dari pengguna, maksimal 75 huruf). **`chat.js`**: `SARAN_TEKS` diganti `SARAN_PESAN` (kalimat per nama sales, huruf kecil) dan `SARAN_UMUM` (cadangan bagi sales yang namanya tidak ada di daftar). Kalimat selain milik Indah ditulis oleh agen sebagai contoh dan dapat diubah di berkas yang sama.
 

@@ -84,11 +84,10 @@ export function planMessages(deck) {
 }
 
 // ---- Slide Rencana: semua sales dalam satu halaman ----
-const PLAN_SHOW_MAX = 110
 const norm = (v) => String(v || '').trim().toLowerCase()
 
 // Gelembung untuk slide Rencana: satu per sales (urutan, jam, dan "Belum ada rencana" dari planMessages).
-// Pesan lama yang melebihi batas dipotong di slide agar semua sales tetap muat (isi di database tidak diubah).
+// Pesan ditampilkan utuh (tidak dipotong), berapa pun panjangnya; batas 100 huruf hanya berlaku di kotak input.
 // Hasil disimpan per daftar pesan supaya identitas array stabil dan animasi tidak mengulang.
 const itemCache = new WeakMap()
 export function planItems(deck) {
@@ -97,7 +96,6 @@ export function planItems(deck) {
   if (itemCache.has(msgs)) return itemCache.get(msgs)
   const rows = chatRows(msgs).map((r) => ({
     ...r,
-    teks: r.teks.length > PLAN_SHOW_MAX ? `${r.teks.slice(0, PLAN_SHOW_MAX - 1).trimEnd()}…` : r.teks,
     empty: String(r.id).startsWith('kosong-') || r.teks === PLAN_EMPTY,
   }))
   itemCache.set(msgs, rows)
@@ -138,30 +136,59 @@ export function bubbleMetrics(items, colW, s) {
   return { s, av, bubbleW, hs, rowGap: 0.14 * s }
 }
 
-// Pembagian kolom dan skala huruf supaya semua gelembung muat di kotak (inci). Dipakai web dan PPTX.
-// Kolom diisi berurutan dari atas ke bawah, jumlah per kolom dibuat rata; skala s mengecil (maks. 1 sampai min. 0,5).
+// Pembagian kolom dan skala huruf supaya semua gelembung muat utuh di kotak (inci). Dipakai web dan PPTX.
+// Kolom diisi berurutan dari atas ke bawah; titik potong dipilih agar kolom tertinggi serendah mungkin (pesan panjang
+// tidak membuat satu kolom penuh sebelah). Skala s mengecil dari 0,99 sampai 0,4 hingga semuanya muat.
+function splitColumns(hs, rowGap, ncol) {
+  const n = hs.length
+  const hh = (i, j) => {
+    let t = 0
+    for (let k = i; k < j; k++) t += hs[k]
+    return t + Math.max(0, j - i - 1) * rowGap
+  }
+  const memo = new Map()
+  const best = (i, k) => {
+    const key = `${i}:${k}`
+    if (memo.has(key)) return memo.get(key)
+    let out
+    if (k === 1) out = { h: hh(i, n), cuts: [n] }
+    else {
+      out = { h: Infinity, cuts: [] }
+      for (let j = i + 1; j <= n - (k - 1); j++) {
+        const rest = best(j, k - 1)
+        const h = Math.max(hh(i, j), rest.h)
+        if (h < out.h - 1e-9) out = { h, cuts: [j, ...rest.cuts] }
+      }
+    }
+    memo.set(key, out)
+    return out
+  }
+  const k = Math.max(1, Math.min(ncol, n))
+  const r = best(0, k)
+  const cols = []
+  let from = 0
+  for (const c of r.cuts) {
+    cols.push(Array.from({ length: c - from }, (_, x) => from + x))
+    from = c
+  }
+  return { cols, maxH: r.h }
+}
+
 export function planGrid(items, boxW = 11.29, boxH = 4.76, forceS = null) {
   const n = items.length
   const narrow = boxW < 8
   const ncol = narrow ? (n <= 4 ? 1 : n <= 16 ? 2 : 3) : n <= 3 ? 1 : n <= 6 ? 2 : n <= 15 ? 3 : 4
   const gap = narrow ? 0.18 : 0.25
   const colW = (boxW - (ncol - 1) * gap) / ncol
-  const per = Math.max(1, Math.ceil(n / ncol))
-  const cols = []
-  for (let c = 0; c < ncol; c++) {
-    const idx = []
-    for (let i = c * per; i < Math.min(n, (c + 1) * per); i++) idx.push(i)
-    if (idx.length) cols.push(idx)
-  }
   const geo = (s) => {
     const m = bubbleMetrics(items, colW, s)
-    const colH = cols.map((idx) => idx.reduce((a, i) => a + m.hs[i], 0) + (idx.length - 1) * m.rowGap)
-    return { ...m, fit: Math.max(0, ...colH) <= boxH * 0.95 }
+    const { cols, maxH } = splitColumns(m.hs, m.rowGap, ncol)
+    return { ...m, cols, fit: maxH <= boxH * 0.95 }
   }
-  if (forceS) return { cols, colW, gap, boxH, ...geo(forceS) }
-  let g = geo(1)
-  for (let k = 99; k >= 50 && !g.fit; k--) g = geo(k / 100)
-  return { cols, colW, gap, boxH, ...g }
+  if (forceS) return { colW, gap, boxH, ...geo(forceS) }
+  let g = geo(0.99)
+  for (let k = 98; k >= 40 && !g.fit; k--) g = geo(k / 100)
+  return { colW, gap, boxH, ...g }
 }
 
 // ---- Chat "Masukan dan saran" (kiri): percakapan saran tentang waktu izin keluar yang terbatas ----
