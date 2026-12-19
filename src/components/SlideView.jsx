@@ -421,6 +421,8 @@ export const SlideView = memo(
     // jadi ketiganya ikut berubah bila data sales mana pun berubah
     (!['cover', 'overview', 'plan'].includes(a.slide.kind) || a.deck.sales === b.deck.sales) &&
     (a.slide.kind !== 'plan' || a.deck.rencana === b.deck.rencana) &&
+    // slide Canvasing ikut berubah saat sales menyimpan atau menghapus catatan canvasing
+    (a.slide.kind !== 'canvas' || a.deck.canvas === b.deck.canvas) &&
     a.deck.cover === b.deck.cover &&
     a.deck.closing === b.deck.closing &&
     a.deck.range === b.deck.range &&
