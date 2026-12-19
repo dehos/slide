@@ -1,9 +1,8 @@
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { cn } from '../lib/utils'
 import { C, H, ORB, W, FONT, layoutSlide } from '../lib/layout'
 import { BAR_SHADOW, GLOSS, barPalette, barRadii, rgbStr } from '../lib/bar3d'
 import { MORPH_MS } from '../lib/morph'
-import { APP_VERSION } from '../lib/version'
 import { chatColor, chatDelay, chatRows } from '../lib/chat'
 
 const pc = (v, total) => `${(v / total) * 100}%`
@@ -40,8 +39,6 @@ const MORPH_CSS = `
 .sv-out{animation:sv-out ${MORPH_MS}ms ease both;pointer-events:none}
 @keyframes sv-in{from{opacity:0}to{opacity:1}}
 @keyframes sv-out{from{opacity:1}to{opacity:0}}
-@keyframes sv-pt{from{opacity:0;transform:translateX(2.5cqw)}to{opacity:1;transform:none}}
-.sv-pt{animation:sv-pt 650ms ${EASE} both}
 @keyframes sv-bob{from{transform:translateY(0)}to{transform:translateY(-1.8cqw)}}
 .sv-bob{animation:sv-bob 2.4s ease-in-out infinite alternate;will-change:transform}
 @keyframes sv-typ{0%,60%,100%{opacity:.35;transform:translateY(0)}30%{opacity:1;transform:translateY(-0.3cqw)}}
@@ -49,7 +46,7 @@ const MORPH_CSS = `
 .sv-typ i:nth-child(2){animation-delay:.16s}
 .sv-typ i:nth-child(3){animation-delay:.32s;margin-right:0}
 @keyframes sv-marq{from{transform:translateX(0)}to{transform:translateX(var(--mq))}}
-@media (prefers-reduced-motion:reduce){.sv-bob{animation:none}.sv-pt{animation:none}.sv-typ i{animation:none;opacity:.6}.sv-m{transition:none}.sv-in,.sv-ru,.sv-rr{animation:none}.sv-out{display:none}.sv-marq{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.sv-bob{animation:none}.sv-typ i{animation:none;opacity:.6}.sv-m{transition:none}.sv-in,.sv-ru,.sv-rr{animation:none}.sv-out{display:none}.sv-marq{animation:none!important}}
 `
 
 // Strip sales di slide Ringkasan (elemen bertanda `marq`): bergerak dari kanan ke kiri terus-menerus.
@@ -127,140 +124,6 @@ function barStyle(e, box, lite) {
     opacity: e.kind === 'flat' ? 0.8 : undefined,
     boxShadow: lite ? undefined : BAR_SHADOW.webCss,
   }
-}
-
-// Halaman luar yang ditanam di slide (slide Masukan Sales): berkas HTML di folder public, dimuat di iframe tersandbox
-// (hanya boleh menjalankan skrip, tanpa akses ke data atau sesi aplikasi). Halaman digambar pada ukuran tetap
-// e.vw x e.vh px lalu diperkecil dengan transform sesuai lebar kotaknya, jadi tampilannya sama di semua ukuran layar.
-// pointer-events none: ketukan tetap sampai ke slide (maju/mundur di mode presentasi), dan animasi halaman mulai
-// lagi setiap slide dibuka. Foto sales (e.photos) dikirim ke halaman lewat postMessage. Thumbnail (lite) hanya
-// menggambar tiruan sederhana, tanpa memuat halaman.
-const FRAME_BUBBLES = [
-  [8, 20, 55, 8, '#fff'],
-  [8, 31, 68, 11, '#fff'],
-  [38, 47, 54, 8, '#1faa59'],
-  [8, 58, 60, 8, '#fff'],
-  [38, 69, 40, 8, '#1faa59'],
-]
-
-function FrameEl({ e, box, cls, lite }) {
-  const host = useRef(null)
-  const frame = useRef(null)
-  const ready = useRef(false)
-  const sent = useRef(null)
-  const [scale, setScale] = useState(0)
-
-  useLayoutEffect(() => {
-    const el = host.current
-    if (lite || !el) return undefined
-    const fit = () => setScale(el.getBoundingClientRect().width / e.vw)
-    fit()
-    const ro = new ResizeObserver(fit)
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [lite, e.vw])
-
-  // Kirim foto ke halaman di dalam iframe, hanya bila isinya berubah dan halaman sudah selesai dimuat.
-  const send = () => {
-    const win = frame.current?.contentWindow
-    if (!win || !ready.current) return
-    const p = e.photos || {}
-    const keys = Object.keys(p)
-    const was = sent.current
-    if (was && keys.length === Object.keys(was).length && keys.every((k) => was[k] === p[k])) return
-    sent.current = p
-    win.postMessage({ foto: p }, '*')
-  }
-  useEffect(send)
-
-  const cw = (v) => `${(v / W) * 100}cqw`
-  // Poin pembahasan (e.points) langsung tampil bersama slide, tidak menunggu animasi chat selesai.
-  const pts = e.points || null
-  return (
-    <>
-    <div
-      ref={host}
-      className={cls}
-      style={{ ...box, overflow: 'hidden', borderRadius: `${(e.radius / W) * 100}cqw`, background: '#f3efe9', pointerEvents: 'none' }}
-    >
-      {lite ? (
-        <>
-          <div style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: '9%', background: '#f6f2ee' }} />
-          {FRAME_BUBBLES.map(([x, y, w, h, c], i) => (
-            <div key={i} style={{ position: 'absolute', left: `${x}%`, top: `${y}%`, width: `${w}%`, height: `${h}%`, background: c, borderRadius: '0.6cqw' }} />
-          ))}
-        </>
-      ) : (
-        scale > 0 && (
-          <iframe
-            ref={frame}
-            title="Animasi chat grup sales"
-            src={`${import.meta.env.BASE_URL}${e.page}?v=${APP_VERSION}`}
-            sandbox="allow-scripts"
-            referrerPolicy="no-referrer"
-            tabIndex={-1}
-            onLoad={() => {
-              ready.current = true
-              sent.current = null
-              send()
-            }}
-            style={{ position: 'absolute', left: 0, top: 0, width: e.vw, height: e.vh, border: 0, transformOrigin: '0 0', transform: `scale(${scale})` }}
-          />
-        )
-      )}
-    </div>
-    {pts && (
-      <div className={cls} style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: box.zIndex }}>
-        {pts.map((p, i) => (
-          <div
-            key={i}
-            className={lite ? undefined : 'sv-pt'}
-            style={{
-              position: 'absolute',
-              left: pc(p.x, W),
-              top: pc(p.y, H),
-              width: pc(p.w, W),
-              height: pc(p.h, H),
-              boxSizing: 'border-box',
-              display: 'flex',
-              alignItems: 'center',
-              gap: cw(0.3),
-              padding: `0 ${cw(0.3)}`,
-              background: 'rgba(255, 255, 255, 0.55)',
-              border: '1px solid rgba(255, 255, 255, 0.9)',
-              borderRadius: cw(0.25),
-              boxShadow: lite ? undefined : '0 0.8cqw 2.4cqw rgba(20, 70, 45, 0.10)',
-              backdropFilter: lite ? undefined : 'blur(1.1cqw)',
-              WebkitBackdropFilter: lite ? undefined : 'blur(1.1cqw)',
-            }}
-          >
-            <div
-              style={{
-                flex: 'none',
-                width: cw(0.62),
-                height: cw(0.62),
-                borderRadius: '50%',
-                background: `#${C.green}`,
-                color: '#fff',
-                fontWeight: 700,
-                fontSize: `${(18 / 960) * 100}cqw`,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              {i + 1}
-            </div>
-            <div style={{ minWidth: 0 }}>
-              <div style={{ fontSize: `${(20 / 960) * 100}cqw`, fontWeight: 700, color: `#${C.ink}`, lineHeight: 1.2 }}>{p.t}</div>
-              <div style={{ marginTop: cw(0.08), fontSize: `${(14 / 960) * 100}cqw`, color: `#${C.muted}`, lineHeight: 1.3 }}>{p.d}</div>
-            </div>
-          </div>
-        ))}
-      </div>
-    )}
-    </>
-  )
 }
 
 // Slide Rencana: pesan sales tampil seperti chat grup. Pesan muncul satu per satu (jeda mengikuti panjang pesan yang
@@ -431,10 +294,6 @@ function renderEl(e, lite, cls, z) {
     ...(z != null ? { zIndex: z } : {}),
   }
 
-  if (e.type === 'frame') {
-    return <FrameEl key={e.id} e={e} box={box} cls={cls} lite={lite} />
-  }
-
   if (e.type === 'chat') {
     return <ChatEl key={e.id} e={e} box={box} cls={cls} lite={lite} />
   }
@@ -586,9 +445,9 @@ export const SlideView = memo(
     a.className === b.className &&
     a.lite === b.lite &&
     salesOf(a.deck, a.slide) === salesOf(b.deck, b.slide) &&
-    // sampul memuat total semua sales; Ringkasan dan Masukan Sales memakai nama dan foto semua sales,
-    // jadi ketiganya ikut berubah bila data sales mana pun berubah
-    (!['cover', 'overview', 'feedback'].includes(a.slide.kind) || a.deck.sales === b.deck.sales) &&
+    // sampul memuat total semua sales dan Ringkasan memakai nama dan foto semua sales,
+    // jadi keduanya ikut berubah bila data sales mana pun berubah
+    (!['cover', 'overview'].includes(a.slide.kind) || a.deck.sales === b.deck.sales) &&
     (a.slide.kind !== 'plan' || a.deck.rencana === b.deck.rencana) &&
     a.deck.cover === b.deck.cover &&
     a.deck.closing === b.deck.closing &&
