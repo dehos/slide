@@ -356,8 +356,17 @@ function feedbackSlide(slide, deck, opts = {}) {
   return { bg: base.bg, elements: els }
 }
 
+// Slide Rencana (sebelum Masukan Sales): baru judulnya saja; latar bola dan nomor halaman diambil dari slide penutup.
+function planSlide(slide, deck) {
+  const base = baseLayout({ kind: 'closing', no: slide.no }, deck)
+  const els = base.elements.filter((e) => /^(orb-|!!no)/.test(e.id))
+  els.push(text('!!title', 0.8, 0.62, 8.4, 0.65, 'Rencana', { size: 30, bold: true, color: C.green }))
+  return { bg: base.bg, elements: els }
+}
+
 // opts.pptx: bentuk untuk export PPTX (tanpa animasi): Ringkasan jadi kisi diam, Masukan Sales jadi video dan poin.
 export function layoutSlide(slide, deck, opts = {}) {
+  if (slide.kind === 'plan') return planSlide(slide, deck)
   if (slide.kind === 'feedback') return feedbackSlide(slide, deck, opts)
   if (slide.kind === 'overview') return overviewSlide(slide, deck, opts)
   if (slide.kind === 'canvas') return canvasSlide(slide, deck)
