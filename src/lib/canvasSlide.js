@@ -4,6 +4,7 @@
 import { monthLabel, monthsInRange, noTargetBrands, rupiah, summarize } from './deckModel'
 import { C, H, W, compact, layoutSlide as baseLayout } from './layout'
 import { chatColor, planGrid, planItems, saranItems } from './chat'
+import { DHOUSE_LOGO, DHOUSE_LOGO_RATIO } from './dhouseLogo'
 
 export * from './layout'
 
@@ -333,7 +334,9 @@ function waHeader(els, id, x, y, w, title, sub, letter, round) {
   els.push({ type: 'rect', id: `${id}-bar`, x, y, w, h: 0.95, fill: WA_HEAD, alpha: 1, radius: round ? 0.25 : 0 })
   if (round) els.push({ type: 'rect', id: `${id}-pat`, x, y: y + 0.5, w, h: 0.45, fill: WA_HEAD, alpha: 1 })
   els.push({ type: 'rect', id: `${id}-av`, x: x + 0.28, y: y + 0.17, w: 0.62, h: 0.62, fill: 'FFFFFF', alpha: 1, radius: 0.31 })
-  els.push(text(`${id}-avl`, x + 0.28, y + 0.17, 0.62, 0.62, letter, { size: 18, bold: true, color: WA_HEAD, align: 'center', valign: 'middle' }))
+  // Logo Dhouse di dalam lingkaran putih (foto grup).
+  const lw = 0.44
+  els.push({ type: 'photo', id: `${id}-logo`, x: x + 0.28 + (0.62 - lw) / 2, y: y + 0.17 + (0.62 - lw / DHOUSE_LOGO_RATIO) / 2, w: lw, h: lw / DHOUSE_LOGO_RATIO, src: DHOUSE_LOGO })
   els.push(text(`${id}-t`, x + 1.08, y + 0.14, w - 1.3, 0.4, title, { size: 17, bold: true, color: 'FFFFFF', valign: 'middle' }))
   els.push(text(`${id}-s`, x + 1.08, y + 0.53, w - 1.3, 0.28, sub, { size: 11, color: 'D9F2EC', valign: 'middle' }))
 }
