@@ -5,7 +5,7 @@
 const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
 
 // Maksimal brand dalam satu slide sales.
-export const MAX_BRANDS_PER_SLIDE = 3
+export const MAX_BRANDS_PER_SLIDE = 4
 
 export function monthsInRange(from, to) {
   if (!from || !to) return []
