@@ -67,12 +67,14 @@ function pctColor(p) {
 }
 
 // Satu kartu per brand, ditata untuk layar HP: nama brand penuh (boleh turun baris) bersama persen di baris atas,
-// lalu Omzet dan Target berdampingan dengan labelnya sendiri, dan pilihan lewati bulan ini di bawahnya.
+// lalu Omzet dan Target berdampingan dengan labelnya sendiri.
 // Kartu putih di atas pembungkus abu-abu (latar sama dengan tab bulan), jadi kolom angka tetap jelas.
+// Kotak centang "Lewati bulan ini" sudah dihapus. Data lama yang masih bertanda lewati tetap dihitung seperti sebelumnya
+// (tidak ikut persen) dan diberi catatan; mengisi omzet atau target di kartunya mengaktifkannya lagi (lihat setCell).
 function BrandRow({ b, c, month, canEdit, setCell, onTargetBlur }) {
   const p = c.skip ? null : pctOf(c)
   return (
-    <div className={cn('rounded-xl border border-line bg-white p-2.5', c.skip && 'bg-white/50')}>
+    <div className="rounded-xl border border-line bg-white p-2.5">
       <div className="mb-2 flex items-start justify-between gap-3">
         <div className={cn('min-w-0 break-words text-sm font-semibold leading-snug', c.skip ? 'text-muted line-through' : 'text-brand')}>{b.name}</div>
         <div className="shrink-0 text-sm font-bold tabular-nums" style={p == null ? undefined : { color: pctColor(p) }}>
@@ -86,7 +88,7 @@ function BrandRow({ b, c, month, canEdit, setCell, onTargetBlur }) {
             id={`${b.id}-${month}-total`}
             label={`Omzet ${b.name}`}
             value={c.total}
-            disabled={!canEdit || !!c.skip}
+            disabled={!canEdit}
             onChange={(v) => setCell(b.id, 'total', v)}
           />
         </div>
@@ -96,22 +98,15 @@ function BrandRow({ b, c, month, canEdit, setCell, onTargetBlur }) {
             id={`${b.id}-${month}-target`}
             label={`Target ${b.name}`}
             value={c.target}
-            disabled={!canEdit || !!c.skip}
+            disabled={!canEdit}
             onChange={(v) => setCell(b.id, 'target', v)}
             onBlur={onTargetBlur}
           />
         </div>
       </div>
-      <label className="mt-2 flex items-center gap-2 text-[11px] text-muted">
-        <input
-          type="checkbox"
-          className="size-4 accent-[#1b5e3a]"
-          checked={!!c.skip}
-          disabled={!canEdit}
-          onChange={(e) => setCell(b.id, 'skip', e.target.checked)}
-        />
-        Lewati bulan ini
-      </label>
+      {c.skip && (
+        <p className="mt-2 text-[11px] text-muted">Bulan ini dilewati (data lama). Isi omzet atau target untuk mengaktifkannya lagi.</p>
+      )}
     </div>
   )
 }
@@ -173,11 +168,14 @@ function SalesPanel({ slide, deck, canEdit, updateSales }) {
   const brands = sales.brands || []
   const prevMonth = months[months.indexOf(month) - 1]
 
+  // Mengubah omzet atau target selalu menghapus tanda lewati lama pada sel itu, jadi sel yang tadinya dilewati
+  // ikut dihitung lagi begitu diisi.
   const setCell = (brandId, field, value) =>
     updateSales(sales.id, (s) => {
       const data = s.data || {}
       const m = data[month] || {}
-      return { ...s, data: { ...data, [month]: { ...m, [brandId]: { ...(m[brandId] || {}), [field]: value } } } }
+      const { skip: _skip, ...rest } = m[brandId] || {}
+      return { ...s, data: { ...data, [month]: { ...m, [brandId]: { ...rest, [field]: value } } } }
     })
 
   // Target pertama kali: begitu target sebuah brand diisi (saat kolom ditinggalkan), bulan lain di rentang yang
