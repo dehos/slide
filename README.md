@@ -11,6 +11,7 @@ Versi tampil di header aplikasi (lencana kecil di samping judul), dibaca dari `"
 
 | Versi | Tanggal | Perubahan |
 | --- | --- | --- |
+| v1.40 | 2026-12-19 | **Slide Capaian Semua Sales tampil diam**: animasi kartu naik-turun dihapus, kisi foto dan persen sama seperti di export PPTX |
 | v1.39 | 2026-12-19 | **Admin bisa menulis dan mengubah pesan Toni** di slide Rencana (Toni anggota sekaligus admin). Hanya untuk sales bernama Toni, pesan lain tetap hanya bisa dihapus admin |
 | v1.38 | 2026-12-19 | **Chat Rencana: satu pesan per sales, kotaknya di bawah isian omzet dan target.** Sales login tidak perlu pindah ke slide Rencana; di slide miliknya, di bawah omzet dan target, ada bagian "Rencana". Setiap sales hanya bisa menulis satu kali (dijaga di database); untuk menulis ulang, hapus pesan lama dulu |
 | v1.37 | 2026-12-19 | **Doodle chat Rencana dibuat acak** seperti wallpaper WhatsApp (17 jenis ikon: bunga, hati, bintang, balon chat, kamera, kado, cangkir, pesawat kertas, dll. dengan ukuran, putaran, dan posisi berbeda), bukan lagi kisi teratur |
@@ -62,6 +63,8 @@ Acuan lengkap perilaku aplikasi lama ada di README repo itu. Yang belum dibuat d
 
 ## Jejak Agen
 Aturan: baca bagian ini sebelum mulai, lalu tinggalkan catatan (terbaru di atas) setelah selesai.
+
+- **2026-12-19 · Agen Claude** (v1.40, Capaian Semua Sales diam): atas permintaan pengguna ("tidak usah animasi"). **`canvasSlide.js`**: `gridOverview` tidak lagi memberi penanda `bob`/`bobD` pada foto, kartu, dan teks, jadi tidak ada gerak naik-turun; tata letak kisi tidak berubah. Kode animasi di `SlideView.jsx` dan mode `strip` dibiarkan (tidak terpakai) bila ingin dihidupkan lagi. **`EditorPanel.jsx`**: catatan slide ini diperbarui.
 
 - **2026-12-19 · Agen Claude** (v1.39, admin edit pesan Toni): atas permintaan pengguna (admin bisa mengedit pesan Toni karena Toni anggota sekaligus admin). **Database** (migrasi `lp_rencana_admin_toni`): fungsi `lp_rencana_toni_simpan(p_teks)`, hanya `authenticated` dan wajib `lp_is_admin()`; mengubah pesan sales bernama Toni di tempat (posisi di chat tetap) atau membuatnya bila belum ada; sales lain tidak bisa diubah lewat jalur ini. **`EditorPanel.jsx`**: `ToniEditor` di `PlanPanel` untuk admin (muncul bila ada sales bernama Toni di deck). **`deckService.js`**: `saveRencanaToni`.
 

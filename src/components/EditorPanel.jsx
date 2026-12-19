@@ -461,7 +461,7 @@ export function EditorPanel({ slide, deck, canEdit, updateSales, updateTop, sess
       )}
       {slide.kind === 'overview' && (
         <p className="rounded-xl bg-black/5 p-3 text-xs text-muted">
-          Slide ini otomatis: foto dan persen capaian semua sales (akumulasi semua bulan, hanya brand yang punya target). Ubah omzet atau target di slide brand, dan persen di sini ikut berubah. Di web kartu bergerak; di export PPTX semua sales ditata diam dalam kisi yang sama.
+          Slide ini otomatis: foto dan persen capaian semua sales (akumulasi semua bulan, hanya brand yang punya target). Ubah omzet atau target di slide brand, dan persen di sini ikut berubah. Slide ini tampil diam (tanpa animasi), baik di web maupun di export PPTX.
         </p>
       )}
       {slide.kind === 'plan' && <PlanPanel deck={deck} session={session} onChanged={onRencana} />}

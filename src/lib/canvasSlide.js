@@ -219,7 +219,7 @@ function gridOverview(els, list, stats, deck) {
     const rowN = Math.min(cols, n - r * cols)
     const x = (W - (rowN * cw + (rowN - 1) * gap)) / 2 + c * (cw + gap)
     const cardY = y0 + r * (0.7 * g.ph + g.cardH + rowGap) + 0.7 * g.ph
-    const tag = { bob: i, bobD: c * 0.3 + r * 0.15 }
+    const tag = {} // tanpa animasi naik-turun (permintaan pengguna); kisi tampil diam
     const src = deck.photos?.[sl.id]
     if (typeof src === 'string' && src.startsWith('data:image/')) {
       const ar = photoRatio(src)
