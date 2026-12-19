@@ -1,5 +1,5 @@
 // Berkas ini menggantikan './layout' untuk SlideView dan exportPptx (lihat vite.config.js).
-// Isinya: slide Canvasing, Ringkasan, Masukan Sales, logo dihapus, foto sales di kiri dengan kartu kaca dan lingkaran persen,
+// Isinya: slide Canvasing, Ringkasan, logo dihapus, foto sales di kiri dengan kartu kaca dan lingkaran persen,
 // brand tanpa target berwarna biru di grafik, dan tabel Kesimpulan dengan bulan terbaru di atas.
 import { monthLabel, monthsInRange, noTargetBrands, rupiah, summarize } from './deckModel'
 import { C, W, compact, layoutSlide as baseLayout } from './layout'
@@ -298,66 +298,7 @@ function overviewSlide(slide, deck, opts = {}) {
   return { bg: base.bg, elements: els }
 }
 
-// Slide Masukan Sales (sebelum Penutup): animasi chat grup sales dari public/masukan-sales.html, ditanam lewat elemen
-// `frame` (iframe, hanya di web). Halaman digambar 430 x 760 px lalu diperkecil ke kotak 3,65 x 6,45 inci di dalam
-// kartu kaca di tengah slide (judul di kiri atas). Foto avatar di chat diambil dari foto sales di deck bila namanya
-// sama; kunci dan nama di FEEDBACK_PEOPLE mengikuti isi halaman itu. Yang tidak ada fotonya memakai avatar acak
-// bawaan halaman.
-const FB = { vw: 430, vh: 760, w: 3.65, x: 0.8, y: 0.52, pad: 0.1, radius: 0.18, rx: 5.3 }
-// Poin pembahasan di sisi kanan: langsung tampil bersama slide (tidak menunggu animasi chat selesai).
-// Isinya ringkasan isi chat; ubah di sini bila isi chat berubah.
-const FB_POINTS = [
-  { t: 'Peninjauan kembali waktu izin keluar', d: '20 menit dirasa kurang cukup untuk keluar' },
-  { t: 'Kenyamanan pelanggan', d: 'Bagian Flooring banyak yang mati, bikin gerah konsumen' },
-]
-const FEEDBACK_PEOPLE = {
-  indah: 'Indah', ralih: 'Ralih', yoga: 'Yoga', mia: 'Mia', rohman: 'Mas R',
-  waidah: 'Waida', yeni: 'Yeni', april: 'April', ardi: 'Ardiansyah', tita: 'Tita', tyas: 'Tyas', barkah: 'Barkah',
-}
-
-function feedbackSlide(slide, deck, opts = {}) {
-  const base = baseLayout({ kind: 'closing', no: slide.no }, deck)
-  // Bola hijau yang jatuh di belakang kolom poin dibuang (kartu kaca di atas bola tampak bergaris pucat);
-  // bola lain dan nomor halaman tetap.
-  const behindPoints = (e) => e.type === 'orb' && e.x < W - 0.6 && e.x + e.w > FB.rx - 0.2 && e.y < 6.9 && e.y + e.h > 1.6
-  const els = base.elements.filter((e) => /^(orb-|!!no)/.test(e.id) && !behindPoints(e))
-  const title = [
-    { text: 'Masukan ', color: C.ink, bold: true },
-    { text: 'Sales', color: C.green, bold: true },
-  ]
-  els.push({ type: 'text', id: '!!title', x: FB.rx, y: 0.62, w: 6.5, h: 0.65, runs: title, text: 'Masukan Sales', size: 30 })
-  const photos = {}
-  for (const [key, name] of Object.entries(FEEDBACK_PEOPLE)) {
-    const s = (deck.sales || []).find((x) => String(x.name || '').trim().toLowerCase() === name.toLowerCase())
-    const src = s && deck.photos?.[s.id]
-    if (typeof src === 'string' && src.startsWith('data:image/')) photos[key] = src
-  }
-  const h = (FB.w * FB.vh) / FB.vw
-  const x = FB.x
-  els.push(glass('fb-c', x - FB.pad, FB.y - FB.pad, FB.w + 2 * FB.pad, h + 2 * FB.pad))
-  if (opts.pptx) {
-    // PPTX: video animasi chat (public/masukan-sales.mp4, dibuat dengan tools/buat-video-chat.mjs) dan poin langsung tampil.
-    els.push({ type: 'video', id: 'fb-f', x, y: FB.y, w: FB.w, h })
-    FB_POINTS.forEach((p, i) => {
-      const bx = FB.rx
-      const by = 1.8 + i * 1.75
-      const bw = W - 0.8 - FB.rx
-      const bh = 1.45
-      const d = 0.62
-      els.push(glass(`fb-p${i}`, bx, by, bw, bh))
-      els.push({ type: 'rect', id: `fb-b${i}`, x: bx + 0.3, y: by + (bh - d) / 2, w: d, h: d, fill: C.green, alpha: 1, radius: d / 2 })
-      els.push(text(`fb-i${i}`, bx + 0.3, by + (bh - d) / 2, d, d, String(i + 1), { size: 18, bold: true, color: 'FFFFFF', align: 'center', valign: 'middle' }))
-      els.push(text(`fb-t${i}`, bx + 1.2, by + 0.27, bw - 1.5, 0.4, p.t, { size: 20, bold: true, color: C.ink }))
-      els.push(text(`fb-d${i}`, bx + 1.2, by + 0.7, bw - 1.5, 0.6, p.d, { size: 14, color: C.muted }))
-    })
-    return { bg: base.bg, elements: els }
-  }
-  els.push({ type: 'frame', id: 'fb-f', x, y: FB.y, w: FB.w, h, vw: FB.vw, vh: FB.vh, radius: FB.radius, page: 'masukan-sales.html', photos,
-    points: FB_POINTS.map((p, i) => ({ ...p, x: FB.rx, y: 1.8 + i * 1.75, w: W - 0.8 - FB.rx, h: 1.45 })) })
-  return { bg: base.bg, elements: els }
-}
-
-// Slide Rencana (sebelum Masukan Sales): tiap sales menulis pesan (tabel lp_rencana, deck.rencana) dan semuanya tampil
+// Slide Rencana (sebelum Penutup): tiap sales menulis pesan (tabel lp_rencana, deck.rencana) dan semuanya tampil
 // seperti chat grup di satu slide. Web: elemen `chat` (SlideView) memunculkan pesan satu per satu dan menggulir ke
 // yang terbaru. PPTX (opts.pptx): bubble diam yang ditumpuk dari bawah; pesan lama yang tidak muat tidak ikut.
 const PL = { x: 0.8, y: 1.5, w: 11.73, h: 5.2, pad: 0.22 }
@@ -434,10 +375,9 @@ function planSlide(slide, deck, opts = {}) {
   return { bg: base.bg, elements: els }
 }
 
-// opts.pptx: bentuk untuk export PPTX (tanpa animasi): Ringkasan jadi kisi diam, Masukan Sales jadi video dan poin.
+// opts.pptx: bentuk untuk export PPTX (tanpa animasi): Ringkasan jadi kisi diam.
 export function layoutSlide(slide, deck, opts = {}) {
   if (slide.kind === 'plan') return planSlide(slide, deck, opts)
-  if (slide.kind === 'feedback') return feedbackSlide(slide, deck, opts)
   if (slide.kind === 'overview') return overviewSlide(slide, deck, opts)
   if (slide.kind === 'canvas') return canvasSlide(slide, deck)
   if (slide.kind === 'sales' || slide.kind === 'summary') return personSlide(slide, deck)
