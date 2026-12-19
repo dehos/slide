@@ -6,6 +6,10 @@ import { supabase } from '../lib/supabase'
 // Catatan canvasing (hanya baca). Gagal memuatnya tidak boleh menghalangi presentasi.
 const fetchCanvas = () => supabase.rpc('lp_canvas_publik').then(({ data }) => data || [], () => [])
 
+// Versi untuk penyegaran: null bila gagal diambil, supaya daftar yang sudah tampil tidak terhapus.
+const fetchCanvasOrNull = () =>
+  supabase.rpc('lp_canvas_publik').then(({ data, error }) => (error || !Array.isArray(data) ? null : data), () => null)
+
 // Satu sumber data deck untuk editor, preview, mode presentasi, dan export.
 // Pembaruan hanya menyalin bagian yang berubah (deck bisa beberapa MB karena logo/foto).
 // Pemuatan dua tahap: deck ringan lebih dulu, foto dan logo menyusul (lihat services/lightDeck.js).
@@ -56,13 +60,17 @@ export function useDeck(session) {
   }, [load])
 
   // Pesan slide Rencana: diambil ulang setiap 30 detik (selama tab terlihat) dan setelah sales mengirim atau menghapus.
-  // Deck hanya diganti bila isinya berubah, jadi slide tidak digambar ulang percuma.
-  const refreshRencana = useCallback(async () => {
-    const list = await fetchRencana()
-    if (!list) return
+  // Dengan { canvas: true } daftar canvasing ikut diambil ulang (dipakai setelah sales menyimpan atau menghapus
+  // canvasing; tidak ikut penyegaran 30 detik karena fotonya besar). Deck hanya diganti bila isinya berubah,
+  // jadi slide tidak digambar ulang percuma.
+  const refreshRencana = useCallback(async (opt) => {
+    const [list, canvas] = await Promise.all([fetchRencana(), opt?.canvas === true ? fetchCanvasOrNull() : null])
     setDeck((prev) => {
-      if (!prev || JSON.stringify(prev.rencana) === JSON.stringify(list)) return prev
-      const next = { ...prev, rencana: list }
+      if (!prev) return prev
+      let next = prev
+      if (list && JSON.stringify(prev.rencana) !== JSON.stringify(list)) next = { ...next, rencana: list }
+      if (canvas && JSON.stringify(prev.canvas) !== JSON.stringify(canvas)) next = { ...next, canvas }
+      if (next === prev) return prev
       deckRef.current = next
       return next
     })
