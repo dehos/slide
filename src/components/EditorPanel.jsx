@@ -293,7 +293,7 @@ function SalesPanel({ slide, deck, canEdit, updateSales }) {
 // Slide brand dan Kesimpulan sama-sama membuka isian semua brand sales tersebut.
 // Slide Rencana: sales menulis pesan untuk semua orang (tampil seperti chat grup di slide). Nama pengirim diambil dari
 // akun yang masuk. Sales hanya bisa menghapus pesannya sendiri; admin bisa menghapus pesan siapa pun.
-function PlanPanel({ deck, session, onChanged }) {
+function PlanPanel({ deck, session, onChanged, embedded }) {
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -301,9 +301,11 @@ function PlanPanel({ deck, session, onChanged }) {
   const me = String(session?.name || '').trim().toLowerCase()
   const list = [...(deck.rencana || [])].reverse().filter((m) => isAdmin || String(m.sales || '').trim().toLowerCase() === me)
 
+  const sudah = !isAdmin && list.length > 0
+
   async function send() {
     const t = text.trim()
-    if (!t || busy) return
+    if (!t || busy || sudah) return
     setBusy(true)
     setError('')
     try {
@@ -331,12 +333,15 @@ function PlanPanel({ deck, session, onChanged }) {
 
   return (
     <div className="space-y-3">
+      {embedded && <div className="text-sm font-semibold">Rencana</div>}
       <p className="rounded-xl bg-black/5 p-3 text-xs text-muted">
         {isAdmin
           ? 'Slide Rencana: pesan dari semua sales tampil seperti chat grup. Sebagai admin Anda bisa menghapus pesan.'
-          : 'Slide Rencana: tulis rencana Anda di sini. Pesan tampil di slide bersama nama Anda, seperti chat grup, dan dilihat semua orang.'}
+          : sudah
+            ? 'Rencana Anda sudah tampil di slide Rencana bersama nama Anda. Setiap sales hanya bisa menulis satu kali; hapus pesan di bawah bila ingin menulis ulang.'
+            : 'Tulis rencana Anda di sini (hanya bisa satu kali). Pesan tampil di slide Rencana bersama nama Anda, seperti chat grup, dan dilihat semua orang.'}
       </p>
-      {!isAdmin && (
+      {!isAdmin && !sudah && (
         <div className="space-y-2">
           <Textarea
             value={text}
@@ -414,6 +419,11 @@ export function EditorPanel({ slide, deck, canEdit, updateSales, updateTop, sess
       {slide.kind === 'closing' && <ClosingPanel deck={deck} canEdit={canEdit} updateTop={updateTop} />}
       {(slide.kind === 'sales' || isSummary) && (
         <SalesPanel key={slide.salesId} slide={slide} deck={deck} canEdit={canEdit} updateSales={updateSales} />
+      )}
+      {(slide.kind === 'sales' || isSummary) && session?.role === 'sales' && (
+        <div className="border-t border-line pt-4">
+          <PlanPanel deck={deck} session={session} onChanged={onRencana} embedded />
+        </div>
       )}
     </div>
   )

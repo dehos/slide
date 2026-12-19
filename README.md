@@ -11,6 +11,7 @@ Versi tampil di header aplikasi (lencana kecil di samping judul), dibaca dari `"
 
 | Versi | Tanggal | Perubahan |
 | --- | --- | --- |
+| v1.38 | 2026-12-19 | **Chat Rencana: satu pesan per sales, kotaknya di bawah isian omzet dan target.** Sales login tidak perlu pindah ke slide Rencana; di slide miliknya, di bawah omzet dan target, ada bagian "Rencana". Setiap sales hanya bisa menulis satu kali (dijaga di database); untuk menulis ulang, hapus pesan lama dulu |
 | v1.37 | 2026-12-19 | **Doodle chat Rencana dibuat acak** seperti wallpaper WhatsApp (17 jenis ikon: bunga, hati, bintang, balon chat, kamera, kado, cangkir, pesawat kertas, dll. dengan ukuran, putaran, dan posisi berbeda), bukan lagi kisi teratur |
 | v1.36 | 2026-12-19 | **Latar doodle di kartu chat Rencana** seperti wallpaper WhatsApp (bunga, hati, bintang, daun, balon chat) di tampilan web. Export PPTX tetap latar krem polos |
 | v1.35 | 2026-12-19 | **Avatar bulat di chat Rencana** seperti WhatsApp: foto sales bila ada, jika tidak lingkaran berwarna dengan huruf awal nama. Di export PPTX avatar berupa lingkaran huruf awal |
@@ -60,6 +61,8 @@ Acuan lengkap perilaku aplikasi lama ada di README repo itu. Yang belum dibuat d
 
 ## Jejak Agen
 Aturan: baca bagian ini sebelum mulai, lalu tinggalkan catatan (terbaru di atas) setelah selesai.
+
+- **2026-12-19 · Agen Claude** (v1.38, satu pesan per sales): atas permintaan pengguna (sales cuma bisa menulis sekali; editor rencana di bawah isian omzet dan target tanpa pindah ke slide Rencana). **Database** (migrasi `lp_rencana_satu_pesan`): indeks unik `lp_rencana_satu_per_sales` pada `lower(btrim(sales))` dan `lp_rencana_add` mengembalikan `alasan: 'sudah'` bila sales itu sudah punya pesan. **`EditorPanel.jsx`**: `PlanPanel` menerima `embedded`, dipasang juga di bawah `SalesPanel` untuk sesi sales (slide brand dan kesimpulan); bila sudah menulis, kotak tulis diganti keterangan dan tombol Hapus. Admin tetap hanya melihat panel di slide Rencana. **`deckService.js`**: pesan error `sudah`.
 
 - **2026-12-19 · Agen Claude** (v1.37, doodle acak): atas permintaan pengguna ("doodle random khas WhatsApp"). **`SlideView.jsx`**: `DOODLE` diganti ubin SVG 640x640 berisi 70 ikon garis tipis yang tersebar acak (dibuat dengan skrip, benih tetap, jarak antar ikon dijaga, tidak ada ikon terpotong di tepi ubin agar menyambung), ukuran ubin 29cqw. PPTX tidak berubah.
 

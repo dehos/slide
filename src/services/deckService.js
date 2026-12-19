@@ -126,6 +126,7 @@ export const RENCANA_MAX = 400
 const RENCANA_ALASAN = {
   login: 'Sesi sales tidak valid atau akses dihentikan. Coba masuk lagi.',
   kosong: 'Tulis sesuatu dulu.',
+  sudah: 'Anda sudah menulis rencana. Hapus pesan lama dulu bila ingin menulis ulang.',
   panjang: `Pesan terlalu panjang (maksimal ${RENCANA_MAX} huruf).`,
   sering: 'Terlalu banyak pesan dalam 1 jam. Coba lagi nanti.',
 }
