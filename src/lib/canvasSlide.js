@@ -307,8 +307,8 @@ const FB = { vw: 430, vh: 760, w: 3.65, x: 0.8, y: 0.52, pad: 0.1, radius: 0.18,
 // Poin pembahasan di sisi kanan: langsung tampil bersama slide (tidak menunggu animasi chat selesai).
 // Isinya ringkasan isi chat; ubah di sini bila isi chat berubah.
 const FB_POINTS = [
-  { t: 'Peninjauan kembali waktu izin keluar', d: 'Kata Bu Devi 20 menit sudah cukup, tetapi antre saja bisa lebih 9 menit baru sampai toko.' },
-  { t: 'Kenyamanan pelanggan', d: 'Pengunjung banyak yang kepanasan, bahkan Bu Faidah sampai tidak betah memilih keramik.' },
+  { t: 'Peninjauan kembali waktu izin keluar', d: '20 menit dirasa kurang cukup untuk keluar' },
+  { t: 'Kenyamanan pelanggan', d: 'Bagian Flooring banyak yang mati, bikin gerah konsumen' },
 ]
 const FEEDBACK_PEOPLE = {
   indah: 'Indah', ralih: 'Ralih', yoga: 'Yoga', mia: 'Mia', rohman: 'Mas R',
