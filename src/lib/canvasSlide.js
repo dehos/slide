@@ -420,7 +420,7 @@ function planSlide(slide, deck, opts = {}) {
   const els = base.elements.filter((e) => /^(orb-|!!no)/.test(e.id))
   els.push(text('!!title', 0.8, 0.62, 8.4, 0.65, 'Rencana', { size: 30, bold: true, color: C.green }))
   const rows = chatRows(deck.rencana)
-  els.push({ type: 'rect', id: 'rc-card', x: PL.x, y: PL.y, w: PL.w, h: PL.h, fill: PLAN_BG, alpha: 1, line: 'FFFFFF', lineAlpha: 0.9, radius: 0.25, shadow: true })
+  els.push({ type: 'rect', id: 'rc-card', doodle: true, x: PL.x, y: PL.y, w: PL.w, h: PL.h, fill: PLAN_BG, alpha: 1, line: 'FFFFFF', lineAlpha: 0.9, radius: 0.25, shadow: true })
   if (!rows.length) {
     els.push(text('rc-empty', PL.x, PL.y + PL.h / 2 - 0.2, PL.w, 0.4, 'Belum ada rencana yang ditulis.', { size: 16, color: C.muted, align: 'center', valign: 'middle' }))
   } else if (opts.pptx) {

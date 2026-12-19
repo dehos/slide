@@ -263,6 +263,8 @@ function FrameEl({ e, box, cls, lite }) {
 // baru tampil), bubble baru membuka tingginya perlahan sehingga pesan lama bergeser naik, dan yang terlama terpotong
 // di atas. Pesan baru yang masuk saat slide terbuka ikut muncul dengan cara yang sama. Thumbnail dan pengguna yang
 // mengurangi animasi langsung melihat semuanya. Pointer-events none: ketukan tetap sampai ke slide.
+const DOODLE = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120' fill='none' stroke='%238a7350' stroke-opacity='.22' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg transform='translate%2818 20%29'%3E%3Ccircle cx='0' cy='0' r='3'/%3E%3Ccircle cx='0' cy='-8' r='5'/%3E%3Ccircle cx='7.6' cy='-2.5' r='5'/%3E%3Ccircle cx='4.7' cy='6.5' r='5'/%3E%3Ccircle cx='-4.7' cy='6.5' r='5'/%3E%3Ccircle cx='-7.6' cy='-2.5' r='5'/%3E%3Cpath d='M0 14v12'/%3E%3C/g%3E%3Cpath transform='translate%2878 18%29' d='M0 6c-8-6-8-13-3-14 3-1 3 2 3 4 0-2 0-5 3-4 5 1 5 8-3 14z'/%3E%3Cpath transform='translate%28100 70%29' d='M0-9l2.6 6 6.4.6-4.9 4.2 1.5 6.3L0 4.8-5.6 8l1.5-6.3-4.9-4.2 6.4-.6z'/%3E%3Cg transform='translate%2824 78%29'%3E%3Cpath d='M-10-8h20a4 4 0 014 4v10a4 4 0 01-4 4h-9l-7 6v-6h-4a4 4 0 01-4-4v-10a4 4 0 014-4z'/%3E%3Cpath d='M-6-1h12M-6 3h7'/%3E%3C/g%3E%3Cpath transform='translate%2862 62%29' d='M0 12C-2 2 4-6 14-10 12 0 8 10 0 12zM0 12L6 0'/%3E%3Cpath transform='translate%2860 104%29' d='M0-6v12M-6 0h12'/%3E%3Cpath transform='translate%28100 24%29' d='M0-4v8M-4 0h8'/%3E%3Ccircle cx='46' cy='36' r='1.8'/%3E%3Ccircle cx='88' cy='100' r='1.8'/%3E%3Ccircle cx='8' cy='54' r='1.8'/%3E%3C/svg%3E"
+
 function ChatAvatar({ name, src, size }) {
   const base = { flex: 'none', width: size, height: size, borderRadius: '50%', marginRight: `${(0.12 / W) * 100}cqw`, boxShadow: '0 1px 2px rgba(0,0,0,0.18)' }
   if (src) {
@@ -410,6 +412,7 @@ function renderEl(e, lite, cls, z) {
           ...box,
           boxSizing: 'border-box',
           background: rgba(e.fill, e.alpha ?? 1),
+          ...(e.doodle ? { backgroundImage: `url("${DOODLE}")`, backgroundSize: '9cqw 9cqw' } : {}),
           border: e.line ? `1px solid ${rgba(e.line, e.lineAlpha ?? 1)}` : undefined,
           borderRadius: e.radius ? `${(e.radius / W) * 100}cqw` : 0,
           boxShadow: e.shadow && !lite ? '0 0.8cqw 2.4cqw rgba(20, 70, 45, 0.10)' : undefined,

@@ -11,6 +11,7 @@ Versi tampil di header aplikasi (lencana kecil di samping judul), dibaca dari `"
 
 | Versi | Tanggal | Perubahan |
 | --- | --- | --- |
+| v1.36 | 2026-12-19 | **Latar doodle di kartu chat Rencana** seperti wallpaper WhatsApp (bunga, hati, bintang, daun, balon chat) di tampilan web. Export PPTX tetap latar krem polos |
 | v1.35 | 2026-12-19 | **Avatar bulat di chat Rencana** seperti WhatsApp: foto sales bila ada, jika tidak lingkaran berwarna dengan huruf awal nama. Di export PPTX avatar berupa lingkaran huruf awal |
 | v1.34 | 2026-12-19 | **Slide Rencana jadi ruang chat bersama**: tiap sales yang login bisa menulis pesan di slide Rencana (maks. 400 huruf, 30 pesan/jam). Satu slide untuk semua; tampil seperti chat WhatsApp (gelembung putih, nama berwarna, jam, penanda hari) dan muncul satu per satu. Pengunjung tanpa login hanya membaca; admin bisa menghapus pesan siapa pun, sales hanya miliknya. Pesan baru dimuat otomatis tiap 30 detik. Export PPTX menampilkan gelembung statis (pesan terbaru yang muat) |
 | v1.33 | 2026-12-19 | Batas brand per slide sales dinaikkan dari 3 menjadi 4 (perubahan pengguna sendiri) |
@@ -58,6 +59,8 @@ Acuan lengkap perilaku aplikasi lama ada di README repo itu. Yang belum dibuat d
 
 ## Jejak Agen
 Aturan: baca bagian ini sebelum mulai, lalu tinggalkan catatan (terbaru di atas) setelah selesai.
+
+- **2026-12-19 · Agen Claude** (v1.36, doodle chat Rencana): atas permintaan pengguna (latar doodle). **`SlideView.jsx`**: konstanta `DOODLE` (ubin SVG 120x120 bergaris tipis) dipakai sebagai `backgroundImage` untuk elemen `rect` bertanda `doodle: true`, ukuran ubin 9cqw. **`canvasSlide.js`**: `rc-card` diberi `doodle: true`. PPTX tidak berubah.
 
 - **2026-12-19 · Agen Claude** (v1.35, avatar chat Rencana): atas permintaan pengguna (avatar bulat seperti chat WhatsApp). **`SlideView.jsx`**: komponen `ChatAvatar` (foto dari `deck.photos` dengan `background-size: cover`, atau lingkaran warna `chatColor` + huruf awal). **`canvasSlide.js`**: `chatAvatars(deck)` memetakan nama sales ke foto, dikirim lewat elemen `chat`; `planBubbles` (PPTX) menambah lingkaran huruf awal dan menggeser gelembung ke kanan.
 
