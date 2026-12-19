@@ -7,5 +7,5 @@ import { planMessages } from './chat'
 export * from './canvasSlide'
 
 export function layoutSlide(slide, deck, opts) {
-  return baseLayout(slide, slide.kind === 'plan' ? { ...deck, rencana: planMessages(deck) } : deck, opts)
+  return baseLayout(slide, slide.kind === 'plan' ? { ...deck, rencana: planMessages(deck), planExpanded: true } : deck, opts)
 }

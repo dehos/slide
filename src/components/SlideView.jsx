@@ -3,7 +3,7 @@ import { cn } from '../lib/utils'
 import { C, H, ORB, W, FONT, layoutSlide } from '../lib/layout'
 import { BAR_SHADOW, GLOSS, barPalette, barRadii, rgbStr } from '../lib/bar3d'
 import { MORPH_MS } from '../lib/morph'
-import { chatColor, chatDelay, chatRows } from '../lib/chat'
+import { bubbleMetrics, chatColor, chatDelay } from '../lib/chat'
 
 const pc = (v, total) => `${(v / total) * 100}%`
 
@@ -146,140 +146,112 @@ function ChatAvatar({ name, src, size }) {
   )
 }
 
-function ChatBubble({ r, instant, calm, avatar }) {
-  const [open, setOpen] = useState(instant)
+function ChatBubble({ r, s, av, on: onProp, enter, instant, calm, avatar }) {
+  // enter: gelembung baru dipasang lalu memudar masuk (mode chat rata bawah).
+  const [mounted, setMounted] = useState(!enter || instant)
   useEffect(() => {
-    if (instant) return undefined
-    let b
-    const a = requestAnimationFrame(() => {
-      b = requestAnimationFrame(() => setOpen(true))
-    })
-    return () => {
-      cancelAnimationFrame(a)
-      cancelAnimationFrame(b)
-    }
-  }, [instant])
+    if (mounted) return undefined
+    const a = requestAnimationFrame(() => setMounted(true))
+    return () => cancelAnimationFrame(a)
+  }, [mounted])
+  const on = onProp && mounted
   const cw = (v) => `${(v / W) * 100}cqw`
   const fs = (px) => `${(px / 960) * 100}cqw`
   return (
     <div
       style={{
-        display: 'grid',
-        // calm = pengaturan "kurangi animasi": tetap muncul satu per satu, hanya memudar tanpa gerak membesar.
-        gridTemplateRows: calm || open ? '1fr' : '0fr',
-        opacity: open ? 1 : 0,
-        transition: instant ? undefined : calm ? 'opacity 350ms ease' : 'grid-template-rows 520ms cubic-bezier(.4,0,.2,1), opacity 520ms ease',
+        display: 'flex',
+        alignItems: 'flex-start',
         flex: 'none',
+        opacity: on ? 1 : 0,
+        // Tempat gelembung sudah disediakan sejak awal (tidak melompat); calm = "kurangi animasi": hanya memudar.
+        transform: on || calm || instant ? 'none' : `translateY(${cw(0.12)})`,
+        transition: instant ? undefined : calm ? 'opacity 350ms ease' : 'opacity 450ms ease, transform 450ms ease',
       }}
     >
-      <div style={{ overflow: 'hidden', minHeight: 0 }}>
-        {r.day && (
-          <div style={{ display: 'flex', justifyContent: 'center', padding: `${cw(0.05)} 0 ${cw(0.14)}` }}>
-            <span style={{ background: 'rgba(255,255,255,0.85)', color: `#${C.muted}`, fontSize: fs(10.5), padding: `${cw(0.03)} ${cw(0.2)}`, borderRadius: cw(0.2), boxShadow: '0 1px 2px rgba(0,0,0,0.08)' }}>{r.day}</span>
-          </div>
-        )}
-        <div style={{ display: 'flex', alignItems: 'flex-start', paddingBottom: cw(0.14) }}>
-          <ChatAvatar name={r.sales} src={avatar} size={cw(0.46)} />
-          <div
-            style={{
-              maxWidth: '72%',
-              minWidth: cw(1.7),
-              background: '#fff',
-              borderRadius: `${cw(0.04)} ${cw(0.16)} ${cw(0.16)} ${cw(0.16)}`,
-              padding: `${cw(0.1)} ${cw(0.2)} ${cw(0.07)}`,
-              boxShadow: '0 1px 2px rgba(0,0,0,0.13)',
-            }}
-          >
-            <div style={{ color: chatColor(r.sales), fontSize: fs(13.5), fontWeight: 700, lineHeight: 1.25 }}>{r.sales}</div>
-            <div style={{ color: `#${C.ink}`, fontSize: fs(16.5), lineHeight: 1.3, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{r.teks}</div>
-            <div style={{ color: `#${C.muted}`, fontSize: fs(9.5), textAlign: 'right', marginTop: cw(0.02) }}>{r.time}</div>
-          </div>
+      <ChatAvatar name={r.sales} src={avatar} size={cw(av)} />
+      <div
+        style={{
+          flex: 1,
+          minWidth: 0,
+          background: '#fff',
+          borderRadius: `${cw(0.04)} ${cw(0.16 * s)} ${cw(0.16 * s)} ${cw(0.16 * s)}`,
+          padding: `${cw(0.1 * s)} ${cw(0.2 * s)} ${cw(0.07 * s)}`,
+          boxShadow: '0 1px 2px rgba(0,0,0,0.13)',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: cw(0.1) }}>
+          <span style={{ color: chatColor(r.sales), fontSize: fs(13 * s), fontWeight: 700, lineHeight: 1.25 }}>{r.sales}</span>
+          <span style={{ color: `#${C.muted}`, fontSize: fs(9.5 * s), flex: 'none' }}>{r.time}</span>
         </div>
+        <div style={{ color: `#${r.empty ? C.muted : C.ink}`, fontSize: fs(16 * s), lineHeight: 1.3, fontStyle: r.empty ? 'italic' : 'normal', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{r.teks}</div>
       </div>
     </div>
   )
 }
 
-// Gelembung "sedang mengetik" milik sales berikutnya. Wadah tetap terpasang di bawah chat: terbuka saat ada pesan
-// yang sedang ditunggu (active) dan menciut setelah pesan terakhir. Isinya (nama dan foto) berganti mengikuti
-// pengirim berikutnya, dan tetap memakai pengirim terakhir selama menciut supaya tidak berkedip kosong.
-function ChatTyping({ row, active, calm, avatar }) {
-  const last = useRef(row)
-  if (row) last.current = row
-  const r = last.current
-  if (!r) return null
-  const cw = (v) => `${(v / W) * 100}cqw`
-  const fs = (px) => `${(px / 960) * 100}cqw`
-  return (
-    <div
-      style={{
-        display: 'grid',
-        gridTemplateRows: active ? '1fr' : '0fr',
-        opacity: active ? 1 : 0,
-        transition: calm ? 'opacity 350ms ease' : 'grid-template-rows 520ms cubic-bezier(.4,0,.2,1), opacity 520ms ease',
-        flex: 'none',
-      }}
-    >
-      <div style={{ overflow: 'hidden', minHeight: 0 }}>
-        <div style={{ display: 'flex', alignItems: 'flex-start', paddingBottom: cw(0.14) }}>
-          <ChatAvatar name={r.sales} src={avatar} size={cw(0.46)} />
-          <div
-            style={{
-              minWidth: cw(1.7),
-              background: '#fff',
-              borderRadius: `${cw(0.04)} ${cw(0.16)} ${cw(0.16)} ${cw(0.16)}`,
-              padding: `${cw(0.1)} ${cw(0.2)} ${cw(0.1)}`,
-              boxShadow: '0 1px 2px rgba(0,0,0,0.13)',
-            }}
-          >
-            <div style={{ color: chatColor(r.sales), fontSize: fs(13.5), fontWeight: 700, lineHeight: 1.25 }}>{r.sales}</div>
-            <div className="sv-typ" style={{ display: 'flex', alignItems: 'center', height: fs(16.5), marginTop: cw(0.04) }}>
-              <i />
-              <i />
-              <i />
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  )
-}
-
+// Slide Rencana: semua sales dalam satu halaman, tersusun dalam kolom; tempat tiap gelembung sudah ada sejak awal
+// dan gelembungnya muncul satu per satu (urutan kolom dari atas ke bawah).
 function ChatEl({ e, box, cls, lite }) {
-  const all = useMemo(() => chatRows(e.messages), [e.messages])
-  const rows = lite ? all.slice(-8) : all
+  const items = e.items || []
+  const g = e.grid
+  const total = items.length
   const instant = lite
   const calm = !lite && typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-  const [shown, setShown] = useState(instant ? rows.length : 0)
-  const total = rows.length
+  const [shown, setShown] = useState(instant ? total : 0)
   useEffect(() => {
     if (instant || shown >= total) return undefined
-    const t = setTimeout(() => setShown((n) => Math.min(n + 1, total)), shown === 0 ? 500 : chatDelay(rows[shown - 1]))
+    const t = setTimeout(() => setShown((n) => Math.min(n + 1, total)), e.mode === 'feed' ? (shown === 0 ? 900 : 850) : shown === 0 ? 500 : chatDelay(items[shown - 1]))
     return () => clearTimeout(t)
-  }, [instant, shown, total, rows])
-  const visible = instant ? rows : rows.slice(0, Math.min(shown, total))
-  // Sales berikutnya mengetik selama pesan di atasnya masih ditahan untuk dibaca (setelah pesan pertama tampil).
-  const typingRow = !instant && shown > 0 && shown < total ? rows[shown] : null
+  }, [instant, shown, total, items])
+  const cw = (v) => `${(v / W) * 100}cqw`
+  if (e.mode === 'feed') {
+    const fs = e.s || 0.85
+    const m = bubbleMetrics(items, e.w, fs)
+    const nextName = items[shown]?.sales
+    return (
+      <div
+        className={cls}
+        style={{
+          ...box,
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'flex-end',
+          gap: cw(m.rowGap),
+          overflow: 'hidden',
+          pointerEvents: 'none',
+          WebkitMaskImage: 'linear-gradient(to bottom, transparent 0, #000 8%)',
+          maskImage: 'linear-gradient(to bottom, transparent 0, #000 8%)',
+        }}
+      >
+        {items.slice(0, instant ? total : shown).map((r) => (
+          <ChatBubble key={r.id} r={r} s={fs} av={m.av} on enter instant={instant} calm={calm} avatar={e.avatars?.[String(r.sales || '').trim().toLowerCase()]} />
+        ))}
+        {!instant && nextName && (
+          <div style={{ flex: 'none', color: `#${C.muted}`, fontSize: `${((12 * fs) / 960) * 100}cqw`, fontStyle: 'italic', paddingLeft: cw(m.av + 0.1) }}>{nextName} sedang mengetik…</div>
+        )}
+      </div>
+    )
+  }
+  if (!g) return null
   return (
-    <div
-      className={cls}
-      style={{
-        ...box,
-        display: 'flex',
-        flexDirection: 'column',
-        justifyContent: 'flex-end',
-        overflow: 'hidden',
-        pointerEvents: 'none',
-        WebkitMaskImage: 'linear-gradient(to bottom, transparent 0, #000 7%)',
-        maskImage: 'linear-gradient(to bottom, transparent 0, #000 7%)',
-      }}
-    >
-      {visible.map((r) => (
-        <ChatBubble key={r.id} r={r} instant={instant} calm={calm} avatar={e.avatars?.[String(r.sales || '').trim().toLowerCase()]} />
+    <div className={cls} style={{ ...box, display: 'flex', gap: cw(g.gap), overflow: 'hidden', pointerEvents: 'none' }}>
+      {g.cols.map((idx, c) => (
+        <div key={c} style={{ width: cw(g.colW), flex: 'none', display: 'flex', flexDirection: 'column', gap: cw(g.rowGap) }}>
+          {idx.map((i) => (
+            <ChatBubble
+              key={items[i].id}
+              r={items[i]}
+              s={g.s}
+              av={g.av}
+              on={instant || i < shown}
+              instant={instant}
+              calm={calm}
+              avatar={e.avatars?.[String(items[i].sales || '').trim().toLowerCase()]}
+            />
+          ))}
+        </div>
       ))}
-      {!instant && (
-        <ChatTyping row={typingRow} active={!!typingRow} calm={calm} avatar={typingRow ? e.avatars?.[String(typingRow.sales || '').trim().toLowerCase()] : undefined} />
-      )}
     </div>
   )
 }
@@ -445,9 +417,9 @@ export const SlideView = memo(
     a.className === b.className &&
     a.lite === b.lite &&
     salesOf(a.deck, a.slide) === salesOf(b.deck, b.slide) &&
-    // sampul memuat total semua sales dan Ringkasan memakai nama dan foto semua sales,
-    // jadi keduanya ikut berubah bila data sales mana pun berubah
-    (!['cover', 'overview'].includes(a.slide.kind) || a.deck.sales === b.deck.sales) &&
+    // sampul memuat total semua sales; Ringkasan dan slide Rencana memakai nama dan foto semua sales,
+    // jadi ketiganya ikut berubah bila data sales mana pun berubah
+    (!['cover', 'overview', 'plan'].includes(a.slide.kind) || a.deck.sales === b.deck.sales) &&
     (a.slide.kind !== 'plan' || a.deck.rencana === b.deck.rencana) &&
     a.deck.cover === b.deck.cover &&
     a.deck.closing === b.deck.closing &&

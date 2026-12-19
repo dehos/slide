@@ -2,8 +2,8 @@
 // Isinya: slide Canvasing, Ringkasan, logo dihapus, foto sales di kiri dengan kartu kaca dan lingkaran persen,
 // brand tanpa target berwarna biru di grafik, dan tabel Kesimpulan dengan bulan terbaru di atas.
 import { monthLabel, monthsInRange, noTargetBrands, rupiah, summarize } from './deckModel'
-import { C, W, compact, layoutSlide as baseLayout } from './layout'
-import { chatColor, chatRows } from './chat'
+import { C, H, W, compact, layoutSlide as baseLayout } from './layout'
+import { chatColor, planFeed, planGrid, planItems, saranItems } from './chat'
 
 export * from './layout'
 
@@ -301,49 +301,61 @@ function overviewSlide(slide, deck, opts = {}) {
 // Slide Rencana (sebelum Penutup): tiap sales menulis pesan (tabel lp_rencana, deck.rencana) dan semuanya tampil
 // seperti chat grup di satu slide. Web: elemen `chat` (SlideView) memunculkan pesan satu per satu dan menggulir ke
 // yang terbaru. PPTX (opts.pptx): bubble diam yang ditumpuk dari bawah; pesan lama yang tidak muat tidak ikut.
-const PL = { x: 0.8, y: 1.5, w: 11.73, h: 5.2, pad: 0.22 }
 const PLAN_BG = 'EFEAE2'
 
 // Perkiraan jumlah baris teks 16 pt di lebar tertentu (inci), dipakai untuk menaksir tinggi bubble di PPTX.
-function wrapLines(t, widthIn) {
-  const cpl = Math.max(8, Math.floor(widthIn / 0.115))
-  return String(t).split('\n').reduce((n, line) => n + Math.max(1, Math.ceil(line.length / cpl)), 0)
+// PPTX: semua gelembung ditata statis memakai pembagian kolom yang sama dengan tampilan web (planGrid).
+function planBubbles(items, grid, els, origin) {
+  const left0 = origin.x
+  const top = origin.y
+  const s = grid.s
+  grid.cols.forEach((idx, c) => {
+    const cx = left0 + c * (grid.colW + grid.gap)
+    let y = top
+    for (const i of idx) {
+      const r = items[i]
+      const h = grid.hs[i]
+      const bx = cx + grid.av + 0.1
+      els.push({ type: 'rect', id: `rc-a${i}`, x: cx, y, w: grid.av, h: grid.av, fill: chatColor(r.sales).slice(1), alpha: 1, radius: grid.av / 2 })
+      els.push(text(`rc-ai${i}`, cx, y, grid.av, grid.av, String(r.sales).trim().charAt(0).toUpperCase(), { size: Math.max(8, Math.round(14 * s)), bold: true, color: 'FFFFFF', align: 'center', valign: 'middle' }))
+      els.push({ type: 'rect', id: `rc-b${i}`, x: bx, y, w: grid.bubbleW, h, fill: 'FFFFFF', alpha: 1, radius: 0.12 * s + 0.04, shadow: true })
+      els.push(text(`rc-n${i}`, bx + 0.2 * s, y + 0.1 * s, grid.bubbleW - 0.4 * s - 0.8, 0.23 * s, r.sales, { size: Math.max(7, Math.round(13 * s)), bold: true, color: chatColor(r.sales).slice(1) }))
+      els.push(text(`rc-t${i}`, bx + 0.2 * s, y + 0.1 * s + 0.23 * s, grid.bubbleW - 0.4 * s, h - 0.33 * s - 0.07 * s, r.teks, { size: Math.max(7, Math.round(16 * s)), color: r.empty ? C.muted : C.ink }))
+      els.push(text(`rc-h${i}`, bx + grid.bubbleW - 0.2 * s - 0.8, y + 0.1 * s, 0.8, 0.23 * s, r.time, { size: Math.max(6, Math.round(9 * s)), color: C.muted, align: 'right' }))
+      y += h + grid.rowGap
+    }
+  })
 }
 
-function planBubbles(rows, els) {
-  const maxW = 8.4
-  const AV = 0.46
-  const left = PL.x + PL.pad + AV + 0.12
-  const top = PL.y + PL.pad
-  let y = PL.y + PL.h - PL.pad
-  let shown = 0
-  for (let i = rows.length - 1; i >= 0; i--) {
-    const r = rows[i]
-    const inner = maxW - 0.4
-    const lines = wrapLines(r.teks, inner)
-    const longest = Math.min(inner, Math.max(...String(r.teks).split('\n').map((l) => l.length)) * 0.115)
-    const w = Math.max(1.7, Math.min(maxW, Math.max(longest, r.sales.length * 0.11 + 0.9) + 0.4))
-    const h = 0.1 + 0.26 + lines * 0.27 + 0.22 + 0.04
-    const day = r.day ? 0.4 : 0
-    if (y - h - day < top + (i > 0 ? 0.3 : 0)) break
+// PPTX: chat "Masukan dan saran" statis, rata bawah, hanya gelembung terbaru yang muat.
+function feedBubbles(items, box, els) {
+  const f = planFeed(items, box.w, box.h)
+  const s = f.s
+  let y = box.y + box.h
+  for (let i = items.length - 1; i >= f.start; i--) {
+    const r = items[i]
+    const h = f.hs[i]
     y -= h
-    const bx = left
-    els.push({ type: 'rect', id: `rc-a${i}`, x: PL.x + PL.pad, y, w: AV, h: AV, fill: chatColor(r.sales).slice(1), alpha: 1, radius: AV / 2 })
-    els.push(text(`rc-ai${i}`, PL.x + PL.pad, y, AV, AV, String(r.sales).trim().charAt(0).toUpperCase(), { size: 14, bold: true, color: 'FFFFFF', align: 'center', valign: 'middle' }))
-    els.push({ type: 'rect', id: `rc-b${i}`, x: bx, y, w, h, fill: 'FFFFFF', alpha: 1, radius: 0.14, shadow: true })
-    els.push(text(`rc-n${i}`, bx + 0.2, y + 0.1, w - 0.4, 0.26, r.sales, { size: 12, bold: true, color: chatColor(r.sales).slice(1) }))
-    els.push(text(`rc-t${i}`, bx + 0.2, y + 0.36, w - 0.4, lines * 0.27, r.teks, { size: 16, color: C.ink }))
-    els.push(text(`rc-h${i}`, bx + w - 1.0, y + h - 0.28, 0.8, 0.2, r.time, { size: 9, color: C.muted, align: 'right' }))
-    if (r.day) {
-      y -= day
-      const dw = Math.max(1.8, r.day.length * 0.1 + 0.5)
-      els.push({ type: 'rect', id: `rc-d${i}`, x: PL.x + (PL.w - dw) / 2, y: y + 0.06, w: dw, h: 0.28, fill: 'FFFFFF', alpha: 0.85, radius: 0.14 })
-      els.push(text(`rc-dl${i}`, PL.x + (PL.w - dw) / 2, y + 0.06, dw, 0.28, r.day, { size: 10, color: C.muted, align: 'center', valign: 'middle' }))
-    }
-    y -= 0.14
-    shown++
+    const bx = box.x + f.av + 0.1
+    els.push({ type: 'rect', id: `sa-a${i}`, x: box.x, y, w: f.av, h: f.av, fill: chatColor(r.sales).slice(1), alpha: 1, radius: f.av / 2 })
+    els.push(text(`sa-ai${i}`, box.x, y, f.av, f.av, String(r.sales).trim().charAt(0).toUpperCase(), { size: Math.max(8, Math.round(14 * s)), bold: true, color: 'FFFFFF', align: 'center', valign: 'middle' }))
+    els.push({ type: 'rect', id: `sa-b${i}`, x: bx, y, w: f.bubbleW, h, fill: 'FFFFFF', alpha: 1, radius: 0.12 * s + 0.04, shadow: true })
+    els.push(text(`sa-n${i}`, bx + 0.2 * s, y + 0.1 * s, f.bubbleW - 0.4 * s - 0.8, 0.23 * s, r.sales, { size: Math.max(7, Math.round(13 * s)), bold: true, color: chatColor(r.sales).slice(1) }))
+    els.push(text(`sa-t${i}`, bx + 0.2 * s, y + 0.1 * s + 0.23 * s, f.bubbleW - 0.4 * s, h - 0.33 * s - 0.07 * s, r.teks, { size: Math.max(7, Math.round(16 * s)), color: C.ink }))
+    els.push(text(`sa-h${i}`, bx + f.bubbleW - 0.2 * s - 0.8, y + 0.1 * s, 0.8, 0.23 * s, r.time, { size: Math.max(6, Math.round(9 * s)), color: C.muted, align: 'right' }))
+    y -= f.rowGap
   }
-  return shown
+}
+
+// Header ala WhatsApp: bilah hijau, avatar bulat putih berhuruf awal, judul dan keterangan.
+const WA_HEAD = '008069'
+function waHeader(els, id, x, y, w, title, sub, letter, round) {
+  els.push({ type: 'rect', id: `${id}-bar`, x, y, w, h: 0.95, fill: WA_HEAD, alpha: 1, radius: round ? 0.25 : 0 })
+  if (round) els.push({ type: 'rect', id: `${id}-pat`, x, y: y + 0.5, w, h: 0.45, fill: WA_HEAD, alpha: 1 })
+  els.push({ type: 'rect', id: `${id}-av`, x: x + 0.28, y: y + 0.17, w: 0.62, h: 0.62, fill: 'FFFFFF', alpha: 1, radius: 0.31 })
+  els.push(text(`${id}-avl`, x + 0.28, y + 0.17, 0.62, 0.62, letter, { size: 18, bold: true, color: WA_HEAD, align: 'center', valign: 'middle' }))
+  els.push(text(`${id}-t`, x + 1.08, y + 0.14, w - 1.3, 0.4, title, { size: 17, bold: true, color: 'FFFFFF', valign: 'middle' }))
+  els.push(text(`${id}-s`, x + 1.08, y + 0.53, w - 1.3, 0.28, sub, { size: 11, color: 'D9F2EC', valign: 'middle' }))
 }
 
 // Foto sales (jika ada) untuk avatar bulat di chat, dicari lewat nama.
@@ -356,22 +368,41 @@ function chatAvatars(deck) {
   return out
 }
 
+// Slide Rencana dibagi dua: kiri chat "Masukan dan saran" (semua sales mengetik kalimat yang sama), kanan chat
+// "Rencana sales" dengan wallpaper doodle penuh setengah slide (terpotong di tengah). Judul besar "Rencana"
+// digantikan header WhatsApp di kanan.
+const SARAN_CARD = { x: 0.5, y: 0.5, w: 5.95, h: 6.5 }
 function planSlide(slide, deck, opts = {}) {
   const base = baseLayout({ kind: 'closing', no: slide.no }, deck)
-  const els = base.elements.filter((e) => /^(orb-|!!no)/.test(e.id))
-  els.push(text('!!title', 0.8, 0.62, 8.4, 0.65, 'Rencana', { size: 30, bold: true, color: C.green }))
-  const rows = chatRows(deck.rencana)
-  els.push({ type: 'rect', id: 'rc-card', doodle: true, x: PL.x, y: PL.y, w: PL.w, h: PL.h, fill: PLAN_BG, alpha: 1, line: 'FFFFFF', lineAlpha: 0.9, radius: 0.25, shadow: true })
-  if (!rows.length) {
-    els.push(text('rc-empty', PL.x, PL.y + PL.h / 2 - 0.2, PL.w, 0.4, 'Belum ada rencana yang ditulis.', { size: 16, color: C.muted, align: 'center', valign: 'middle' }))
-  } else if (opts.pptx) {
-    const shown = planBubbles(rows, els)
-    if (shown < rows.length) {
-      els.push(text('rc-more', PL.x + PL.pad, PL.y + 0.08, 6, 0.26, `${rows.length - shown} pesan sebelumnya tidak ditampilkan`, { size: 10, color: C.muted }))
-    }
-  } else {
-    els.push({ type: 'chat', id: 'chat', x: PL.x + PL.pad, y: PL.y + PL.pad, w: PL.w - 2 * PL.pad, h: PL.h - 2 * PL.pad, messages: deck.rencana, avatars: chatAvatars(deck) })
+  const keep = base.elements.filter((e) => /^(orb-|!!no)/.test(e.id))
+  const els = keep.filter((e) => !e.id.startsWith('!!no'))
+  const nos = keep.filter((e) => e.id.startsWith('!!no'))
+  const avatars = chatAvatars(deck)
+  const HALF = W / 2
+
+  // Kiri: Masukan dan saran
+  const sa = saranItems(deck.sales)
+  els.push({ type: 'rect', id: 'sa-card', doodle: true, ...SARAN_CARD, fill: PLAN_BG, alpha: 1, line: 'FFFFFF', lineAlpha: 0.9, radius: 0.25, shadow: true })
+  waHeader(els, 'sa-h', SARAN_CARD.x, SARAN_CARD.y, SARAN_CARD.w, 'Masukan dan saran', sa.length ? `${sa.length} sales` : 'Belum ada sales', 'M', true)
+  const sbox = { x: SARAN_CARD.x + 0.25, y: SARAN_CARD.y + 1.15, w: SARAN_CARD.w - 0.5, h: SARAN_CARD.h - 1.4 }
+  if (sa.length) {
+    if (opts.pptx) feedBubbles(sa, sbox, els)
+    else els.push({ type: 'chat', mode: 'feed', id: 'chat-saran', ...sbox, items: sa, s: 0.85, avatars })
   }
+
+  // Kanan: Rencana sales, wallpaper doodle penuh setengah slide
+  const items = planItems(deck)
+  els.push({ type: 'rect', id: 'rc-card', doodle: true, x: HALF, y: 0, w: HALF, h: H, fill: PLAN_BG, alpha: 1 })
+  waHeader(els, 'rc-h', HALF, 0, HALF, 'Rencana sales', items.length ? `${items.length} sales` : 'Belum ada sales', 'R', false)
+  const box = { x: HALF + 0.3, y: 1.15, w: 5.35, h: 5.85 }
+  if (!items.length) {
+    els.push(text('rc-empty', box.x, box.y + box.h / 2 - 0.2, box.w, 0.4, 'Belum ada rencana yang ditulis.', { size: 14, color: C.muted, align: 'center', valign: 'middle' }))
+  } else {
+    const grid = planGrid(items, box.w, box.h)
+    if (opts.pptx) planBubbles(items, grid, els, { x: box.x, y: box.y })
+    else els.push({ type: 'chat', id: 'chat', ...box, items, grid, avatars })
+  }
+  els.push(...nos)
   return { bg: base.bg, elements: els }
 }
 

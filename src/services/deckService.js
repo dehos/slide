@@ -122,7 +122,7 @@ export async function setSalesBlocked(name, blocked) {
 // Slide Rencana (tabel lp_rencana): tiap sales menulis pesan yang tampil seperti chat grup di satu slide.
 // Baca publik lewat lp_rencana_publik; sales menulis dan menghapus pesannya sendiri lewat fungsi database
 // (nama + password dicek di server, sales yang diblokir ditolak); admin menghapus pesan siapa pun lewat RLS.
-export const RENCANA_MAX = 400
+export const RENCANA_MAX = 100
 const RENCANA_ALASAN = {
   login: 'Sesi sales tidak valid atau akses dihentikan. Coba masuk lagi.',
   kosong: 'Tulis sesuatu dulu.',

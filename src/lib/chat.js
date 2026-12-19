@@ -82,3 +82,90 @@ export function planMessages(deck) {
   planCache = { rencana, sales, out }
   return out
 }
+
+// ---- Slide Rencana: semua sales dalam satu halaman ----
+const PLAN_SHOW_MAX = 110
+const norm = (v) => String(v || '').trim().toLowerCase()
+
+// Gelembung untuk slide Rencana: satu per sales (urutan, jam, dan "Belum ada rencana" dari planMessages).
+// Pesan lama yang melebihi batas dipotong di slide agar semua sales tetap muat (isi di database tidak diubah).
+// Hasil disimpan per daftar pesan supaya identitas array stabil dan animasi tidak mengulang.
+const itemCache = new WeakMap()
+export function planItems(deck) {
+  const msgs = deck?.planExpanded ? deck.rencana : planMessages(deck)
+  if (!Array.isArray(msgs)) return []
+  if (itemCache.has(msgs)) return itemCache.get(msgs)
+  const rows = chatRows(msgs).map((r) => ({
+    ...r,
+    teks: r.teks.length > PLAN_SHOW_MAX ? `${r.teks.slice(0, PLAN_SHOW_MAX - 1).trimEnd()}…` : r.teks,
+    empty: String(r.id).startsWith('kosong-') || r.teks === PLAN_EMPTY,
+  }))
+  itemCache.set(msgs, rows)
+  return rows
+}
+
+// Ukuran gelembung (inci) untuk skala huruf s dan lebar kolom colW; dipakai web dan PPTX.
+export function bubbleMetrics(items, colW, s) {
+  const av = Math.max(0.3, 0.46 * s)
+  const bubbleW = colW - av - 0.1
+  const inner = bubbleW - 0.4 * s
+  const cpl = Math.max(8, Math.floor(inner / (0.115 * s)))
+  const hs = items.map((r) => {
+    const lines = String(r.teks).split('\n').reduce((a, l) => a + Math.max(1, Math.ceil(l.length / cpl)), 0)
+    return Math.max(av, (0.17 + 0.23) * s + lines * 0.29 * s)
+  })
+  return { s, av, bubbleW, hs, rowGap: 0.14 * s }
+}
+
+// Pembagian kolom dan skala huruf supaya semua gelembung muat di kotak (inci). Dipakai web dan PPTX.
+// Kolom diisi berurutan dari atas ke bawah, jumlah per kolom dibuat rata; skala s mengecil (maks. 1 sampai min. 0,5).
+export function planGrid(items, boxW = 11.29, boxH = 4.76) {
+  const n = items.length
+  const narrow = boxW < 8
+  const ncol = narrow ? (n <= 4 ? 1 : n <= 16 ? 2 : 3) : n <= 3 ? 1 : n <= 6 ? 2 : n <= 15 ? 3 : 4
+  const gap = narrow ? 0.18 : 0.25
+  const colW = (boxW - (ncol - 1) * gap) / ncol
+  const per = Math.max(1, Math.ceil(n / ncol))
+  const cols = []
+  for (let c = 0; c < ncol; c++) {
+    const idx = []
+    for (let i = c * per; i < Math.min(n, (c + 1) * per); i++) idx.push(i)
+    if (idx.length) cols.push(idx)
+  }
+  const geo = (s) => {
+    const m = bubbleMetrics(items, colW, s)
+    const colH = cols.map((idx) => idx.reduce((a, i) => a + m.hs[i], 0) + (idx.length - 1) * m.rowGap)
+    return { ...m, fit: Math.max(0, ...colH) <= boxH }
+  }
+  let g = geo(1)
+  for (let s = 1; s >= 0.5 - 1e-9 && !g.fit; s -= 0.05) g = geo(Math.round(s * 100) / 100)
+  return { cols, colW, gap, boxH, ...g }
+}
+
+// ---- Chat "Masukan dan saran" (kiri): semua sales mengetik kalimat yang sama, muncul satu per satu ----
+export const SARAN_TEKS = 'Waktu istirahat 20 menit terlalu sebentar untuk sekedar mencari makanan'
+export function saranItems(sales) {
+  const seen = new Set()
+  const out = []
+  for (const sl of Array.isArray(sales) ? sales : []) {
+    const k = norm(sl?.name)
+    if (!k || seen.has(k)) continue
+    seen.add(k)
+    out.push({ id: k, sales: String(sl.name).trim(), teks: SARAN_TEKS })
+  }
+  return out.map((r, i) => ({ ...r, time: `${String(16 + Math.floor(i / 60)).padStart(2, '0')}:${String(i % 60).padStart(2, '0')}` }))
+}
+
+// Gelembung yang muat di kotak (rata bawah seperti chat): indeks pertama yang tampil dan ukurannya.
+export function planFeed(items, boxW, boxH, s = 0.85) {
+  const m = bubbleMetrics(items, boxW, s)
+  let used = 0
+  let start = items.length
+  for (let i = items.length - 1; i >= 0; i--) {
+    const need = m.hs[i] + (start === items.length ? 0 : m.rowGap)
+    if (used + need > boxH) break
+    used += need
+    start = i
+  }
+  return { ...m, start }
+}
