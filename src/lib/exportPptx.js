@@ -135,6 +135,30 @@ const autoplayXml = (id) =>
   '<p:nextCondLst><p:cond evt="onNext" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:nextCondLst></p:seq>' +
   '</p:childTnLst></p:cTn></p:par></p:tnLst></p:timing>'
 
+// PptxGenJS menyimpan tiap pemakaian gambar sebagai berkas sendiri, jadi satu foto sales atau satu bola hijau yang
+// dipakai di banyak slide tersimpan berkali-kali. Berkas yang isinya sama persis digabung: satu salinan disimpan dan
+// semua slide menunjuk ke salinan itu. Tampilan tidak berubah, ukuran file turun banyak.
+async function dedupeMedia(zip) {
+  const media = Object.keys(zip.files).filter((n) => n.startsWith('ppt/media/') && !zip.files[n].dir)
+  const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('')
+  const keep = new Map()
+  const alias = new Map()
+  for (const name of media) {
+    const bytes = await zip.file(name).async('uint8array')
+    const key = `${name.split('.').pop()}:${bytes.length}:${hex(await crypto.subtle.digest('SHA-1', bytes))}`
+    if (keep.has(key)) alias.set(name.slice('ppt/media/'.length), keep.get(key))
+    else keep.set(key, name.slice('ppt/media/'.length))
+  }
+  if (!alias.size) return
+  const rels = Object.keys(zip.files).filter((n) => /^ppt\/.*_rels\/.*\.rels$/.test(n))
+  for (const r of rels) {
+    const xml = await zip.file(r).async('string')
+    const next = xml.replace(/(Target="[^"]*\/media\/)([^"/]+)"/g, (m, pre, file) => (alias.has(file) ? `${pre}${alias.get(file)}"` : m))
+    if (next !== xml) zip.file(r, next)
+  }
+  for (const file of alias.keys()) zip.remove(`ppt/media/${file}`)
+}
+
 async function addMorphTransitions(data) {
   const { default: JSZip } = await import('jszip')
   const zip = await JSZip.loadAsync(data)
@@ -159,6 +183,7 @@ async function addMorphTransitions(data) {
     const end = ext > xml.lastIndexOf('</p:clrMapOvr>') ? ext : xml.lastIndexOf('</p:sld>')
     zip.file(f.name, xml.slice(0, end) + autoplayXml(id) + xml.slice(end))
   }
+  await dedupeMedia(zip)
   return zip.generateAsync({ type: 'arraybuffer', compression: 'DEFLATE' })
 }
 
