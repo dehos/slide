@@ -393,7 +393,7 @@ function PlanPanel({ deck, session, onChanged, embedded }) {
           ? 'Slide Rencana: pesan dari semua sales tampil seperti chat grup. Sebagai admin Anda bisa menghapus pesan, dan menulis atau mengubah pesan Toni.'
           : sudah
             ? 'Rencana Anda sudah tampil di slide Rencana bersama nama Anda. Setiap sales hanya bisa menulis satu kali; hapus pesan di bawah bila ingin menulis ulang.'
-            : 'Tulis rencana Anda di sini (hanya bisa satu kali). Pesan tampil di slide Rencana bersama nama Anda, seperti chat grup, dan dilihat semua orang.'}
+            : 'Masukkan rencana kedepan kalian'}
       </p>
       {isAdmin && hasToni && <ToniEditor key={`${toniMsg?.id || 'baru'}:${toniMsg?.teks || ''}`} msg={toniMsg} onChanged={onChanged} />}
       {!isAdmin && !sudah && (
