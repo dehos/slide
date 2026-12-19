@@ -6,13 +6,14 @@ import tailwindcss from '@tailwindcss/vite'
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf-8'))
 
-// SlideView dan exportPptx memakai canvasSlide.js (layout + slide Canvasing) saat mengimpor './layout'.
+// SlideView dan exportPptx memakai layoutPlan.js saat mengimpor './layout':
+// layout.js <- canvasSlide.js (slide Canvasing, Ringkasan, dan seterusnya) <- layoutPlan.js (daftar semua sales di Rencana).
 const canvasing = {
   name: 'slide-canvasing',
   enforce: 'pre',
   resolveId(source, importer) {
     if (source.endsWith('/layout') && /(SlideView\.jsx|exportPptx\.js)$/.test(importer || '')) {
-      return fileURLToPath(new URL('./src/lib/canvasSlide.js', import.meta.url))
+      return fileURLToPath(new URL('./src/lib/layoutPlan.js', import.meta.url))
     }
     return null
   },

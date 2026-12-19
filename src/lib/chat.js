@@ -46,3 +46,37 @@ export function chatRows(messages) {
 
 // Jeda sebelum pesan berikutnya muncul: sebanding dengan panjang pesan yang baru tampil (waktu membaca), 0,9 sampai 2,6 detik.
 export const chatDelay = (row) => Math.min(2600, 900 + 28 * String(row?.teks || '').length)
+
+// Slide Rencana menampilkan SEMUA sales, urut sesuai daftar sales di deck. Sales yang belum menulis tampil dengan
+// "Belum ada rencana". Jam disusun mulai 16.00 mengikuti pola chat Masukan Sales: tiap pesan satu menit setelah pesan
+// sebelumnya, ditambah satu menit per 100 huruf (maksimal tiga menit) karena pesan panjang lebih lama diketik.
+// Hari mengikuti tanggal pesan asli pertama (atau hari ini bila belum ada). Hasilnya disimpan selama data rencana
+// dan daftar sales tidak berganti, supaya animasi chat di web tidak mengulang dari awal tiap tampilan dirender ulang.
+export const PLAN_EMPTY = 'Belum ada rencana'
+let planCache = null
+export function planMessages(deck) {
+  const rencana = deck?.rencana
+  const sales = deck?.sales
+  if (planCache && planCache.rencana === rencana && planCache.sales === sales) return planCache.out
+  const key = (v) => String(v || '').trim().toLowerCase()
+  const real = (Array.isArray(rencana) ? rencana : []).filter((m) => String(m?.teks ?? '').trim())
+  const first = real.length ? new Date(real[0].at) : new Date()
+  const day = Number.isNaN(first.getTime()) ? new Date() : first
+  let min = 16 * 60
+  const used = new Set()
+  const out = []
+  const push = (id, name, teks) => {
+    const at = new Date(day.getFullYear(), day.getMonth(), day.getDate(), Math.floor(min / 60), min % 60)
+    out.push({ id, sales: name, teks, at: at.toISOString() })
+    min += 1 + Math.min(3, Math.floor(teks.length / 100))
+  }
+  for (const s of sales || []) {
+    const name = String(s.name || '').trim()
+    const m = real.find((x) => key(x.sales) === key(name))
+    if (m) used.add(m)
+    push(m ? m.id : `kosong-${s.id}`, name, m ? String(m.teks) : PLAN_EMPTY)
+  }
+  for (const m of real) if (!used.has(m)) push(m.id, String(m.sales || '').trim() || 'Sales', String(m.teks))
+  planCache = { rencana, sales, out }
+  return out
+}
