@@ -2,7 +2,6 @@ import { buildSlides } from './deckModel'
 import { FONT, H, ORB, W, layoutSlide } from './layout'
 import { BAR_PAD, BAR_SHADOW, GLOSS, barPalette, barRadii, rgbStr } from './bar3d'
 import { MORPH_PPT_MS, morphName } from './morph'
-import { APP_VERSION } from './version'
 
 // Export memakai daftar elemen yang sama dengan renderer web (layout.js).
 // Hasilnya objek asli PowerPoint (kotak dan teks), bukan screenshot:
@@ -121,20 +120,6 @@ const MORPH_XML =
   '<p159:morph option="byObject"/></p:transition></mc:Choice>' +
   '<mc:Fallback><p:transition spd="slow"><p:fade/></p:transition></mc:Fallback></mc:AlternateContent>'
 
-// Pemicu "putar otomatis" untuk video dengan id bentuk `id` (format yang sama dengan yang ditulis PowerPoint:
-// efek media "mediacall" yang berjalan sendiri setelah transisi slide selesai, diputar dari awal).
-const autoplayXml = (id) =>
-  '<p:timing><p:tnLst><p:par><p:cTn id="1" dur="indefinite" restart="never" nodeType="tmRoot"><p:childTnLst>' +
-  '<p:seq concurrent="1" nextAc="seek"><p:cTn id="2" dur="indefinite" nodeType="mainSeq"><p:childTnLst>' +
-  '<p:par><p:cTn id="3" fill="hold"><p:stCondLst><p:cond delay="indefinite"/><p:cond evt="onBegin" delay="0"><p:tn val="2"/></p:cond></p:stCondLst><p:childTnLst>' +
-  '<p:par><p:cTn id="4" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst>' +
-  '<p:par><p:cTn id="5" presetID="1" presetClass="mediacall" presetSubtype="0" fill="hold" nodeType="afterEffect"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst>' +
-  `<p:cmd type="call" cmd="playFrom(0.0)"><p:cBhvr><p:cTn id="6" dur="1" fill="hold"/><p:tgtEl><p:spTgt spid="${id}"/></p:tgtEl></p:cBhvr></p:cmd>` +
-  '</p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn>' +
-  '<p:prevCondLst><p:cond evt="onPrev" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:prevCondLst>' +
-  '<p:nextCondLst><p:cond evt="onNext" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:nextCondLst></p:seq>' +
-  '</p:childTnLst></p:cTn></p:par></p:tnLst></p:timing>'
-
 // PptxGenJS menyimpan tiap pemakaian gambar sebagai berkas sendiri, jadi satu foto sales atau satu bola hijau yang
 // dipakai di banyak slide tersimpan berkali-kali. Berkas yang isinya sama persis digabung: satu salinan disimpan dan
 // semua slide menunjuk ke salinan itu. Tampilan tidak berubah, ukuran file turun banyak.
@@ -172,17 +157,6 @@ async function addMorphTransitions(data) {
     if (xml.includes('<p:transition') || xml.includes('p159:morph') || !xml.includes('</p:clrMapOvr>')) continue
     zip.file(f.name, xml.replace('</p:clrMapOvr>', () => `</p:clrMapOvr>${MORPH_XML}`))
   }
-  // Video diputar otomatis begitu slide-nya terbuka (PptxGenJS hanya menulis video, tanpa pemicu putar).
-  for (const f of files) {
-    const xml = await zip.file(f.name).async('string')
-    const at = xml.indexOf('<a:videoFile')
-    if (at < 0 || xml.includes('<p:timing')) continue
-    const id = /<p:cNvPr id="(\d+)"/.exec(xml.slice(xml.lastIndexOf('<p:pic>', at)))?.[1]
-    if (!id) continue
-    const ext = xml.lastIndexOf('<p:extLst>')
-    const end = ext > xml.lastIndexOf('</p:clrMapOvr>') ? ext : xml.lastIndexOf('</p:sld>')
-    zip.file(f.name, xml.slice(0, end) + autoplayXml(id) + xml.slice(end))
-  }
   await dedupeMedia(zip)
   return zip.generateAsync({ type: 'arraybuffer', compression: 'DEFLATE' })
 }
@@ -199,35 +173,6 @@ function saveFile(data, fileName) {
   setTimeout(() => URL.revokeObjectURL(url), 5000)
 }
 
-// Video animasi chat dan posternya (public/masukan-sales.mp4 dan .png, dibuat dengan tools/buat-video-chat.mjs).
-// Bila salah satu tidak bisa diambil, slide Masukan Sales dilewati dan export tetap jalan.
-async function loadChatMedia() {
-  try {
-    const base = import.meta.env.BASE_URL
-    const [vid, img] = await Promise.all([
-      fetch(`${base}masukan-sales.mp4?v=${APP_VERSION}`),
-      fetch(`${base}masukan-sales.png?v=${APP_VERSION}`),
-    ])
-    if (!vid.ok || !img.ok) return null
-    const b64 = async (res) => {
-      const blob = await res.blob()
-      const url = await new Promise((ok, no) => {
-        const r = new FileReader()
-        r.onload = () => ok(r.result)
-        r.onerror = () => no(r.error)
-        r.readAsDataURL(blob)
-      })
-      return String(url).split('base64,')[1]
-    }
-    const [video, poster] = await Promise.all([b64(vid), b64(img)])
-    if (!video || !poster) return null
-    return { video: `video/mp4;base64,${video}`, poster: `data:image/png;base64,${poster}` }
-  } catch (err) {
-    console.warn('Video chat untuk PPTX tidak bisa dimuat', err)
-    return null
-  }
-}
-
 export async function exportPptx(deck) {
   const { default: PptxGenJS } = await import('pptxgenjs')
   const pptx = new PptxGenJS()
@@ -235,11 +180,8 @@ export async function exportPptx(deck) {
   pptx.layout = 'WIDE'
   pptx.title = deck.cover?.title || 'Presentasi'
 
-  // Semua slide ikut: Ringkasan menjadi kisi diam dan Masukan Sales menjadi video mp4 (layoutSlide dengan opts.pptx).
-  // Hanya bila videonya tidak bisa dimuat, slide Masukan Sales dilewati dan nomor halaman dirapatkan.
-  const all = buildSlides(deck)
-  const chat = all.some((s) => s.kind === 'feedback') ? await loadChatMedia() : null
-  const slides = all.filter((s) => s.kind !== 'feedback' || chat).map((s, i) => ({ ...s, no: i + 1 }))
+  // Semua slide ikut export; Ringkasan menjadi kisi diam (layoutSlide dengan opts.pptx).
+  const slides = buildSlides(deck)
   for (const slide of slides) {
     const { bg, elements } = layoutSlide(slide, deck, { pptx: true })
     const sl = pptx.addSlide()
@@ -278,8 +220,6 @@ export async function exportPptx(deck) {
             : {}),
           objectName,
         })
-      } else if (e.type === 'video') {
-        sl.addMedia({ type: 'video', data: chat.video, cover: chat.poster, x: e.x, y: e.y, w: e.w, h: e.h, objectName })
       } else if (e.text) {
         const content = e.runs
           ? e.runs.map((r) => ({
