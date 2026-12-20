@@ -1,5 +1,6 @@
 import { cell, monthLabel, monthsInRange, overall, rupiah, summarize, toNum } from './deckModel'
 import { KREDIT, kreditIcon } from './kreditLogo'
+import { BAR_BLUE } from './bar3d'
 
 // Satu-satunya sumber tata letak slide. Satuan: inci pada kanvas 13,333 x 7,5.
 // Renderer web (SlideView) dan export PPTX (exportPptx) sama-sama membaca daftar elemen ini.
@@ -84,8 +85,8 @@ function pctTone(p) {
   return isOver(p) ? hslHex(160, 70, 30) : hslHex(clamp01(p) * 120, 68, 36)
 }
 // untuk batang dan bar (sedikit lebih terang)
-function pctFill(p) {
-  return isOver(p) ? hslHex(160, 70, 32) : hslHex(clamp01(p) * 120, 72, 44)
+function pctFill() {
+  return BAR_BLUE // batang selalu biru (tidak lagi merah sampai hijau)
 }
 // untuk pil: latar sangat muda + teks gelap dengan hue sama
 function pctPill(p) {

@@ -1,6 +1,6 @@
 import { buildSlides } from './deckModel'
 import { FONT, H, ORB, W, layoutSlide } from './layout'
-import { BAR_PAD, BAR_SHADOW, GLOSS, barPalette, barRadii, rgbStr } from './bar3d'
+import { BAR_PAD, BAR_SHADOW, barFaceColors, barFaces, barPalette, barRadii, rgbStr } from './bar3d'
 import { MORPH_PPT_MS, morphName } from './morph'
 import { PLAN_ANIM } from './chat'
 import { DOODLE } from './doodle'
@@ -87,22 +87,34 @@ function barData(e) {
     g.lineWidth = 1.5
     g.stroke()
   } else {
-    const p = barPalette(e.color)
+    // Batang 3D: muka depan (gradasi tegak), tutup atas terang, sisi kanan gelap; bayangan tipis.
+    const f = barFaces(w, h)
+    const fc = barFaceColors(e.color)
+    const poly = (pts) => {
+      g.beginPath()
+      pts.forEach(([px, py], i) => (i ? g.lineTo(x + px, y + py) : g.moveTo(x + px, y + py)))
+      g.closePath()
+    }
     g.globalAlpha = e.kind === 'flat' ? 0.8 : 1
     g.save()
-    g.shadowColor = `rgba(15, 40, 30, ${BAR_SHADOW.alpha})`
+    g.shadowColor = 'rgba(15, 40, 80, 0.25)'
     g.shadowBlur = BAR_SHADOW.blurIn * S
     g.shadowOffsetY = BAR_SHADOW.offsetIn * S
-    g.fillStyle = rgbStr(p.mid)
+    poly(f.front)
+    g.fillStyle = rgbStr(fc.front[1])
     g.fill()
     g.restore()
-    const body = g.createLinearGradient(x, 0, x + w, 0)
-    p.stops.forEach(([o, k]) => body.addColorStop(o, rgbStr(p[k])))
+    const body = g.createLinearGradient(0, y + f.d, 0, y + h)
+    body.addColorStop(0, rgbStr(fc.front[0]))
+    body.addColorStop(1, rgbStr(fc.front[1]))
+    poly(f.front)
     g.fillStyle = body
     g.fill()
-    const gloss = g.createLinearGradient(x, 0, x + w, 0)
-    GLOSS.forEach(([o, a]) => gloss.addColorStop(o, `rgba(255, 255, 255, ${a})`))
-    g.fillStyle = gloss
+    poly(f.side)
+    g.fillStyle = rgbStr(fc.side)
+    g.fill()
+    poly(f.top)
+    g.fillStyle = rgbStr(fc.top)
     g.fill()
     g.globalAlpha = 1
   }

@@ -11,6 +11,7 @@ Versi tampil di header aplikasi (lencana kecil di samping judul), dibaca dari `"
 
 | Versi | Tanggal | Perubahan |
 | --- | --- | --- |
+| v1.71 | 2026-12-20 | **Batang 3D biru ala infografis** (muka depan, tutup atas terang, sisi kanan gelap) menggantikan batang merah sampai hijau; bar target horizontal juga selalu biru (web dan PPTX) |
 | v1.70 | 2026-12-20 | **PPTX tanpa indikator "mengetik"** di slide Rencana dan penutup (tetap ada di web) |
 | v1.69 | 2026-12-20 | **PPTX Rencana lebih mirip web**: wallpaper doodle ikut (gambar PNG di kartu), avatar memakai foto sales bulat (bila ada), panel Masukan dan saran memakai huruf besar sendiri (tidak ikut mengecil karena Rencana) |
 | v1.68 | 2026-12-20 | **Kartu pantun di slide penutup satu kolom**: bubble turun ke bawah dalam satu kolom dan teks memanjang ke samping (tidak lagi dibagi dua kolom) |
@@ -89,6 +90,7 @@ Acuan lengkap perilaku aplikasi lama ada di README repo itu. Yang belum dibuat d
 ## Jejak Agen
 Aturan: baca bagian ini sebelum mulai, lalu tinggalkan catatan (terbaru di atas) setelah selesai.
 
+- **2026-12-20 · Agen Claude** (v1.71, batang 3D biru): atas permintaan pengguna (gambar acuan infografis). **`bar3d.js`**: `BAR_BLUE`, `barFaces`, `barFaceColors`. **`layout.js`**: `pctFill` selalu biru. **`SlideView.jsx`**: batang solid digambar SVG 3 muka. **`exportPptx.js`**: gambar PNG batang memakai 3 muka yang sama (belum diuji di PowerPoint asli). Warna pil persen, angka persen, dan cincin donat masih mengikuti persen.
 - **2026-12-20 · Agen Claude** (v1.70, PPTX tanpa mengetik): atas permintaan pengguna. **`canvasSlide.js`**: `planTyping` tidak lagi dipanggil untuk PPTX; animasi gelembung tetap.
 - **2026-12-20 · Agen Claude** (v1.69, PPTX mirip web): atas laporan pengguna. **`doodle.js`** baru (DOODLE dipindah dari SlideView). **`exportPptx.js`**: `doodleCard` (canvas ke PNG transparan bersudut bulat), `squarePhoto` (foto dipotong persegi, `rounding`). **`canvasSlide.js`**: `planBubbles` memakai foto bila ada; skala panel saran sendiri (maks 0,9).
 - **2026-12-20 · Agen Claude** (v1.68, pantun satu kolom): atas permintaan pengguna. **`chat.js`**: `planGrid` menerima `forceCols`. **`canvasSlide.js`**: `planSlide` membaca `deck.planCols`. **`layoutPlan.js`**: kartu pantun memakai `planCols: 1`.

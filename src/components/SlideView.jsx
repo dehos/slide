@@ -1,7 +1,7 @@
 import { memo, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { cn } from '../lib/utils'
 import { C, H, ORB, W, FONT, layoutSlide } from '../lib/layout'
-import { BAR_SHADOW, GLOSS, barPalette, barRadii, rgbStr } from '../lib/bar3d'
+import { BAR_SHADOW, GLOSS, barFaceColors, barFaces, barPalette, barRadii, rgbStr } from '../lib/bar3d'
 import { MORPH_MS } from '../lib/morph'
 import { chatColor, chatDelay } from '../lib/chat'
 import { DOODLE } from '../lib/doodle'
@@ -385,7 +385,27 @@ function renderEl(e, lite, cls, z) {
   }
 
   if (e.type === 'bar') {
-    return <div key={e.id} className={cls} style={barStyle(e, box, lite)} />
+    if (e.kind === 'track') return <div key={e.id} className={cls} style={barStyle(e, box, lite)} />
+    // Batang 3D: muka depan, tutup atas, sisi kanan (digambar SVG dengan satuan inci supaya sudutnya tidak melar).
+    const f = barFaces(e.w, e.h)
+    const fc = barFaceColors(e.color)
+    const gid = `bg-${e.id}`
+    const pts = (a) => a.map((q) => q.join(',')).join(' ')
+    return (
+      <div key={e.id} className={cls} style={{ ...box, opacity: e.kind === 'flat' ? 0.8 : undefined, filter: lite ? undefined : 'drop-shadow(0 0.15cqw 0.25cqw rgba(15, 40, 80, 0.22))' }}>
+        <svg viewBox={`0 0 ${e.w} ${e.h}`} width="100%" height="100%" preserveAspectRatio="none" style={{ display: 'block', overflow: 'visible' }}>
+          <defs>
+            <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor={rgbStr(fc.front[0])} />
+              <stop offset="1" stopColor={rgbStr(fc.front[1])} />
+            </linearGradient>
+          </defs>
+          <polygon points={pts(f.front)} fill={`url(#${gid})`} />
+          <polygon points={pts(f.side)} fill={rgbStr(fc.side)} />
+          <polygon points={pts(f.top)} fill={rgbStr(fc.top)} />
+        </svg>
+      </div>
+    )
   }
 
   if (e.type === 'photo') {
