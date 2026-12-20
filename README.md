@@ -11,6 +11,7 @@ Versi tampil di header aplikasi (lencana kecil di samping judul), dibaca dari `"
 
 | Versi | Tanggal | Perubahan |
 | --- | --- | --- |
+| v1.61 | 2026-12-20 | **PPTX Rencana beranimasi seperti web** (fade satu per satu 1 detik, indikator mengetik, saran menunggu Rencana; otomatis saat slide tampil) + **kalimat Masukan dan saran direvisi**: sopan dan natural, ditujukan ke Pak Agung dan Bu HRD agar izin keluar ditinjau kembali |
 | v1.59 | 2026-12-20 | **Indikator mengetik juga di panel Masukan dan saran** (muncul setelah Rencana selesai); label dipendekkan "Nama dan N lainnya mengetik" |
 | v1.58 | 2026-12-20 | **Indikator mengetik ala WhatsApp** di slide Rencana: avatar sales yang antre (bertumpuk) + gelembung "Nama mengetik" dengan tiga titik melompat |
 | v1.57 | 2026-12-20 | **Export PPTX Rencana disamakan dengan web**: sub judul header berisi nama anggota di separuh lebar dengan ujung kanan memudar (warna huruf mendekati warna header); urutan terpanjang, kartu kiri Rencana dan kanan Masukan dan saran sama seperti web (animasi bubble dan baris "mengetik" tidak mungkin di PPTX, semua bubble tampil) |
@@ -81,7 +82,7 @@ Acuan lengkap perilaku aplikasi lama ada di README repo itu. Yang belum dibuat d
 ## Jejak Agen
 Aturan: baca bagian ini sebelum mulai, lalu tinggalkan catatan (terbaru di atas) setelah selesai.
 
-- **2026-12-20 · Agen Claude** (v1.59, mengetik di saran): atas permintaan pengguna. **`canvasSlide.js`**: panel saran diberi `typing`. **`SlideView.jsx`**: indikator hanya tampil saat chat siap (`ready`).
+- **2026-12-20 · Agen Claude** (v1.61, animasi PPTX + kalimat saran): atas permintaan pengguna. **`exportPptx.js`**: `planTimingXml` menulis `<p:timing>` (fade masuk berurutan, indikator keluar) ke slide Rencana, dikenali dari nama objek `!!rc-*`/`!!sa-*`; sudah diuji terbuka di LibreOffice, belum di PowerPoint. **`canvasSlide.js`**: `planBubbles` berawalan id per panel (sebelumnya kedua panel memakai nama sama), `planTyping`. **`chat.js`**: `PLAN_ANIM`, `SARAN_PESAN` ditulis ulang (≤75 huruf, Indah tetap kalimat aslinya).\n- **2026-12-20 · Agen Claude** (v1.59, mengetik di saran): atas permintaan pengguna. **`canvasSlide.js`**: panel saran diberi `typing`. **`SlideView.jsx`**: indikator hanya tampil saat chat siap (`ready`).
 - **2026-12-20 · Agen Claude** (v1.58, mengetik ala WhatsApp): atas permintaan pengguna. **`SlideView.jsx`**: `ChatTypingRow` dibuat ulang (avatar bertumpuk, gelembung, titik melompat); `ChatAvatar` punya opsi `noMargin`.
 - **2026-12-20 · Agen Claude** (v1.57, PPTX disamakan): atas permintaan pengguna. **`canvasSlide.js`**: `waHeader` untuk PPTX memakai `runs` dengan warna huruf yang memudar di 40% akhir teks nama anggota, menggantikan pemotongan "…".
 - **2026-12-20 · Agen Claude** (v1.56, urutan animasi Rencana): atas permintaan pengguna. **`SlideView.jsx`**: `ChatEl` mendukung `after` (menunggu chat lain selesai lewat store kecil `chatDone`) dan baris `ChatTypingRow` (antrean yang belum muncul). **`canvasSlide.js`**: jeda Rencana 1000 ms, ruang 0,45 inci di dasar kartu, lebar sub judul separuh.

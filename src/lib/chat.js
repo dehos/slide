@@ -47,6 +47,8 @@ export function chatRows(messages) {
 // Jeda sebelum pesan berikutnya muncul: sebanding dengan panjang pesan yang baru tampil, supaya penonton sempat membaca.
 // Pesan singkat cepat berlalu (paling cepat 0,9 detik); pesan panjang ditahan lebih lama:
 // 0,6 detik ditambah 40 milidetik per huruf, paling lama 20 detik. Contoh: 17 huruf = 1,3 detik, 65 huruf = 3,2 detik, 375 huruf = 15,6 detik.
+// Jeda animasi slide Rencana (ms): dipakai web dan export PPTX supaya urutannya sama.
+export const PLAN_ANIM = { first: 500, rencana: 1000, saran: 850, gap: 900, fade: 450 }
 export const chatDelay = (row) => Math.min(20000, Math.max(900, 600 + 40 * String(row?.teks || '').length))
 
 // Slide Rencana menampilkan SEMUA sales, urut sesuai daftar sales di deck. Sales yang belum menulis tampil dengan
@@ -199,25 +201,25 @@ export function planGrid(items, boxW = 11.29, boxH = 4.76, forceS = null) {
 // Tiap sales punya kalimat sendiri (maksimal 75 huruf); sales yang tidak ada di daftar memakai kalimat umum bergiliran.
 // Ubah kalimatnya di sini; kuncinya nama sales dalam huruf kecil.
 const SARAN_PESAN = {
-  'mia': "Pak, izin keluar 20 menit itu kurang, antre makan saja sudah habis",
-  'tita': "Setuju, belum sempat duduk makan sudah harus balik ke toko",
-  'yoga': "Kalau hujan atau macet, 20 menit jelas tidak cukup pak",
-  'toni': "Bisa dicoba 30 menit dulu pak, nanti kita lihat hasilnya",
-  'fuad': "Warung terdekat juga sering penuh, jadi sering telat balik",
-  'mas r': "Kami tetap gantian jaga toko kok pak, jadi pelanggan aman",
-  'yeni': "Saya sering makan buru-buru, jadi tidak sempat istirahat",
-  'april': "Betul, kadang makan belum habis sudah ditelepon suruh balik",
-  'ralih': "Kalau 30 menit lebih tenang, kerja sesudahnya juga lebih semangat",
-  'waida': "Mohon dipertimbangkan ya pak, waktunya jangan terlalu mepet",
+  'mia': "Mohon maaf Pak Agung, Bu HRD, izin keluar 20 menit mohon ditinjau lagi",
+  'tita': "Betul Bu, 20 menit belum cukup untuk makan lalu kembali ke toko",
+  'yoga': "Mohon maaf Pak, kalau hujan atau macet 20 menit tidak cukup",
+  'toni': "Mohon dicoba 30 menit dulu Pak Agung, nanti bisa dievaluasi",
+  'fuad': "Warung terdekat sering penuh Pak, jadi kami kerap telat kembali",
+  'mas r': "Kami tetap gantian jaga toko kok Bu, pelanggan tetap terlayani",
+  'yeni': "Kami sering makan buru-buru Bu, mohon diberi sedikit kelonggaran",
+  'april': "Betul Pak, kadang makan belum habis sudah harus kembali ke toko",
+  'ralih': "Kalau waktunya lebih longgar, kerja kami pasti lebih semangat Pak",
+  'waida': "Mohon dipertimbangkan ya Bu HRD, waktunya jangan terlalu mepet",
   'indah': "di tambahi waktunya pak karena 20 menit itu mepet",
-  'ardiansyah': "Saya ikut usul teman-teman pak, waktu izin keluarnya tolong ditambah",
-  'tyas': "Cuma mau cari makan saja pak, 20 menit rasanya terlalu singkat",
-  'barkah': "Terima kasih pak kalau usul kami bisa dipertimbangkan",
+  'ardiansyah': "Kami ikut usul teman-teman Pak, mohon waktu keluarnya ditambah",
+  'tyas': "Kami cuma cari makan sebentar Bu, 20 menit rasanya terlalu singkat",
+  'barkah': "Terima kasih Pak Agung, Bu HRD, sudah berkenan meninjau kembali",
 }
 const SARAN_UMUM = [
-  "Mohon waktu izin keluarnya ditambah ya pak, 20 menit terlalu mepet",
-  "Kalau bisa izin keluarnya lebih lama pak, kami sering kehabisan waktu",
-  "Kami setuju usul teman-teman, waktu izin keluarnya tolong ditambah",
+  "Mohon waktu izin keluarnya ditambah ya Pak, 20 menit terlalu mepet",
+  "Kalau berkenan Bu, izin keluarnya dilonggarkan sedikit saja",
+  "Kami setuju usul teman-teman Pak, mohon ditinjau kembali",
 ]
 export function saranItems(sales) {
   const seen = new Set()

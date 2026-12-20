@@ -2,6 +2,7 @@ import { buildSlides } from './deckModel'
 import { FONT, H, ORB, W, layoutSlide } from './layout'
 import { BAR_PAD, BAR_SHADOW, GLOSS, barPalette, barRadii, rgbStr } from './bar3d'
 import { MORPH_PPT_MS, morphName } from './morph'
+import { PLAN_ANIM } from './chat'
 
 // Export memakai daftar elemen yang sama dengan renderer web (layout.js).
 // Hasilnya objek asli PowerPoint (kotak dan teks), bukan screenshot:
@@ -144,6 +145,63 @@ async function dedupeMedia(zip) {
   for (const file of alias.keys()) zip.remove(`ppt/media/${file}`)
 }
 
+// Animasi slide Rencana di PowerPoint, sama urutannya dengan web: gelembung Rencana muncul satu per satu (1 detik),
+// indikator "mengetik" tampil sampai gelembung terakhir, lalu panel Masukan dan saran mulai dan berjalan dengan cara yang sama.
+// Objek dikenali dari nama: !!rc-{a,ai,b,n,t,h}{i} (gelembung ke-i), !!rc-ty-* (indikator); awalan sa- untuk panel saran.
+function planTimingXml(xml) {
+  const ids = {}
+  const re = /<p:cNvPr id="(\d+)" name="!!(rc|sa)-(?:(ty)-[a-z]\d*|[a-z]+(\d+))"/g
+  let m
+  while ((m = re.exec(xml))) {
+    const g = (ids[m[2]] = ids[m[2]] || { steps: {}, typing: [] })
+    if (m[3]) g.typing.push(m[1])
+    else (g.steps[Number(m[4])] = g.steps[Number(m[4])] || []).push(m[1])
+  }
+  if (!ids.rc && !ids.sa) return xml
+  const A = PLAN_ANIM
+  const effects = [] // { at, spid, kind }
+  let t = 0
+  const run = (key, ms, first) => {
+    const g = ids[key]
+    if (!g) return
+    const n = Object.keys(g.steps).length
+    g.typing.forEach((spid) => effects.push({ at: t, spid, kind: 'in' }))
+    for (let i = 0; i < n; i++) {
+      t += i === 0 ? first : ms
+      ;(g.steps[i] || []).forEach((spid) => effects.push({ at: t, spid, kind: 'in' }))
+    }
+    t += A.fade
+    g.typing.forEach((spid) => effects.push({ at: t, spid, kind: 'out' }))
+  }
+  run('rc', A.rencana, A.first)
+  t += A.gap
+  run('sa', A.saran, A.gap)
+  let id = 3
+  const byTime = new Map()
+  effects.forEach((e) => byTime.set(e.at, [...(byTime.get(e.at) || []), e]))
+  const pars = [...byTime.entries()]
+    .sort((x, y) => x[0] - y[0])
+    .map(([at, list]) => {
+      const inner = list
+        .map((e, k) => {
+          const vis = e.kind === 'in' ? 'visible' : 'hidden'
+          const tr = e.kind === 'in' ? 'in' : 'out'
+          return `<p:par><p:cTn id="${++id}" presetID="10" presetClass="${e.kind === 'in' ? 'entr' : 'exit'}" presetSubtype="0" fill="hold" grpId="0" nodeType="${k === 0 ? 'afterEffect' : 'withEffect'}"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst>${
+            e.kind === 'in' ? `<p:set><p:cBhvr><p:cTn id="${++id}" dur="1" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst></p:cTn><p:tgtEl><p:spTgt spid="${e.spid}"/></p:tgtEl><p:attrNameLst><p:attrName>style.visibility</p:attrName></p:attrNameLst></p:cBhvr><p:to><p:strVal val="${vis}"/></p:to></p:set>` : ''
+          }<p:animEffect transition="${tr}" filter="fade"><p:cBhvr><p:cTn id="${++id}" dur="${A.fade}"/><p:tgtEl><p:spTgt spid="${e.spid}"/></p:tgtEl></p:cBhvr></p:animEffect>${
+            e.kind === 'out' ? `<p:set><p:cBhvr><p:cTn id="${++id}" dur="1" fill="hold"><p:stCondLst><p:cond delay="${A.fade - 1}"/></p:stCondLst></p:cTn><p:tgtEl><p:spTgt spid="${e.spid}"/></p:tgtEl><p:attrNameLst><p:attrName>style.visibility</p:attrName></p:attrNameLst></p:cBhvr><p:to><p:strVal val="hidden"/></p:to></p:set>` : ''
+          }</p:childTnLst></p:cTn></p:par>`
+        })
+        .join('')
+      return `<p:par><p:cTn id="${++id}" fill="hold"><p:stCondLst><p:cond delay="${at}"/></p:stCondLst><p:childTnLst>${inner}</p:childTnLst></p:cTn></p:par>`
+    })
+    .join('')
+  const spids = [...new Set(effects.map((e) => e.spid))]
+  const bld = spids.map((spid) => `<p:bldP spid="${spid}" grpId="0" animBg="1"/>`).join('')
+  const timing = `<p:timing><p:tnLst><p:par><p:cTn id="1" dur="indefinite" restart="never" nodeType="tmRoot"><p:childTnLst><p:seq concurrent="1" nextAc="seek"><p:cTn id="2" dur="indefinite" nodeType="mainSeq"><p:childTnLst><p:par><p:cTn id="3" fill="hold"><p:stCondLst><p:cond delay="indefinite"/><p:cond evt="onBegin" delay="0"><p:tn val="2"/></p:cond></p:stCondLst><p:childTnLst>${pars}</p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn><p:prevCondLst><p:cond evt="onPrev" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:prevCondLst><p:nextCondLst><p:cond evt="onNext" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:nextCondLst></p:seq></p:childTnLst></p:cTn></p:par></p:tnLst><p:bldLst>${bld}</p:bldLst></p:timing>`
+  return xml.includes('<p:timing') ? xml : xml.replace('</p:sld>', () => `${timing}</p:sld>`)
+}
+
 async function addMorphTransitions(data) {
   const { default: JSZip } = await import('jszip')
   const zip = await JSZip.loadAsync(data)
@@ -151,6 +209,11 @@ async function addMorphTransitions(data) {
     .map((name) => ({ name, m: /^ppt\/slides\/slide(\d+)\.xml$/.exec(name) }))
     .filter((f) => f.m)
     .sort((a, b) => Number(a.m[1]) - Number(b.m[1]))
+  for (const f of files) {
+    const xml = await zip.file(f.name).async('string')
+    const next = planTimingXml(xml)
+    if (next !== xml) zip.file(f.name, next)
+  }
   // Transisi dipasang di slide tujuan, jadi slide pertama tidak perlu.
   for (const f of files.slice(1)) {
     const xml = await zip.file(f.name).async('string')

@@ -309,7 +309,7 @@ const PLAN_BG = 'EFEAE2'
 
 // Perkiraan jumlah baris teks 16 pt di lebar tertentu (inci), dipakai untuk menaksir tinggi bubble di PPTX.
 // PPTX: semua gelembung ditata statis memakai pembagian kolom yang sama dengan tampilan web (planGrid).
-function planBubbles(items, grid, els, origin) {
+function planBubbles(items, grid, els, origin, pf = 'rc') {
   const left0 = origin.x
   const top = origin.y
   const s = grid.s
@@ -320,15 +320,35 @@ function planBubbles(items, grid, els, origin) {
       const r = items[i]
       const h = grid.hs[i]
       const bx = cx + grid.av + 0.1
-      els.push({ type: 'rect', id: `rc-a${i}`, x: cx, y, w: grid.av, h: grid.av, fill: chatColor(r.sales).slice(1), alpha: 1, radius: grid.av / 2 })
-      els.push(text(`rc-ai${i}`, cx, y, grid.av, grid.av, String(r.sales).trim().charAt(0).toUpperCase(), { size: Math.max(8, Math.round(14 * s)), bold: true, color: 'FFFFFF', align: 'center', valign: 'middle' }))
-      els.push({ type: 'rect', id: `rc-b${i}`, x: bx, y, w: grid.bubbleW, h, fill: 'FFFFFF', alpha: 1, radius: 0.12 * s + 0.04, shadow: true })
-      els.push(text(`rc-n${i}`, bx + 0.2 * s, y + 0.1 * s, grid.bubbleW - 0.4 * s - 0.8, 0.23 * s, r.sales, { size: Math.max(7, Math.round(13 * s)), bold: true, color: chatColor(r.sales).slice(1) }))
-      els.push(text(`rc-t${i}`, bx + 0.2 * s, y + 0.1 * s + 0.23 * s, grid.bubbleW - 0.4 * s, h - 0.33 * s - 0.07 * s, r.teks, { size: Math.max(7, Math.round(16 * s)), color: r.empty ? C.muted : C.ink }))
-      els.push(text(`rc-h${i}`, bx + grid.bubbleW - 0.2 * s - 0.8, y + 0.1 * s, 0.8, 0.23 * s, r.time, { size: Math.max(6, Math.round(9 * s)), color: C.muted, align: 'right' }))
+      els.push({ type: 'rect', id: `${pf}-a${i}`, x: cx, y, w: grid.av, h: grid.av, fill: chatColor(r.sales).slice(1), alpha: 1, radius: grid.av / 2 })
+      els.push(text(`${pf}-ai${i}`, cx, y, grid.av, grid.av, String(r.sales).trim().charAt(0).toUpperCase(), { size: Math.max(8, Math.round(14 * s)), bold: true, color: 'FFFFFF', align: 'center', valign: 'middle' }))
+      els.push({ type: 'rect', id: `${pf}-b${i}`, x: bx, y, w: grid.bubbleW, h, fill: 'FFFFFF', alpha: 1, radius: 0.12 * s + 0.04, shadow: true })
+      els.push(text(`${pf}-n${i}`, bx + 0.2 * s, y + 0.1 * s, grid.bubbleW - 0.4 * s - 0.8, 0.23 * s, r.sales, { size: Math.max(7, Math.round(13 * s)), bold: true, color: chatColor(r.sales).slice(1) }))
+      els.push(text(`${pf}-t${i}`, bx + 0.2 * s, y + 0.1 * s + 0.23 * s, grid.bubbleW - 0.4 * s, h - 0.33 * s - 0.07 * s, r.teks, { size: Math.max(7, Math.round(16 * s)), color: r.empty ? C.muted : C.ink }))
+      els.push(text(`${pf}-h${i}`, bx + grid.bubbleW - 0.2 * s - 0.8, y + 0.1 * s, 0.8, 0.23 * s, r.time, { size: Math.max(6, Math.round(9 * s)), color: C.muted, align: 'right' }))
       y += h + grid.rowGap
     }
   })
+}
+
+// Indikator "mengetik" statis untuk PPTX (diberi animasi masuk/keluar lewat XML saat export): avatar antre bertumpuk,
+// gelembung putih berisi "Nama dan N lainnya mengetik" dan tiga titik. Id berawalan `${pf}-ty-` supaya export bisa mengenalinya.
+function planTyping(list, els, pf, x, y, w, h) {
+  if (!list.length) return
+  const av = 0.34
+  const shown = list.slice(0, 6)
+  shown.forEach((r, i) => {
+    const ax = x + i * (av - 0.12)
+    els.push({ type: 'rect', id: `${pf}-ty-a${i}`, x: ax, y: y + (h - av) / 2, w: av, h: av, fill: chatColor(r.sales).slice(1), alpha: 1, line: 'FFFFFF', lineAlpha: 1, radius: av / 2 })
+    els.push(text(`${pf}-ty-l${i}`, ax, y + (h - av) / 2, av, av, String(r.sales).trim().charAt(0).toUpperCase(), { size: 10, bold: true, color: 'FFFFFF', align: 'center', valign: 'middle' }))
+  })
+  const names = list.map((r) => r.sales)
+  const label = `${names.length <= 2 ? names.join(' dan ') : `${names[0]} dan ${names.length - 1} lainnya`} mengetik`
+  const px = x + shown.length * (av - 0.12) + 0.24
+  const pw = Math.min(w - (px - x), label.length * 0.085 + 0.95)
+  els.push({ type: 'rect', id: `${pf}-ty-p`, x: px, y: y + 0.03, w: pw, h: h - 0.06, fill: 'FFFFFF', alpha: 1, radius: 0.17, shadow: true })
+  els.push(text(`${pf}-ty-t`, px + 0.16, y + 0.03, pw - 0.7, h - 0.06, label, { size: 11, bold: true, color: WA_HEAD, valign: 'middle' }))
+  for (let i = 0; i < 3; i++) els.push({ type: 'rect', id: `${pf}-ty-d${i}`, x: px + pw - 0.52 + i * 0.14, y: y + h / 2 - 0.045, w: 0.09, h: 0.09, fill: '8696A0', alpha: 1, radius: 0.045 })
 }
 
 // Header ala WhatsApp: bilah hijau, avatar bulat putih berhuruf awal, judul dan keterangan.
@@ -416,7 +436,10 @@ function planSlide(slide, deck, opts = {}) {
       return
     }
     const g = planGrid(list, bx.w, bx.h, sc)
-    if (opts.pptx) planBubbles(list, g, els, { x: bx.x, y: bx.y })
+    if (opts.pptx) {
+      planBubbles(list, g, els, { x: bx.x, y: bx.y }, id)
+      planTyping(list, els, id, bx.x, bx.y + bx.h + 0.08, bx.w, 0.4)
+    }
     else els.push({ type: 'chat', id: elId, ...bx, items: list, grid: g, avatars, delay, ...(extra || {}), ...(extra?.typing ? { typing: { x: bx.x, y: bx.y + bx.h + 0.08, w: bx.w, h: 0.4 } } : {}) })
   }
   panel('sa', W - PLAN_CARD.margin - PLAN_CARD.w, 'Masukan dan saran', sa, 'M', 'chat-saran', 850, { after: 'chat', typing: true })
