@@ -291,7 +291,7 @@ function closing(slide, deck) {
 // bulan sempit, pil bulan ganjil dinaikkan satu baris agar tidak berdempetan. Brand tanpa target: batang abu-abu dan
 // pil abu-abu berisi omzet. Di bawah batang: nama bulan, omzet (tebal), target (abu). Skala tinggi dihitung per kartu.
 // Kolom kanan: foto di atas kartu target (capaian bulan terakhir yang terisi).
-// Sales dengan kurang dari 2 brand hanya punya satu slide (slide.merged): kartu kanan berisi Kesimpulan
+// Sales dengan 1 atau 2 brand hanya punya satu slide (slide.merged): kartu kanan berisi Kesimpulan
 // (akumulasi seluruh bulan boleh di sini).
 function sales(slide, deck) {
   const s = (deck.sales || []).find((x) => x.id === slide.salesId)

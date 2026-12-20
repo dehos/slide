@@ -162,8 +162,8 @@ function chunkEven(list, max) {
 
 // Susunan slide:
 // - Slide Ringkasan (overview) tepat setelah sampul: foto dan persen capaian semua sales dalam satu strip yang bergerak
-// - sales dengan kurang dari 2 brand: satu slide saja (kesimpulan digabung di slide itu, merged: true)
-// - sales dengan 2 brand atau lebih: slide brand (maks. MAX_BRANDS_PER_SLIDE brand per slide, dibagi rata)
+// - sales dengan 1 atau 2 brand: satu slide saja (kesimpulan digabung di slide itu, merged: true)
+// - sales dengan 3 brand atau lebih: slide brand (maks. MAX_BRANDS_PER_SLIDE brand per slide, dibagi rata)
 //   lalu satu slide Kesimpulan
 // - Canvasing semua sales digabung sebelum Penutup, 4 kartu per halaman (seperti aplikasi lama)
 // - Slide Rencana (plan) tepat sebelum Penutup: baru judulnya saja, isinya belum ditentukan
@@ -172,7 +172,7 @@ export function buildSlides(deck) {
   if ((deck.sales || []).length) out.push({ key: 'overview', kind: 'overview' })
   for (const s of deck.sales || []) {
     const brands = s.brands || []
-    if (brands.length < 2) {
+    if (brands.length < 3) {
       out.push({ key: `s:${s.id}:0`, kind: 'sales', salesId: s.id, brands, page: 0, pages: 1, merged: true })
       continue
     }
