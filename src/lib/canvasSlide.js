@@ -407,6 +407,18 @@ function chatAvatars(deck) {
   return out
 }
 
+// Mode gulir slide Rencana (hanya web). Bila semua gelembung hanya muat di skala huruf di bawah `minS` (terlalu kecil untuk
+// dibaca, mis. 14 pesan di tiap kartu: huruf isi hanya sekitar 6 pt), chat tampil seperti chat sungguhan: satu kolom berhuruf
+// besar (skala `s`, huruf isi 14 pt; pesan terpanjang sekitar 390 huruf masih muat utuh di kotak), pesan muncul satu per satu
+// di bagian bawah dan pesan lama bergeser naik lalu terpotong di atas. Jeda tiap pesan mengikuti panjang teksnya
+// (chatDelay), jadi pesan panjang ditahan lebih lama. Bila pesannya sedikit dan muat di skala nyaman, kisi biasa dipakai.
+// PPTX selalu memakai kisi statis.
+const PLAN_SCROLL = { minS: 0.75, s: 0.9 }
+function scrollGrid(items, boxW) {
+  const s = PLAN_SCROLL.s
+  return { s, av: Math.max(0.3, 0.46 * s), colW: boxW, gap: 0, rowGap: 0.14 * s, cols: [items.map((_, i) => i)], scroll: true }
+}
+
 // Slide Rencana dibagi dua dengan bentuk yang sama persis: kiri chat "Masukan dan saran" (semua sales mengetik
 // kalimat yang sama), kanan chat "Rencana sales". Keduanya kartu menjorok dengan header WhatsApp membulat, wallpaper
 // doodle di dalam kartu, gelembung 2 kolom, dan skala huruf yang sama (yang terkecil dari dua sisi supaya semua muat).
@@ -425,6 +437,8 @@ function planSlide(slide, deck, opts = {}) {
   const gl = sa.length ? planGrid(sa, box.w, box.h) : null
   const gr = items.length ? planGrid(items, box.w, box.h) : null
   const sc = Math.min(gl ? gl.s : 1, gr ? gr.s : 1)
+  // Terlalu kecil untuk dibaca di kisi: pakai mode gulir (web saja).
+  const scroll = !opts.pptx && sc < PLAN_SCROLL.minS
 
   const panel = (id, x0, title, list, letter, elId, delay, extra) => {
     els.push({ type: 'rect', id: `${id}-card`, doodle: true, x: x0, y: PLAN_CARD.y, w: PLAN_CARD.w, h: PLAN_CARD.h, fill: PLAN_BG, alpha: 1, line: 'FFFFFF', lineAlpha: 0.9, radius: 0.25, shadow: true })
@@ -435,12 +449,12 @@ function planSlide(slide, deck, opts = {}) {
       els.push(text(`${id}-empty`, bx.x, bx.y + bx.h / 2 - 0.2, bx.w, 0.4, 'Belum ada rencana yang ditulis.', { size: 14, color: C.muted, align: 'center', valign: 'middle' }))
       return
     }
-    const g = planGrid(list, bx.w, bx.h, sc)
+    const g = scroll ? scrollGrid(list, bx.w) : planGrid(list, bx.w, bx.h, sc)
     if (opts.pptx) {
       planBubbles(list, g, els, { x: bx.x, y: bx.y }, id)
       planTyping(list, els, id, bx.x, bx.y + bx.h + 0.08, bx.w, 0.4)
     }
-    else els.push({ type: 'chat', id: elId, ...bx, items: list, grid: g, avatars, delay, ...(extra || {}), ...(extra?.typing ? { typing: { x: bx.x, y: bx.y + bx.h + 0.08, w: bx.w, h: 0.4 } } : {}) })
+    else els.push({ type: 'chat', id: elId, ...bx, items: list, grid: g, avatars, delay: scroll ? null : delay, ...(extra || {}), ...(extra?.typing ? { typing: { x: bx.x, y: bx.y + bx.h + 0.08, w: bx.w, h: 0.4 } } : {}) })
   }
   panel('sa', W - PLAN_CARD.margin - PLAN_CARD.w, 'Masukan dan saran', sa, 'M', 'chat-saran', 850, { after: 'chat', typing: true })
   panel('rc', PLAN_CARD.margin, 'Rencana sales', items, 'R', 'chat', 1000, { typing: true })
