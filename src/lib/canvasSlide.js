@@ -5,6 +5,7 @@ import { monthLabel, monthsInRange, noTargetBrands, rupiah, summarize } from './
 import { C, H, W, compact, layoutSlide as baseLayout } from './layout'
 import { chatColor, planGrid, planItems, saranItems } from './chat'
 import { DHOUSE_LOGO, DHOUSE_LOGO_RATIO } from './dhouseLogo'
+import { waIcon } from './waIcons'
 
 export * from './layout'
 
@@ -358,7 +359,22 @@ function waHeader(els, id, x, y, w, title, sub, letter, round, pptx) {
     for (let i = start; i < subText.length; i++) runs.push({ text: subText[i], color: hex(Math.min(1, ((i - start + 1) / (subText.length - start)) * 0.95)) })
     if (sub.length <= maxChars) runs = undefined
   }
+  // Ikon header WhatsApp di kanan: panggilan video dan menu titik tiga.
+  els.push({ type: 'photo', id: `${id}-vc`, x: x + w - 1.22, y: y + 0.3, w: 0.36, h: 0.36, src: waIcon('video') })
+  els.push({ type: 'photo', id: `${id}-dt`, x: x + w - 0.62, y: y + 0.3, w: 0.36, h: 0.36, src: waIcon('dots') })
   els.push(text(`${id}-s`, x + 1.08, y + 0.53, subW, 0.28, subText, { size: 11, color: 'D9F2EC', valign: 'middle', fade: !pptx, ...(runs ? { runs } : {}) }))
+}
+
+// Bilah ketik WhatsApp di dasar kartu: kapsul putih (emoji, "Ketik pesan", klip kertas) dan tombol hijau mikrofon (voice note).
+function waInput(els, id, x, w) {
+  const y = PLAN_CARD.y + PLAN_CARD.h - 0.67
+  const pw = w - 1.15
+  els.push({ type: 'rect', id: `${id}-in`, x: x + 0.2, y, w: pw, h: 0.5, fill: 'FFFFFF', alpha: 1, radius: 0.25, shadow: true })
+  els.push({ type: 'photo', id: `${id}-in-em`, x: x + 0.36, y: y + 0.09, w: 0.32, h: 0.32, src: waIcon('smile', '8696A0') })
+  els.push(text(`${id}-in-t`, x + 0.82, y, pw - 1.5, 0.5, 'Ketik pesan', { size: 12, color: '8696A0', valign: 'middle' }))
+  els.push({ type: 'photo', id: `${id}-in-cl`, x: x + 0.2 + pw - 0.5, y: y + 0.09, w: 0.32, h: 0.32, src: waIcon('clip', '8696A0') })
+  els.push({ type: 'rect', id: `${id}-in-mc`, x: x + w - 0.75, y, w: 0.5, h: 0.5, fill: '00A884', alpha: 1, radius: 0.25, shadow: true })
+  els.push({ type: 'photo', id: `${id}-in-mi`, x: x + w - 0.75 + 0.09, y: y + 0.09, w: 0.32, h: 0.32, src: waIcon('mic') })
 }
 
 // Foto sales (jika ada) untuk avatar bulat di chat, dicari lewat nama.
@@ -382,8 +398,8 @@ function planSlide(slide, deck, opts = {}) {
   const els = keep.filter((e) => !e.id.startsWith('!!no'))
   const nos = keep.filter((e) => e.id.startsWith('!!no'))
   const avatars = chatAvatars(deck)
-  // Sisakan 0,45 inci di dasar kartu untuk baris "sedang mengetik" di panel Rencana.
-  const box = { w: PLAN_CARD.w - 0.5, h: PLAN_CARD.h - 1.85 }
+  // Sisakan 0,45 inci untuk baris "sedang mengetik" dan 0,6 inci lagi untuk bilah ketik WhatsApp di dasar kartu.
+  const box = { w: PLAN_CARD.w - 0.5, h: PLAN_CARD.h - 2.45 }
   const sa = saranItems(deck.sales)
   const items = planItems(deck)
   const gl = sa.length ? planGrid(sa, box.w, box.h) : null
@@ -393,6 +409,7 @@ function planSlide(slide, deck, opts = {}) {
   const panel = (id, x0, title, list, letter, elId, delay, extra) => {
     els.push({ type: 'rect', id: `${id}-card`, doodle: true, x: x0, y: PLAN_CARD.y, w: PLAN_CARD.w, h: PLAN_CARD.h, fill: PLAN_BG, alpha: 1, line: 'FFFFFF', lineAlpha: 0.9, radius: 0.25, shadow: true })
     waHeader(els, `${id}-h`, x0, PLAN_CARD.y, PLAN_CARD.w, title, list.length ? list.map((r) => r.sales).join(', ') : 'Belum ada sales', letter, true, opts.pptx)
+    waInput(els, `${id}-w`, x0, PLAN_CARD.w)
     const bx = { x: x0 + 0.25, y: PLAN_CARD.y + 1.15, ...box }
     if (!list.length) {
       els.push(text(`${id}-empty`, bx.x, bx.y + bx.h / 2 - 0.2, bx.w, 0.4, 'Belum ada rencana yang ditulis.', { size: 14, color: C.muted, align: 'center', valign: 'middle' }))
