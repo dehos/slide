@@ -249,6 +249,10 @@ function cover(slide, deck) {
   els.push(text('stat-t', 8.6, 3.3, 3.6, 0.3, st.total == null ? 'Belum ada omzet yang terisi' : `dari target ${rupiah(st.target)}`, { size: 11, color: C.muted }))
   els.push(text('stat-p', 8.6, 3.95, 3.6, 0.9, st.pct == null ? '' : `${Math.round(st.pct * 100)}%`, { size: 48, bold: true, color: st.pct == null ? C.muted : pctTone(st.pct) }))
   els.push(text('stat-pl', 8.6, 4.95, 3.6, 0.3, st.pct == null ? '' : 'capaian terhadap target', { size: 11, color: C.muted }))
+  // Keterangan: omzet dan target dihitung dari semua bulan di rentang (jumlah bulan mengikuti rentang deck).
+  if (months.length) {
+    els.push(text('stat-n', 8.6, 5.22, 3.6, 0.28, `Omzet dan target dihitung dari ${months.length} bulan terakhir`, { size: 9, color: C.muted }))
+  }
   return { bg: C.bg, elements: els }
 }
 
