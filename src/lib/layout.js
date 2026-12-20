@@ -1,4 +1,5 @@
 import { cell, monthLabel, monthsInRange, overall, rupiah, summarize, toNum } from './deckModel'
+import { KREDIT, kreditIcon } from './kreditLogo'
 
 // Satu-satunya sumber tata letak slide. Satuan: inci pada kanvas 13,333 x 7,5.
 // Renderer web (SlideView) dan export PPTX (exportPptx) sama-sama membaca daftar elemen ini.
@@ -231,6 +232,21 @@ function photoColumn(els, deck, s, contentH) {
   return { colX, colW, cardY, cardH: 3.05, contentY: py + ph + 0.12 }
 }
 
+// Baris "Dibuat dengan" di sampul: label kecil lalu logo dan nama Claude, GitHub, Supabase berderet.
+// Logo digambar dari data jalur SVG ke PNG (kreditLogo.js); bila tidak ada canvas, hanya nama yang tampil.
+function kreditRow(els, x0, y) {
+  const icon = 0.26
+  els.push(text('kr-l', x0, y - 0.02, 1.3, 0.3, 'Dibuat dengan', { size: 10, color: C.muted, valign: 'middle' }))
+  let x = x0 + 1.35
+  for (const it of KREDIT) {
+    const src = kreditIcon(it.key)
+    const nameW = it.name.length * 0.085 + 0.1
+    if (src) els.push(photo(`kr-i-${it.key}`, x, y, icon, icon, src))
+    els.push(text(`kr-n-${it.key}`, x + (src ? icon + 0.08 : 0), y - 0.02, nameW, 0.3, it.name, { size: 10, bold: true, color: C.ink, valign: 'middle' }))
+    x += (src ? icon + 0.08 : 0) + nameW + 0.3
+  }
+}
+
 function cover(slide, deck) {
   const c = deck.cover || {}
   const months = monthsInRange(deck.range?.from, deck.range?.to)
@@ -241,6 +257,7 @@ function cover(slide, deck) {
   els.push(glass('range-c', 1.1, 5.45, 3.7, 0.62, 0.31))
   els.push(text('range', 1.4, 5.45, 2.8, 0.62, rangeLabel(deck.range), { size: 14, bold: true, color: C.ink, valign: 'middle' }))
   els.push(...arrowBtn('range-btn', 4.3, 5.57, 0.38))
+  kreditRow(els, 1.1, 6.36)
   els.push(text('audience', 1.1, 6.8, 6, 0.3, c.audience || '', { size: 10, color: C.muted }))
 
   els.push(glass('stat-c', 8.3, 1.9, 4.2, 3.7, 0.3))
