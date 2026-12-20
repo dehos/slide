@@ -539,8 +539,38 @@ function summary(slide, deck) {
     st.total != null
       ? `Total ${rangeLabel(deck.range)}: ${rupiah(st.total)} dari target ${rupiah(st.target)}${st.pct != null ? ` (${Math.round(st.pct * 100)}%)` : ''}.`
       : 'Belum ada omzet yang terisi untuk sales ini.'
-  els.push(glass('note-c', 0.8, 6.35, 11.4, 0.62, 0.31))
-  els.push(text('note', 1.1, 6.35, 10.8, 0.62, note, { size: 11, color: C.muted, valign: 'middle' }))
+  // Ringkasan brand (bertarget maupun tidak): jumlah brand, omzet terbesar/terkecil, capaian tertinggi/terendah, yang di atas 75%.
+  const brandRows = (s.brands || []).map((b) => {
+    let omzet = 0
+    let any = false
+    for (const mk of months) {
+      const c = cell(s, mk, b.id)
+      if (c.skip) continue
+      const t = toNum(c.total)
+      if (t == null) continue
+      omzet += t
+      any = true
+    }
+    const sb = st.perBrand?.find((x) => x.id === b.id)
+    return { name: b.name, omzet: any ? omzet : null, pct: sb?.pct ?? null }
+  })
+  const nB = brandRows.length
+  const withPct = brandRows.filter((b) => b.pct != null)
+  const withOmzet = brandRows.filter((b) => b.omzet != null)
+  const lines = [note, `Ada ${nB} brand: ${withPct.length} bertarget dan ${nB - withPct.length} tanpa target.`]
+  if (withOmzet.length >= 2) {
+    const big = withOmzet.reduce((x, y) => (y.omzet > x.omzet ? y : x))
+    const sml = withOmzet.reduce((x, y) => (y.omzet < x.omzet ? y : x))
+    lines[1] += ` Omzet terbesar dari ${big.name} (${compact(big.omzet)}), terkecil dari ${sml.name} (${compact(sml.omzet)}).`
+  }
+  if (withPct.length >= 2) {
+    const hi = withPct.reduce((x, y) => (y.pct > x.pct ? y : x))
+    const lo = withPct.reduce((x, y) => (y.pct < x.pct ? y : x))
+    const good = withPct.filter((b) => b.pct > 0.75).length
+    lines.push(`Capaian tertinggi ${hi.name} (${Math.round(hi.pct * 100)}%), terendah ${lo.name} (${Math.round(lo.pct * 100)}%); ${good} dari ${withPct.length} brand bertarget sudah di atas 75%.`)
+  }
+  els.push(glass('note-c', 0.8, 6.3, 11.4, 0.95, 0.31))
+  els.push(text('note', 1.1, 6.3, 10.8, 0.95, lines.join('\n'), { size: 10.5, color: C.muted, valign: 'middle' }))
   return { bg: C.bg, elements: els }
 }
 

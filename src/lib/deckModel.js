@@ -126,6 +126,7 @@ export function summarize(s, months) {
   const target = withData.reduce((a, m) => a + m.target, 0)
   return {
     perMonth,
+    perBrand,
     top: ranked[0] || null,
     low: ranked.length > 1 ? ranked[ranked.length - 1] : null,
     total,

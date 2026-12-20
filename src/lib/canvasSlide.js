@@ -137,11 +137,8 @@ function personSlide(slide, deck) {
   const colW = 3.18
   const dx = 3.13
   const old = base.elements.find((e) => e.id === 'photo')
-  const note =
-    slide.kind === 'summary' && st.top
-      ? `Brand tertinggi: ${st.top.name} (${Math.round(st.top.pct * 100)}%)` +
-        (st.low ? `  ·  Perlu perhatian: ${st.low.name} (${Math.round(st.low.pct * 100)}%)` : '')
-      : null
+  // Catatan Kesimpulan (ringkasan brand) disusun di layout.js (summary), jadi tidak ditimpa di sini.
+  const note = null
   const els = base.elements
     .filter((e) => !/^(!!logo|photo$|target-|top-|low-)/.test(e.id))
     .map((e) => {
