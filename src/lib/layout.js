@@ -395,19 +395,31 @@ function sales(slide, deck) {
     const iw = cw - 0.5
     els.push(glass('kc', kx, cardY, cw, cardH, 0.25))
     els.push(text('kc-t', ix, 1.95, iw, 0.3, 'Kesimpulan', { size: 13, bold: true, color: C.green }))
-    els.push(text('kc-p', ix, 2.3, iw, 0.7, st.pct == null ? '—' : `${Math.round(st.pct * 100)}%${isOver(st.pct) ? ' ▲' : ''}`, { size: 40, bold: true, color: st.pct == null ? C.muted : pctTone(st.pct) }))
-    els.push(rect('kc-tr', ix, 3.05, iw, 0.12, { fill: C.track, radius: 0.06 }))
-    if (st.pct != null && st.pct > 0) els.push(rect('kc-bar', ix, 3.05, iw * Math.min(st.pct, 1), 0.12, { fill: pctFill(st.pct), radius: 0.06 }))
-    els.push(text('kc-v', ix, 3.25, iw, 0.26, st.total == null ? 'Belum ada omzet' : rupiah(st.total), { size: 12, bold: true, color: C.ink }))
-    els.push(text('kc-g', ix, 3.5, iw, 0.22, st.total == null || !st.target ? '' : `dari target ${rupiah(st.target)}`, { size: 9, color: C.muted }))
-    els.push(rect('kc-line', ix, 3.9, iw, 0.015, { fill: C.track }))
-    els.push(text('kc-h1', ix, 4.0, 0.8, 0.2, 'Bulan', { size: 8.5, color: C.muted }))
-    els.push(text('kc-h2', ix + 0.8, 4.0, iw - 0.8, 0.2, 'Capaian · vs bulan lalu', { size: 8.5, color: C.muted, align: 'right' }))
-    const rh = Math.min(0.46, (5.95 - 4.3) / Math.max(st.perMonth.length, 1))
-    st.perMonth.forEach((mm, j) => {
-      const y = 4.3 + j * rh
-      els.push(text(`kc-m-${j}`, ix, y, 0.8, rh, monthLabel(mm.mk), { size: 11, color: C.muted, valign: 'middle' }))
-      els.push(text(`kc-r-${j}`, ix + 0.8, y, iw - 0.8, rh, mm.pct == null ? '—' : `${Math.round(mm.pct * 100)}%${mm.change != null ? `  ${mm.change >= 0 ? '▲' : '▼'}${Math.abs(Math.round(mm.change * 100))}%` : ''}`, { size: 11, bold: true, color: mm.pct == null ? C.muted : pctTone(mm.pct), align: 'right', valign: 'middle' }))
+    // Kesimpulan berupa kalimat (tanpa grafik/angka per bulan yang sudah ada di kartu brand): naik/turun dan bulan tertinggi/terendah.
+    const list = (a) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} dan ${a[a.length - 1]}`)
+    const filled = st.perMonth.filter((mm) => mm.total != null)
+    const up = filled.filter((mm) => mm.change != null && mm.change > 0).map((mm) => monthLabel(mm.mk))
+    const down = filled.filter((mm) => mm.change != null && mm.change < 0).map((mm) => monthLabel(mm.mk))
+    const blocks = []
+    if (!filled.length) blocks.push({ mark: '•', color: C.muted, t: 'Belum ada omzet yang terisi untuk sales ini.' })
+    else {
+      if (st.pct != null) blocks.push({ mark: '•', color: pctTone(st.pct), t: `Secara keseluruhan capaian ${Math.round(st.pct * 100)}%, ${isOver(st.pct) ? 'melampaui target' : st.pct >= 1 ? 'mencapai target' : 'belum mencapai target'}.` })
+      if (up.length) blocks.push({ mark: '▲', color: C.green, t: `Omzet naik pada ${list(up)}.` })
+      if (down.length) blocks.push({ mark: '▼', color: C.bad, t: `Omzet turun pada ${list(down)}.` })
+      if (!up.length && !down.length) blocks.push({ mark: '•', color: C.muted, t: 'Belum ada bulan pembanding untuk melihat naik atau turun.' })
+      if (filled.length >= 2) {
+        const hi = filled.reduce((x, y) => (y.total > x.total ? y : x))
+        const lo = filled.reduce((x, y) => (y.total < x.total ? y : x))
+        if (hi.mk !== lo.mk) blocks.push({ mark: '•', color: C.muted, t: `Omzet tertinggi di ${monthLabel(hi.mk)}, terendah di ${monthLabel(lo.mk)}.` })
+      }
+    }
+    let ky = 2.45
+    blocks.forEach((bl, j) => {
+      const lines = Math.max(1, Math.ceil(bl.t.length / 24))
+      const h = lines * 0.24 + 0.08
+      els.push(text(`kc-k-${j}`, ix, ky, 0.25, 0.3, bl.mark, { size: 12, bold: true, color: bl.color }))
+      els.push(text(`kc-s-${j}`, ix + 0.28, ky, iw - 0.28, h, bl.t, { size: 11.5, color: C.ink }))
+      ky += h + 0.22
     })
   }
 
