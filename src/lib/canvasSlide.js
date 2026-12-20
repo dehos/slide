@@ -434,8 +434,10 @@ function planSlide(slide, deck, opts = {}) {
   const box = { w: PLAN_CARD.w - 0.5, h: PLAN_CARD.h - 2.45 }
   const sa = saranItems(deck.sales)
   const items = planItems(deck)
-  const gl = sa.length ? planGrid(sa, box.w, box.h) : null
-  const gr = items.length ? planGrid(items, box.w, box.h) : null
+  // deck.planCols = 1 (kartu pantun di slide penutup): pesan turun ke bawah dalam satu kolom, teks memanjang ke samping.
+  const fc = deck.planCols || 0
+  const gl = sa.length && !fc ? planGrid(sa, box.w, box.h) : null
+  const gr = items.length ? planGrid(items, box.w, box.h, null, fc) : null
   const sc = Math.min(gl ? gl.s : 1, gr ? gr.s : 1)
   // Terlalu kecil untuk dibaca di kisi: pakai mode gulir (web saja).
   const scroll = !opts.pptx && sc < PLAN_SCROLL.minS
@@ -449,7 +451,7 @@ function planSlide(slide, deck, opts = {}) {
       els.push(text(`${id}-empty`, bx.x, bx.y + bx.h / 2 - 0.2, bx.w, 0.4, 'Belum ada rencana yang ditulis.', { size: 14, color: C.muted, align: 'center', valign: 'middle' }))
       return
     }
-    const g = scroll ? scrollGrid(list, bx.w) : planGrid(list, bx.w, bx.h, sc)
+    const g = scroll ? scrollGrid(list, bx.w) : planGrid(list, bx.w, bx.h, sc, fc)
     if (opts.pptx) {
       planBubbles(list, g, els, { x: bx.x, y: bx.y }, id)
       if (extra?.typing) planTyping(list, els, id, bx.x, bx.y + bx.h + 0.08, bx.w, 0.4)

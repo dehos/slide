@@ -182,11 +182,12 @@ function splitColumns(hs, rowGap, ncol) {
   return { cols, maxH: r.h }
 }
 
-export function planGrid(items, boxW = 11.29, boxH = 4.76, forceS = null) {
+export function planGrid(items, boxW = 11.29, boxH = 4.76, forceS = null, forceCols = 0) {
   const n = items.length
   const narrow = boxW < 8
-  const ncol = narrow ? (n <= 4 ? 1 : n <= 16 ? 2 : 3) : n <= 3 ? 1 : n <= 6 ? 2 : n <= 15 ? 3 : 4
+  let ncol = narrow ? (n <= 4 ? 1 : n <= 16 ? 2 : 3) : n <= 3 ? 1 : n <= 6 ? 2 : n <= 15 ? 3 : 4
   const gap = narrow ? 0.18 : 0.25
+  if (forceCols) ncol = forceCols
   const colW = (boxW - (ncol - 1) * gap) / ncol
   const geo = (s) => {
     const m = bubbleMetrics(items, colW, s)
