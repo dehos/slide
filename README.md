@@ -11,6 +11,7 @@ Versi tampil di header aplikasi (lencana kecil di samping judul), dibaca dari `"
 
 | Versi | Tanggal | Perubahan |
 | --- | --- | --- |
+| v1.76 | 2026-12-21 | **Kesimpulan di samping kartu grafik** (slide 1-2 brand): kartu Kesimpulan selebar kartu brand berisi persen total, bar, omzet/target, dan capaian per bulan dengan naik/turun; kolom kanan tetap foto + Capaian bulan terakhir |
 | v1.75 | 2026-12-21 | **Sales dengan 1 atau 2 brand cukup 1 slide**: foto + kartu grafik + Kesimpulan (tanpa brand tertinggi/terendah), catatan tetap di bawah; slide Kesimpulan terpisah hanya untuk 3 brand ke atas |
 | v1.74 | 2026-12-21 | **Slide dengan 1 brand**: kartu batang selebar satu kartu pada tampilan 3 brand dan di tengah area (tidak lagi melebar penuh); web dan PPTX |
 | v1.73 | 2026-12-20 | **Batang selebar kolom dan menempel** (tanpa celah antar bulan), ujung atas hampir siku seperti kotak; web dan PPTX |
@@ -94,6 +95,7 @@ Acuan lengkap perilaku aplikasi lama ada di README repo itu. Yang belum dibuat d
 ## Jejak Agen
 Aturan: baca bagian ini sebelum mulai, lalu tinggalkan catatan (terbaru di atas) setelah selesai.
 
+- **2026-12-21 · Agen Claude** (v1.76, kesimpulan di samping grafik): atas permintaan pengguna. **`layout.js`**: slide `merged` membagi area jadi nb+1 kartu selebar tampilan 3 brand (kartu `kc`), kartu kanan selalu "Capaian bulan".
 - **2026-12-21 · Agen Claude** (v1.75, 1 slide untuk 1-2 brand): atas permintaan pengguna. **`deckModel.js`**: `buildSlides` memakai `merged` bila brand < 3 (sebelumnya < 2).
 - **2026-12-21 · Agen Claude** (v1.74, 1 brand): atas permintaan pengguna. **`layout.js`**: bila `nb === 1`, lebar kartu = sepertiga area (seperti 3 brand) dan diletakkan di tengah (`offX`).
 - **2026-12-20 · Agen Claude** (v1.73, batang menempel): atas permintaan pengguna. **`layout.js`**: lebar batang = lebar kolom (`bw = gw`). **`bar3d.js`**: `barRadii` atas 0,04 inci, bawah 0.
