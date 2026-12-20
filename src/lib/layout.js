@@ -405,7 +405,12 @@ function sales(slide, deck) {
     const blocks = []
     if (!filled.length) blocks.push({ mark: '•', color: C.muted, t: 'Belum ada omzet yang terisi untuk sales ini.' })
     else {
-      if (st.pct != null) blocks.push({ mark: '•', color: pctTone(st.pct), t: `Secara keseluruhan capaian ${Math.round(st.pct * 100)}%, ${isOver(st.pct) ? 'melampaui target' : st.pct >= 1 ? 'mencapai target' : 'belum mencapai target'}.` })
+      if (st.pct != null) {
+        // Di atas 75% dianggap bagus.
+        const good = st.pct > 0.75
+        const verdict = isOver(st.pct) ? 'melampaui target' : st.pct >= 1 ? 'mencapai target' : good ? 'tergolong bagus dan mendekati target' : 'masih perlu ditingkatkan'
+        blocks.push({ mark: '•', color: good ? C.green : 'D97706', t: `Secara keseluruhan capaian ${Math.round(st.pct * 100)}%, ${verdict}.` })
+      }
       if (up.length) blocks.push({ mark: '▲', color: C.green, t: `Omzet naik pada ${list(up)}.` })
       if (down.length) blocks.push({ mark: '▼', color: C.bad, t: `Omzet turun pada ${list(down)}.` })
       if (!up.length && !down.length) blocks.push({ mark: '•', color: C.muted, t: 'Belum ada bulan pembanding untuk melihat naik atau turun.' })
