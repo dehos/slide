@@ -29,7 +29,7 @@ export const BAR_SHADOW = { webCss: '0 0.15cqw 0.4cqw rgba(15, 40, 30, 0.14)', b
 export const BAR_PAD = { x: 0.06, top: 0.02, bottom: 0.09 }
 
 // Radius sudut: atas sedikit membulat, bawah hampir siku.
-export const barRadii = (w, h) => ({ top: Math.min(w * 0.5, h), bottom: Math.min(w * 0.16, h) })
+export const barRadii = (w, h) => ({ top: Math.min(0.04, h * 0.5), bottom: 0 })
 
 // Batang 3D ala infografis: muka depan, tutup atas (lebih terang) dan sisi kanan (lebih gelap), semuanya di dalam kotak w x h.
 // Satuan titik mengikuti w dan h yang diberikan (inci di web, piksel di canvas PPTX). Warna batang selalu biru, tidak lagi

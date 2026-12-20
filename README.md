@@ -11,6 +11,7 @@ Versi tampil di header aplikasi (lencana kecil di samping judul), dibaca dari `"
 
 | Versi | Tanggal | Perubahan |
 | --- | --- | --- |
+| v1.73 | 2026-12-20 | **Batang selebar kolom dan menempel** (tanpa celah antar bulan), ujung atas hampir siku seperti kotak; web dan PPTX |
 | v1.72 | 2026-12-20 | **Batang gaya modern**: biru bergradasi lembut, ujung atas membulat penuh, kilau tipis di kiri dan cahaya biru di bawah (menggantikan 3D bersisi kaku v1.71); web dan PPTX |
 | v1.71 | 2026-12-20 | **Batang 3D biru ala infografis** (muka depan, tutup atas terang, sisi kanan gelap) menggantikan batang merah sampai hijau; bar target horizontal juga selalu biru (web dan PPTX) |
 | v1.70 | 2026-12-20 | **PPTX tanpa indikator "mengetik"** di slide Rencana dan penutup (tetap ada di web) |
@@ -91,6 +92,7 @@ Acuan lengkap perilaku aplikasi lama ada di README repo itu. Yang belum dibuat d
 ## Jejak Agen
 Aturan: baca bagian ini sebelum mulai, lalu tinggalkan catatan (terbaru di atas) setelah selesai.
 
+- **2026-12-20 · Agen Claude** (v1.73, batang menempel): atas permintaan pengguna. **`layout.js`**: lebar batang = lebar kolom (`bw = gw`). **`bar3d.js`**: `barRadii` atas 0,04 inci, bawah 0.
 - **2026-12-20 · Agen Claude** (v1.72, batang modern): atas masukan pengguna ("kurang modern"). **`bar3d.js`**: `barPalette` baru (top/bottom/glow), `barRadii` membulat penuh. **`SlideView.jsx`**, **`exportPptx.js`**: kembali memakai satu muka bergradasi tegak dengan kilau; SVG 3 muka dihapus.
 - **2026-12-20 · Agen Claude** (v1.71, batang 3D biru): atas permintaan pengguna (gambar acuan infografis). **`bar3d.js`**: `BAR_BLUE`, `barFaces`, `barFaceColors`. **`layout.js`**: `pctFill` selalu biru. **`SlideView.jsx`**: batang solid digambar SVG 3 muka. **`exportPptx.js`**: gambar PNG batang memakai 3 muka yang sama (belum diuji di PowerPoint asli). Warna pil persen, angka persen, dan cincin donat masih mengikuti persen.
 - **2026-12-20 · Agen Claude** (v1.70, PPTX tanpa mengetik): atas permintaan pengguna. **`canvasSlide.js`**: `planTyping` tidak lagi dipanggil untuk PPTX; animasi gelembung tetap.

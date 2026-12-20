@@ -344,7 +344,7 @@ function sales(slide, deck) {
       els.push(text(`empty-${i}`, innerX, 3.6, innerW, 0.3, 'Belum ada omzet', { size: 10, color: C.muted, align: 'center', valign: 'middle' }))
     }
     const gw = innerW / m
-    const bw = Math.max(0.14, Math.min(0.9, gw * 0.5))
+    const bw = Math.max(0.14, gw) // batang selebar kolom: antar bulan menempel tanpa celah
     const pillSize = 9
     const pillH = 0.22
     const lineSize = gw < 0.5 ? 7.5 : 9
