@@ -330,7 +330,7 @@ function planBubbles(items, grid, els, origin) {
 
 // Header ala WhatsApp: bilah hijau, avatar bulat putih berhuruf awal, judul dan keterangan.
 const WA_HEAD = '008069'
-function waHeader(els, id, x, y, w, title, sub, letter, round) {
+function waHeader(els, id, x, y, w, title, sub, letter, round, pptx) {
   els.push({ type: 'rect', id: `${id}-bar`, x, y, w, h: 0.95, fill: WA_HEAD, alpha: 1, radius: round ? 0.25 : 0 })
   if (round) els.push({ type: 'rect', id: `${id}-pat`, x, y: y + 0.5, w, h: 0.45, fill: WA_HEAD, alpha: 1 })
   els.push({ type: 'rect', id: `${id}-av`, x: x + 0.28, y: y + 0.17, w: 0.62, h: 0.62, fill: 'FFFFFF', alpha: 1, radius: 0.31 })
@@ -338,7 +338,14 @@ function waHeader(els, id, x, y, w, title, sub, letter, round) {
   const lw = 0.44
   els.push({ type: 'photo', id: `${id}-logo`, x: x + 0.28 + (0.62 - lw) / 2, y: y + 0.17 + (0.62 - lw / DHOUSE_LOGO_RATIO) / 2, w: lw, h: lw / DHOUSE_LOGO_RATIO, src: DHOUSE_LOGO })
   els.push(text(`${id}-t`, x + 1.08, y + 0.14, w - 1.3, 0.4, title, { size: 17, bold: true, color: 'FFFFFF', valign: 'middle' }))
-  els.push(text(`${id}-s`, x + 1.08, y + 0.53, w - 1.3, 0.28, sub, { size: 11, color: 'D9F2EC', valign: 'middle' }))
+  // Sub judul: daftar nama anggota satu baris. Web memudar di ujung kanan seperti header grup WhatsApp;
+  // PPTX tidak bisa memudar, jadi dipotong di koma terakhir yang muat dan diakhiri "…".
+  let subText = sub
+  if (pptx) {
+    const maxChars = Math.floor((w - 1.3) / 0.075)
+    if (sub.length > maxChars) subText = `${sub.slice(0, maxChars).replace(/,[^,]*$/, '')}, …`
+  }
+  els.push(text(`${id}-s`, x + 1.08, y + 0.53, w - 1.3, 0.28, subText, { size: 11, color: 'D9F2EC', valign: 'middle', fade: !pptx }))
 }
 
 // Foto sales (jika ada) untuk avatar bulat di chat, dicari lewat nama.
@@ -371,7 +378,7 @@ function planSlide(slide, deck, opts = {}) {
 
   const panel = (id, x0, title, list, letter, elId, delay) => {
     els.push({ type: 'rect', id: `${id}-card`, doodle: true, x: x0, y: PLAN_CARD.y, w: PLAN_CARD.w, h: PLAN_CARD.h, fill: PLAN_BG, alpha: 1, line: 'FFFFFF', lineAlpha: 0.9, radius: 0.25, shadow: true })
-    waHeader(els, `${id}-h`, x0, PLAN_CARD.y, PLAN_CARD.w, title, list.length ? `${list.length} sales` : 'Belum ada sales', letter, true)
+    waHeader(els, `${id}-h`, x0, PLAN_CARD.y, PLAN_CARD.w, title, list.length ? list.map((r) => r.sales).join(', ') : 'Belum ada sales', letter, true, opts.pptx)
     const bx = { x: x0 + 0.25, y: PLAN_CARD.y + 1.15, ...box }
     if (!list.length) {
       els.push(text(`${id}-empty`, bx.x, bx.y + bx.h / 2 - 0.2, bx.w, 0.4, 'Belum ada rencana yang ditulis.', { size: 14, color: C.muted, align: 'center', valign: 'middle' }))

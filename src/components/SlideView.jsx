@@ -299,9 +299,11 @@ function renderEl(e, lite, cls, z) {
         color: `#${e.color}`,
         fontWeight: e.bold ? 700 : 400,
         overflow: 'hidden',
+        // fade: satu baris yang memudar di ujung kanan (seperti daftar anggota di header grup WhatsApp)
+        ...(e.fade ? { WebkitMaskImage: 'linear-gradient(to right, #000 80%, transparent)', maskImage: 'linear-gradient(to right, #000 80%, transparent)' } : {}),
       }}
     >
-      <div style={{ width: '100%', textAlign: e.align || 'left', whiteSpace: 'pre-wrap' }}>{content}</div>
+      <div style={{ width: '100%', textAlign: e.align || 'left', whiteSpace: e.fade ? 'nowrap' : 'pre-wrap' }}>{content}</div>
     </div>
   )
 }
