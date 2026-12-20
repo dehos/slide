@@ -456,7 +456,7 @@ function planSlide(slide, deck, opts = {}) {
     const g = scroll ? scrollGrid(list, bx.w) : planGrid(list, bx.w, bx.h, id === 'sa' && gl ? Math.min(gl.s, 0.9) : sc, fc)
     if (opts.pptx) {
       planBubbles(list, g, els, { x: bx.x, y: bx.y }, id, avatars)
-      if (extra?.typing) planTyping(list, els, id, bx.x, bx.y + bx.h + 0.08, bx.w, 0.4)
+      // Indikator "mengetik" tidak dimasukkan ke PPTX (hanya di web).
     }
     else els.push({ type: 'chat', id: elId, ...bx, items: list, grid: g, avatars, delay: scroll ? null : delay, ...(extra || {}), ...(extra?.typing ? { typing: { x: bx.x, y: bx.y + bx.h + 0.08, w: bx.w, h: 0.4 } } : {}) })
   }
