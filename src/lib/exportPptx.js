@@ -1,6 +1,6 @@
 import { buildSlides } from './deckModel'
 import { FONT, H, ORB, W, layoutSlide } from './layout'
-import { BAR_PAD, BAR_SHADOW, barFaceColors, barFaces, barPalette, barRadii, rgbStr } from './bar3d'
+import { BAR_PAD, barPalette, barRadii, rgbStr } from './bar3d'
 import { MORPH_PPT_MS, morphName } from './morph'
 import { PLAN_ANIM } from './chat'
 import { DOODLE } from './doodle'
@@ -87,34 +87,24 @@ function barData(e) {
     g.lineWidth = 1.5
     g.stroke()
   } else {
-    // Batang 3D: muka depan (gradasi tegak), tutup atas terang, sisi kanan gelap; bayangan tipis.
-    const f = barFaces(w, h)
-    const fc = barFaceColors(e.color)
-    const poly = (pts) => {
-      g.beginPath()
-      pts.forEach(([px, py], i) => (i ? g.lineTo(x + px, y + py) : g.moveTo(x + px, y + py)))
-      g.closePath()
-    }
+    // Batang modern: gradasi tegak, kilau tipis di kiri, cahaya berwarna di bawah (sama dengan web).
+    const p = barPalette(e.color)
     g.globalAlpha = e.kind === 'flat' ? 0.8 : 1
     g.save()
-    g.shadowColor = 'rgba(15, 40, 80, 0.25)'
-    g.shadowBlur = BAR_SHADOW.blurIn * S
-    g.shadowOffsetY = BAR_SHADOW.offsetIn * S
-    poly(f.front)
-    g.fillStyle = rgbStr(fc.front[1])
-    g.fill()
-    g.restore()
-    const body = g.createLinearGradient(0, y + f.d, 0, y + h)
-    body.addColorStop(0, rgbStr(fc.front[0]))
-    body.addColorStop(1, rgbStr(fc.front[1]))
-    poly(f.front)
+    g.shadowColor = rgbStr(p.glow, 0.32)
+    g.shadowBlur = 0.08 * S
+    g.shadowOffsetY = 0.03 * S
+    const body = g.createLinearGradient(0, y, 0, y + h)
+    body.addColorStop(0, rgbStr(p.top))
+    body.addColorStop(1, rgbStr(p.bottom))
     g.fillStyle = body
     g.fill()
-    poly(f.side)
-    g.fillStyle = rgbStr(fc.side)
-    g.fill()
-    poly(f.top)
-    g.fillStyle = rgbStr(fc.top)
+    g.restore()
+    const sheen = g.createLinearGradient(x, 0, x + w, 0)
+    sheen.addColorStop(0, 'rgba(255, 255, 255, 0.30)')
+    sheen.addColorStop(0.28, 'rgba(255, 255, 255, 0.08)')
+    sheen.addColorStop(0.46, 'rgba(255, 255, 255, 0)')
+    g.fillStyle = sheen
     g.fill()
     g.globalAlpha = 1
   }
