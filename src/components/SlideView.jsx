@@ -134,8 +134,8 @@ function barStyle(e, box, lite) {
 // mengurangi animasi langsung melihat semuanya. Pointer-events none: ketukan tetap sampai ke slide.
 const DOODLE = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='640' viewBox='0 0 640 640' fill='none' stroke='%238a7350' stroke-opacity='.26' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg transform='translate%28355 572%29 rotate%2822%29 scale%281.08%29'%3E%3Ccircle r='9'/%3E%3Cpath d='M-4-2v1M4-2v1M-5 3c3 4 7 4 10 0'/%3E%3C/g%3E%3Cg transform='translate%2849 605%29 rotate%2811%29 scale%281.50%29'%3E%3Cpath d='M-7 5c2-2 2-5 2-8a5 5 0 0110 0c0 3 0 6 2 8zM-2 8a2 2 0 004 0'/%3E%3C/g%3E%3Cg transform='translate%28117 33%29 rotate%28-31%29 scale%281.30%29'%3E%3Cpath d='M-10-5h4l2-3h8l2 3h4v13h-20z'/%3E%3Ccircle cy='1' r='4'/%3E%3C/g%3E%3Cg transform='translate%28166 40%29 rotate%28-4%29 scale%281.13%29'%3E%3Ccircle r='2.2'/%3E%3Ccircle cy='-6' r='3.6'/%3E%3Ccircle cx='5.7' cy='-1.9' r='3.6'/%3E%3Ccircle cx='3.5' cy='4.9' r='3.6'/%3E%3Ccircle cx='-3.5' cy='4.9' r='3.6'/%3E%3Ccircle cx='-5.7' cy='-1.9' r='3.6'/%3E%3C/g%3E%3Cg transform='translate%28331 403%29 rotate%2811%29 scale%281.37%29'%3E%3Cpath d='M0 8C-12-1-8-11-3-9 -1-8 0-6 0-5 0-6 1-8 3-9 8-11 12-1 0 8z'/%3E%3C/g%3E%3Cg transform='translate%28188 615%29 rotate%2824%29 scale%281.42%29'%3E%3Cpath d='M-8 8C-9-2-2-9 9-9 9 2 2 9-8 8zM-8 8L2-2'/%3E%3C/g%3E%3Cg transform='translate%28211 160%29 rotate%28-30%29 scale%281.24%29'%3E%3Crect x='-6' y='-10' width='12' height='20' rx='2.5'/%3E%3Cpath d='M-2 7h4'/%3E%3C/g%3E%3Cg transform='translate%28261 525%29 rotate%2832%29 scale%281.30%29'%3E%3Cpath d='M0 3C-9-1-7-11 0-11S9-1 0 3zM0 3l-2 3h4zM0 6c-2 3 2 5 0 8'/%3E%3C/g%3E%3Cg transform='translate%2826 149%29 rotate%28-2%29 scale%281.54%29'%3E%3Cpath d='M-10 0l20-8-7 16-4-6zM-1 2l11-10'/%3E%3C/g%3E%3Cg transform='translate%28260 69%29 rotate%2819%29 scale%281.48%29'%3E%3Cpath d='M0-9l2.6 5.6 6 .7-4.4 4.1 1.2 6L0 4.4-5.4 7.4l1.2-6-4.4-4.1 6-.7z'/%3E%3C/g%3E%3Cg transform='translate%2874 220%29 rotate%2818%29 scale%281.33%29'%3E%3Cpath d='M-9-7h18a3 3 0 013 3v7a3 3 0 01-3 3H-1l-6 5v-5h-2a3 3 0 01-3-3v-7a3 3 0 013-3z'/%3E%3Cpath d='M-5-2h10M-5 2h6'/%3E%3C/g%3E%3Cg transform='translate%28169 82%29 rotate%2821%29 scale%280.97%29'%3E%3Cpath d='M-8-4h14v8a5 5 0 01-5 5h-4a5 5 0 01-5-5zM6-2h3a3 3 0 010 6H6M-4-9c-1 2 1 3 0 5M1-9c-1 2 1 3 0 5'/%3E%3C/g%3E%3Cg transform='translate%28355 289%29 rotate%2816%29 scale%281.03%29'%3E%3Crect x='-9' y='-3' width='18' height='12'/%3E%3Cpath d='M-10-3h20v-4h-20zM0-7v16M0-7c-3-5-8-4-6 0M0-7c3-5 8-4 6 0'/%3E%3C/g%3E%3Cg transform='translate%28406 91%29 rotate%28-20%29 scale%281.09%29'%3E%3Cpath d='M-5-8c0 5 1 8 5 9 4-1 5-4 5-9l-3 3-2-4-2 4zM0 1v10M0 8c-3 0-5-2-5-4M0 8c3 0 5-2 5-4'/%3E%3C/g%3E%3Cg transform='translate%28600 501%29 rotate%2827%29 scale%281.10%29'%3E%3Cpath d='M-3 8V-7l10-2V5'/%3E%3Ccircle cx='-6' cy='8' r='3'/%3E%3Ccircle cx='4' cy='6' r='3'/%3E%3C/g%3E%3Cg transform='translate%28176 482%29 rotate%28-26%29 scale%281.19%29'%3E%3Cpath d='M-3 8V-7l10-2V5'/%3E%3Ccircle cx='-6' cy='8' r='3'/%3E%3Ccircle cx='4' cy='6' r='3'/%3E%3C/g%3E%3Cg transform='translate%28517 104%29 rotate%289%29 scale%281.24%29'%3E%3Cpath d='M-7 5c2-2 2-5 2-8a5 5 0 0110 0c0 3 0 6 2 8zM-2 8a2 2 0 004 0'/%3E%3C/g%3E%3Cg transform='translate%28158 386%29 rotate%28-24%29 scale%281.26%29'%3E%3Cpath d='M0-9l2.6 5.6 6 .7-4.4 4.1 1.2 6L0 4.4-5.4 7.4l1.2-6-4.4-4.1 6-.7z'/%3E%3C/g%3E%3Cg transform='translate%28310 70%29 rotate%28-27%29 scale%281.05%29'%3E%3Ccircle r='2.2'/%3E%3Ccircle cy='-6' r='3.6'/%3E%3Ccircle cx='5.7' cy='-1.9' r='3.6'/%3E%3Ccircle cx='3.5' cy='4.9' r='3.6'/%3E%3Ccircle cx='-3.5' cy='4.9' r='3.6'/%3E%3Ccircle cx='-5.7' cy='-1.9' r='3.6'/%3E%3C/g%3E%3Cg transform='translate%28100 308%29 rotate%288%29 scale%281.49%29'%3E%3Crect x='-9' y='-3' width='18' height='12'/%3E%3Cpath d='M-10-3h20v-4h-20zM0-7v16M0-7c-3-5-8-4-6 0M0-7c3-5 8-4 6 0'/%3E%3C/g%3E%3Cg transform='translate%28148 568%29 rotate%28-30%29 scale%281.18%29'%3E%3Cpath d='M-5-8c0 5 1 8 5 9 4-1 5-4 5-9l-3 3-2-4-2 4zM0 1v10M0 8c-3 0-5-2-5-4M0 8c3 0 5-2 5-4'/%3E%3C/g%3E%3Cg transform='translate%28459 333%29 rotate%286%29 scale%281.35%29'%3E%3Cpath d='M-10 0l20-8-7 16-4-6zM-1 2l11-10'/%3E%3C/g%3E%3Cg transform='translate%28305 236%29 rotate%28-33%29 scale%281.32%29'%3E%3Cpath d='M-9-7h18a3 3 0 013 3v7a3 3 0 01-3 3H-1l-6 5v-5h-2a3 3 0 01-3-3v-7a3 3 0 013-3z'/%3E%3Cpath d='M-5-2h10M-5 2h6'/%3E%3C/g%3E%3Cg transform='translate%2868 64%29 rotate%28-25%29 scale%281.21%29'%3E%3Cpath d='M-8-4h14v8a5 5 0 01-5 5h-4a5 5 0 01-5-5zM6-2h3a3 3 0 010 6H6M-4-9c-1 2 1 3 0 5M1-9c-1 2 1 3 0 5'/%3E%3C/g%3E%3Cg transform='translate%28581 462%29 rotate%2832%29 scale%280.97%29'%3E%3Ccircle r='9'/%3E%3Cpath d='M-4-2v1M4-2v1M-5 3c3 4 7 4 10 0'/%3E%3C/g%3E%3Cg transform='translate%28533 585%29 rotate%28-0%29 scale%280.94%29'%3E%3Cpath d='M0 8C-12-1-8-11-3-9 -1-8 0-6 0-5 0-6 1-8 3-9 8-11 12-1 0 8z'/%3E%3C/g%3E%3Cg transform='translate%28417 248%29 rotate%28-30%29 scale%280.92%29'%3E%3Cpath d='M-10-5h4l2-3h8l2 3h4v13h-20z'/%3E%3Ccircle cy='1' r='4'/%3E%3C/g%3E%3Cg transform='translate%2890 175%29 rotate%28-12%29 scale%281.08%29'%3E%3Cpath d='M-8 8C-9-2-2-9 9-9 9 2 2 9-8 8zM-8 8L2-2'/%3E%3C/g%3E%3Cg transform='translate%28344 331%29 rotate%28-13%29 scale%281.24%29'%3E%3Cpath d='M0 3C-9-1-7-11 0-11S9-1 0 3zM0 3l-2 3h4zM0 6c-2 3 2 5 0 8'/%3E%3C/g%3E%3Cg transform='translate%28487 416%29 rotate%2828%29 scale%281.11%29'%3E%3Crect x='-6' y='-10' width='12' height='20' rx='2.5'/%3E%3Cpath d='M-2 7h4'/%3E%3C/g%3E%3Cg transform='translate%28108 386%29 rotate%28-8%29 scale%281.34%29'%3E%3Ccircle r='2.2'/%3E%3Ccircle cy='-6' r='3.6'/%3E%3Ccircle cx='5.7' cy='-1.9' r='3.6'/%3E%3Ccircle cx='3.5' cy='4.9' r='3.6'/%3E%3Ccircle cx='-3.5' cy='4.9' r='3.6'/%3E%3Ccircle cx='-5.7' cy='-1.9' r='3.6'/%3E%3C/g%3E%3Cg transform='translate%28211 105%29 rotate%2824%29 scale%281.28%29'%3E%3Cpath d='M-7 5c2-2 2-5 2-8a5 5 0 0110 0c0 3 0 6 2 8zM-2 8a2 2 0 004 0'/%3E%3C/g%3E%3Cg transform='translate%28445 585%29 rotate%28-23%29 scale%281.28%29'%3E%3Cpath d='M-8 8C-9-2-2-9 9-9 9 2 2 9-8 8zM-8 8L2-2'/%3E%3C/g%3E%3Cg transform='translate%28395 316%29 rotate%2824%29 scale%281.15%29'%3E%3Cpath d='M0 8C-12-1-8-11-3-9 -1-8 0-6 0-5 0-6 1-8 3-9 8-11 12-1 0 8z'/%3E%3C/g%3E%3Cg transform='translate%28543 46%29 rotate%285%29 scale%281.15%29'%3E%3Cpath d='M-10-5h4l2-3h8l2 3h4v13h-20z'/%3E%3Ccircle cy='1' r='4'/%3E%3C/g%3E%3Cg transform='translate%28493 34%29 rotate%28-3%29 scale%281.05%29'%3E%3Cpath d='M-5-8c0 5 1 8 5 9 4-1 5-4 5-9l-3 3-2-4-2 4zM0 1v10M0 8c-3 0-5-2-5-4M0 8c3 0 5-2 5-4'/%3E%3C/g%3E%3Cg transform='translate%28517 163%29 rotate%28-32%29 scale%280.96%29'%3E%3Cpath d='M0 3C-9-1-7-11 0-11S9-1 0 3zM0 3l-2 3h4zM0 6c-2 3 2 5 0 8'/%3E%3C/g%3E%3Cg transform='translate%2828 303%29 rotate%28-22%29 scale%281.21%29'%3E%3Cpath d='M-9-7h18a3 3 0 013 3v7a3 3 0 01-3 3H-1l-6 5v-5h-2a3 3 0 01-3-3v-7a3 3 0 013-3z'/%3E%3Cpath d='M-5-2h10M-5 2h6'/%3E%3C/g%3E%3Cg transform='translate%28228 437%29 rotate%288%29 scale%281.18%29'%3E%3Cpath d='M-8-4h14v8a5 5 0 01-5 5h-4a5 5 0 01-5-5zM6-2h3a3 3 0 010 6H6M-4-9c-1 2 1 3 0 5M1-9c-1 2 1 3 0 5'/%3E%3C/g%3E%3Cg transform='translate%28563 247%29 rotate%2827%29 scale%281.32%29'%3E%3Cpath d='M-3 8V-7l10-2V5'/%3E%3Ccircle cx='-6' cy='8' r='3'/%3E%3Ccircle cx='4' cy='6' r='3'/%3E%3C/g%3E%3Cg transform='translate%28582 299%29 rotate%28-21%29 scale%281.42%29'%3E%3Ccircle r='9'/%3E%3Cpath d='M-4-2v1M4-2v1M-5 3c3 4 7 4 10 0'/%3E%3C/g%3E%3Cg transform='translate%28214 562%29 rotate%28-11%29 scale%281.50%29'%3E%3Crect x='-6' y='-10' width='12' height='20' rx='2.5'/%3E%3Cpath d='M-2 7h4'/%3E%3C/g%3E%3Cg transform='translate%28285 350%29 rotate%28-1%29 scale%281.19%29'%3E%3Cpath d='M-10 0l20-8-7 16-4-6zM-1 2l11-10'/%3E%3C/g%3E%3Cg transform='translate%28127 223%29 rotate%28-25%29 scale%281.47%29'%3E%3Cpath d='M0-9l2.6 5.6 6 .7-4.4 4.1 1.2 6L0 4.4-5.4 7.4l1.2-6-4.4-4.1 6-.7z'/%3E%3C/g%3E%3Cg transform='translate%28330 453%29 rotate%2813%29 scale%281.24%29'%3E%3Crect x='-9' y='-3' width='18' height='12'/%3E%3Cpath d='M-10-3h20v-4h-20zM0-7v16M0-7c-3-5-8-4-6 0M0-7c3-5 8-4 6 0'/%3E%3C/g%3E%3Cg transform='translate%28154 336%29 rotate%28-21%29 scale%281.13%29'%3E%3Cpath d='M-10-5h4l2-3h8l2 3h4v13h-20z'/%3E%3Ccircle cy='1' r='4'/%3E%3C/g%3E%3Cg transform='translate%28386 25%29 rotate%2833%29 scale%28.7%29'%3E%3Cpath d='M0-5v10M-5 0h10'/%3E%3C/g%3E%3Cg transform='translate%28580 347%29 rotate%2831%29 scale%28.7%29'%3E%3Cpath d='M0-5v10M-5 0h10'/%3E%3C/g%3E%3Cg transform='translate%2866 112%29 rotate%2826%29 scale%28.7%29'%3E%3Ccircle r='1.6'/%3E%3C/g%3E%3Cg transform='translate%28260 162%29 rotate%288%29 scale%28.7%29'%3E%3Ccircle r='1.6'/%3E%3C/g%3E%3Cg transform='translate%28592 582%29 rotate%286%29 scale%28.7%29'%3E%3Ccircle r='1.6'/%3E%3C/g%3E%3Cg transform='translate%28585 89%29 rotate%282%29 scale%28.7%29'%3E%3Cpath d='M0-5v10M-5 0h10'/%3E%3C/g%3E%3Cg transform='translate%28129 150%29 rotate%2820%29 scale%28.7%29'%3E%3Ccircle r='1.6'/%3E%3C/g%3E%3Cg transform='translate%28460 161%29 rotate%286%29 scale%28.7%29'%3E%3Ccircle r='1.6'/%3E%3C/g%3E%3Cg transform='translate%28540 397%29 rotate%2844%29 scale%28.7%29'%3E%3Cpath d='M0-5v10M-5 0h10'/%3E%3C/g%3E%3Cg transform='translate%28242 266%29 rotate%2834%29 scale%28.7%29'%3E%3Cpath d='M0-5v10M-5 0h10'/%3E%3C/g%3E%3Cg transform='translate%28470 514%29 rotate%2820%29 scale%28.7%29'%3E%3Cpath d='M0-5v10M-5 0h10'/%3E%3C/g%3E%3Cg transform='translate%28129 494%29 rotate%286%29 scale%28.7%29'%3E%3Cpath d='M0-5v10M-5 0h10'/%3E%3C/g%3E%3Cg transform='translate%2869 527%29 rotate%2834%29 scale%28.7%29'%3E%3Ccircle r='1.6'/%3E%3C/g%3E%3Cg transform='translate%28612 80%29 rotate%2832%29 scale%28.7%29'%3E%3Ccircle r='1.6'/%3E%3C/g%3E%3Cg transform='translate%28631 528%29 rotate%2830%29 scale%28.7%29'%3E%3Cpath d='M0-5v10M-5 0h10'/%3E%3C/g%3E%3Cg transform='translate%2874 31%29 rotate%289%29 scale%28.7%29'%3E%3Ccircle r='1.6'/%3E%3C/g%3E%3Cg transform='translate%28126 80%29 rotate%2810%29 scale%28.7%29'%3E%3Cpath d='M0-5v10M-5 0h10'/%3E%3C/g%3E%3Cg transform='translate%28626 586%29 rotate%2837%29 scale%28.7%29'%3E%3Cpath d='M0-5v10M-5 0h10'/%3E%3C/g%3E%3Cg transform='translate%28296 485%29 rotate%2825%29 scale%28.7%29'%3E%3Ccircle r='1.6'/%3E%3C/g%3E%3Cg transform='translate%28276 383%29 rotate%2840%29 scale%28.7%29'%3E%3Cpath d='M0-5v10M-5 0h10'/%3E%3C/g%3E%3Cg transform='translate%28445 535%29 rotate%2826%29 scale%28.7%29'%3E%3Cpath d='M0-5v10M-5 0h10'/%3E%3C/g%3E%3Cg transform='translate%28261 130%29 rotate%286%29 scale%28.7%29'%3E%3Cpath d='M0-5v10M-5 0h10'/%3E%3C/g%3E%3Cg transform='translate%28328 18%29 rotate%2845%29 scale%28.7%29'%3E%3Cpath d='M0-5v10M-5 0h10'/%3E%3C/g%3E%3Cg transform='translate%28594 363%29 rotate%2832%29 scale%28.7%29'%3E%3Cpath d='M0-5v10M-5 0h10'/%3E%3C/g%3E%3C/svg%3E"
 
-function ChatAvatar({ name, src, size }) {
-  const base = { flex: 'none', width: size, height: size, borderRadius: '50%', marginRight: `${(0.12 / W) * 100}cqw`, boxShadow: '0 1px 2px rgba(0,0,0,0.18)' }
+function ChatAvatar({ name, src, size, noMargin }) {
+  const base = { flex: 'none', width: size, height: size, borderRadius: '50%', marginRight: noMargin ? 0 : `${(0.12 / W) * 100}cqw`, boxShadow: '0 1px 2px rgba(0,0,0,0.18)' }
   if (src) {
     return <div style={{ ...base, backgroundImage: `url(${src})`, backgroundSize: 'cover', backgroundPosition: 'center top', backgroundColor: '#fff' }} />
   }
@@ -199,8 +199,14 @@ const chatSub = (f) => {
   return () => chatSubs.delete(f)
 }
 
-function ChatTypingRow({ e, names, z }) {
+// Indikator "mengetik" ala WhatsApp: avatar sales yang antre (bertumpuk) + gelembung putih "Nama mengetik" dengan tiga titik melompat.
+function ChatTypingRow({ e, queue, z }) {
   const t = e.typing
+  const cw = (v) => `${(v / W) * 100}cqw`
+  const av = 0.34
+  const shownAv = queue.slice(0, 6)
+  const names = queue.map((r) => r.sales)
+  const label = names.length <= 3 ? names.join(', ') : `${names.slice(0, 2).join(', ')} dan ${names.length - 2} lainnya`
   return (
     <div
       style={{
@@ -215,29 +221,36 @@ function ChatTypingRow({ e, names, z }) {
         pointerEvents: 'none',
       }}
     >
-      <style>{'@keyframes wa-dot{0%,60%,100%{opacity:.25}30%{opacity:1}}'}</style>
+      <style>{'@keyframes wa-dot{0%,60%,100%{transform:translateY(0);opacity:.45}30%{transform:translateY(-0.45cqw);opacity:1}}'}</style>
+      <div style={{ display: 'flex', flex: 'none', marginRight: cw(0.1) }}>
+        {shownAv.map((r, i) => (
+          <div key={r.id} style={{ marginLeft: i ? cw(-0.12) : 0, border: '0.2cqw solid #fff', borderRadius: '50%', display: 'flex', zIndex: 10 - i }}>
+            <ChatAvatar name={r.sales} src={e.avatars?.[String(r.sales || '').trim().toLowerCase()]} size={cw(av)} noMargin />
+          </div>
+        ))}
+      </div>
       <div
         style={{
           display: 'flex',
           alignItems: 'center',
           gap: '0.8cqw',
-          maxWidth: '100%',
-          boxSizing: 'border-box',
           minWidth: 0,
+          boxSizing: 'border-box',
           background: '#FFFFFF',
-          borderRadius: '2cqw',
-          padding: '0.45cqw 1.2cqw',
-          boxShadow: '0 1px 1px rgba(0,0,0,.13)',
-          fontSize: '1.25cqw',
-          color: '#667781',
+          borderRadius: '0.5cqw 2cqw 2cqw 2cqw',
+          padding: '0.5cqw 1.3cqw',
+          boxShadow: '0 1px 2px rgba(0,0,0,.13)',
+          fontSize: '1.3cqw',
+          fontWeight: 600,
+          color: '#008069',
         }}
       >
-        <span style={{ display: 'inline-flex', gap: '0.3cqw', flex: 'none' }}>
+        <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0 }}>{label} mengetik</span>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35cqw', flex: 'none' }}>
           {[0, 1, 2].map((i) => (
-            <span key={i} style={{ width: '0.6cqw', height: '0.6cqw', borderRadius: '50%', background: '#667781', animation: `wa-dot 1.2s ${i * 0.2}s infinite` }} />
+            <span key={i} style={{ width: '0.65cqw', height: '0.65cqw', borderRadius: '50%', background: '#8696A0', animation: `wa-dot 1.1s ${i * 0.18}s infinite ease-in-out` }} />
           ))}
         </span>
-        <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0 }}>{names.join(', ')} sedang mengetik…</span>
       </div>
     </div>
   )
@@ -271,10 +284,10 @@ function ChatEl({ e, box, cls, lite }) {
   }, [instant, ready, shown, total, items])
   const cw = (v) => `${(v / W) * 100}cqw`
   if (!g) return null
-  const queue = e.typing && !instant && shown < total ? items.slice(shown).map((r) => r.sales) : []
+  const queue = e.typing && !instant && shown < total ? items.slice(shown) : []
   return (
     <>
-    {queue.length > 0 && <ChatTypingRow e={e} names={queue} z={box.zIndex} />}
+    {queue.length > 0 && <ChatTypingRow e={e} queue={queue} z={box.zIndex} />}
     <div className={cls} style={{ ...box, display: 'flex', gap: cw(g.gap), overflow: 'hidden', pointerEvents: 'none' }}>
       {g.cols.map((idx, c) => (
         <div key={c} style={{ width: cw(g.colW), flex: 'none', display: 'flex', flexDirection: 'column', gap: cw(g.rowGap) }}>
