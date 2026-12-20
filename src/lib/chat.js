@@ -114,7 +114,7 @@ export function bubbleMetrics(items, colW, s) {
   const bubbleW = colW - av - 0.12
   const inner = bubbleW - 0.4 * s
   // Lebar huruf rata-rata sekitar 0,1 inci per skala (dipakai 0,105 sebagai pengaman); baris dipotong per kata seperti di browser (bukan per huruf).
-  const cpl = Math.max(8, Math.floor(inner / (0.105 * s)))
+  const cpl = Math.max(8, Math.floor(inner / (0.112 * s)))
   const countLines = (para) => {
     let lines = 1
     let len = 0
@@ -189,7 +189,7 @@ export function planGrid(items, boxW = 11.29, boxH = 4.76, forceS = null) {
   const geo = (s) => {
     const m = bubbleMetrics(items, colW, s)
     const { cols, maxH } = splitColumns(m.hs, m.rowGap, ncol)
-    return { ...m, cols, fit: maxH <= boxH * 0.95 }
+    return { ...m, cols, fit: maxH <= boxH * 0.9 }
   }
   if (forceS) return { colW, gap, boxH, ...geo(forceS) }
   let g = geo(0.99)

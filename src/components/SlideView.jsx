@@ -329,7 +329,7 @@ function ChatEl({ e, box, cls, lite }) {
   return (
     <>
     {queue.length > 0 && <ChatTypingRow e={e} queue={queue} z={box.zIndex} />}
-    <div className={cls} style={{ ...box, display: 'flex', gap: cw(g.gap), overflow: 'hidden', pointerEvents: 'none' }}>
+    <div className={cls} style={{ ...box, display: 'flex', gap: cw(g.gap), overflow: 'visible', pointerEvents: 'none' }}>
       {g.cols.map((idx, c) => (
         <div key={c} style={{ width: cw(g.colW), flex: 'none', display: 'flex', flexDirection: 'column', gap: cw(g.rowGap) }}>
           {idx.map((i) => (
