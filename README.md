@@ -11,6 +11,7 @@ Versi tampil di header aplikasi (lencana kecil di samping judul), dibaca dari `"
 
 | Versi | Tanggal | Perubahan |
 | --- | --- | --- |
+| v1.67 | 2026-12-20 | **Masukan dan saran: 4 poin saja** (bukan per sales) tentang izin keluar 20 menit agar ditinjau kembali, indikator mengetik di panel ini dihilangkan; sub judul tetap daftar nama anggota |
 | v1.65 | 2026-12-20 | **Bubble Masukan dan saran tanpa avatar dan tanpa ruang nama**: gelembung selebar kolom, teks langsung di atas, jam kecil di kanan bawah (web dan PPTX) |
 | v1.63 | 2026-12-20 | **Bubble Masukan dan saran tanpa nama sales** (avatar dan jam tetap), di web dan PPTX |
 | v1.62 | 2026-12-20 | **Bubble bawah slide Rencana tidak terpotong lagi**: perkiraan tinggi bubble dibuat lebih hemat tempat (lebar huruf 0,112, batas isi 90%) dan kotak chat tidak lagi memotong (overflow terlihat) |
@@ -85,6 +86,7 @@ Acuan lengkap perilaku aplikasi lama ada di README repo itu. Yang belum dibuat d
 ## Jejak Agen
 Aturan: baca bagian ini sebelum mulai, lalu tinggalkan catatan (terbaru di atas) setelah selesai.
 
+- **2026-12-20 · Agen Claude** (v1.67, saran 4 poin): atas permintaan pengguna. **`chat.js`**: `saranItems` kini mengembalikan 4 poin (`SARAN_POIN`), jeda 1,2 detik; `SARAN_PESAN` dihapus. **`canvasSlide.js`**: panel saran tanpa `typing`, sub judul memakai `members` dari deck.
 - **2026-12-20 · Agen Claude** (v1.65, saran tanpa avatar dan nama): atas permintaan pengguna. **`chat.js`**: `saranItems` memberi `noAvatar`; `bubbleMetrics` tanpa avatar memakai lebar kolom penuh dan tinggi lebih rendah bila `noName`. **`SlideView.jsx`**, **`canvasSlide.js`**: avatar dan baris nama dilewati, jam di kanan bawah.
 - **2026-12-20 · Agen Claude** (v1.63, saran tanpa nama): atas permintaan pengguna. **`chat.js`**: `saranItems` memberi `noName: true`. **`SlideView.jsx`** dan **`canvasSlide.js`** (`planBubbles`) tidak menampilkan baris nama bila `noName`.
 - **2026-12-20 · Agen Claude** (v1.62, anti terpotong): atas laporan pengguna. **`chat.js`**: `bubbleMetrics` memakai lebar huruf 0,112 dan `planGrid` batas 0,9 dari tinggi kotak. **`SlideView.jsx`**: kotak chat `overflow: visible`.

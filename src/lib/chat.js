@@ -48,7 +48,7 @@ export function chatRows(messages) {
 // Pesan singkat cepat berlalu (paling cepat 0,9 detik); pesan panjang ditahan lebih lama:
 // 0,6 detik ditambah 40 milidetik per huruf, paling lama 20 detik. Contoh: 17 huruf = 1,3 detik, 65 huruf = 3,2 detik, 375 huruf = 15,6 detik.
 // Jeda animasi slide Rencana (ms): dipakai web dan export PPTX supaya urutannya sama.
-export const PLAN_ANIM = { first: 500, rencana: 1000, saran: 850, gap: 900, fade: 450 }
+export const PLAN_ANIM = { first: 500, rencana: 1000, saran: 1200, gap: 900, fade: 450 }
 export const chatDelay = (row) => Math.min(20000, Math.max(900, 600 + 40 * String(row?.teks || '').length))
 
 // Slide Rencana menampilkan SEMUA sales, urut sesuai daftar sales di deck. Sales yang belum menulis tampil dengan
@@ -202,35 +202,14 @@ export function planGrid(items, boxW = 11.29, boxH = 4.76, forceS = null) {
 // ---- Chat "Masukan dan saran" (kiri): percakapan saran tentang waktu izin keluar yang terbatas ----
 // Tiap sales punya kalimat sendiri (maksimal 75 huruf); sales yang tidak ada di daftar memakai kalimat umum bergiliran.
 // Ubah kalimatnya di sini; kuncinya nama sales dalam huruf kecil.
-const SARAN_PESAN = {
-  'mia': "Mohon maaf Pak Agung, Bu HRD, izin keluar 20 menit mohon ditinjau lagi",
-  'tita': "Betul Bu, 20 menit belum cukup untuk makan lalu kembali ke toko",
-  'yoga': "Mohon maaf Pak, kalau hujan atau macet 20 menit tidak cukup",
-  'toni': "Mohon dicoba 30 menit dulu Pak Agung, nanti bisa dievaluasi",
-  'fuad': "Warung terdekat sering penuh Pak, jadi kami kerap telat kembali",
-  'mas r': "Kami tetap gantian jaga toko kok Bu, pelanggan tetap terlayani",
-  'yeni': "Kami sering makan buru-buru Bu, mohon diberi sedikit kelonggaran",
-  'april': "Betul Pak, kadang makan belum habis sudah harus kembali ke toko",
-  'ralih': "Kalau waktunya lebih longgar, kerja kami pasti lebih semangat Pak",
-  'waida': "Mohon dipertimbangkan ya Bu HRD, waktunya jangan terlalu mepet",
-  'indah': "di tambahi waktunya pak karena 20 menit itu mepet",
-  'ardiansyah': "Kami ikut usul teman-teman Pak, mohon waktu keluarnya ditambah",
-  'tyas': "Kami cuma cari makan sebentar Bu, 20 menit rasanya terlalu singkat",
-  'barkah': "Terima kasih Pak Agung, Bu HRD, sudah berkenan meninjau kembali",
-}
-const SARAN_UMUM = [
-  "Mohon waktu izin keluarnya ditambah ya Pak, 20 menit terlalu mepet",
-  "Kalau berkenan Bu, izin keluarnya dilonggarkan sedikit saja",
-  "Kami setuju usul teman-teman Pak, mohon ditinjau kembali",
+// Masukan dan saran: empat poin saja (bukan per sales) yang menyampaikan permohonan agar izin keluar 20 menit ditinjau kembali.
+const SARAN_POIN = [
+  'Mohon maaf Pak Agung, Bu HRD, kami ingin menyampaikan masukan soal izin keluar 20 menit',
+  'Antre makan, hujan, atau macet sering membuat 20 menit terasa mepet dan kami telat kembali',
+  'Kami tetap gantian jaga toko, jadi pelanggan tetap terlayani saat kami keluar',
+  'Mohon dipertimbangkan, kalau berkenan waktunya ditambah dulu jadi 30 menit. Terima kasih Pak, Bu',
 ]
 export function saranItems(sales) {
-  const seen = new Set()
-  const out = []
-  for (const sl of Array.isArray(sales) ? sales : []) {
-    const k = norm(sl?.name)
-    if (!k || seen.has(k)) continue
-    seen.add(k)
-    out.push({ id: k, sales: String(sl.name).trim(), teks: SARAN_PESAN[k] || SARAN_UMUM[out.length % SARAN_UMUM.length], noName: true, noAvatar: true })
-  }
-  return out.map((r, i) => ({ ...r, time: `${String(16 + Math.floor(i / 60)).padStart(2, '0')}:${String(i % 60).padStart(2, '0')}` }))
+  if (!(Array.isArray(sales) && sales.some((sl) => norm(sl?.name)))) return []
+  return SARAN_POIN.map((teks, i) => ({ id: `saran-${i + 1}`, sales: 'Saran', teks, time: `16:0${i}`, noName: true, noAvatar: true }))
 }

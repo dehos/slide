@@ -442,7 +442,7 @@ function planSlide(slide, deck, opts = {}) {
 
   const panel = (id, x0, title, list, letter, elId, delay, extra) => {
     els.push({ type: 'rect', id: `${id}-card`, doodle: true, x: x0, y: PLAN_CARD.y, w: PLAN_CARD.w, h: PLAN_CARD.h, fill: PLAN_BG, alpha: 1, line: 'FFFFFF', lineAlpha: 0.9, radius: 0.25, shadow: true })
-    waHeader(els, `${id}-h`, x0, PLAN_CARD.y, PLAN_CARD.w, title, list.length ? list.map((r) => r.sales).join(', ') : 'Belum ada sales', letter, true, opts.pptx)
+    waHeader(els, `${id}-h`, x0, PLAN_CARD.y, PLAN_CARD.w, title, (extra?.members || list.map((r) => r.sales)).join(', ') || 'Belum ada sales', letter, true, opts.pptx)
     waInput(els, `${id}-w`, x0, PLAN_CARD.w)
     const bx = { x: x0 + 0.25, y: PLAN_CARD.y + 1.15, ...box }
     if (!list.length) {
@@ -452,11 +452,11 @@ function planSlide(slide, deck, opts = {}) {
     const g = scroll ? scrollGrid(list, bx.w) : planGrid(list, bx.w, bx.h, sc)
     if (opts.pptx) {
       planBubbles(list, g, els, { x: bx.x, y: bx.y }, id)
-      planTyping(list, els, id, bx.x, bx.y + bx.h + 0.08, bx.w, 0.4)
+      if (extra?.typing) planTyping(list, els, id, bx.x, bx.y + bx.h + 0.08, bx.w, 0.4)
     }
     else els.push({ type: 'chat', id: elId, ...bx, items: list, grid: g, avatars, delay: scroll ? null : delay, ...(extra || {}), ...(extra?.typing ? { typing: { x: bx.x, y: bx.y + bx.h + 0.08, w: bx.w, h: 0.4 } } : {}) })
   }
-  panel('sa', W - PLAN_CARD.margin - PLAN_CARD.w, 'Masukan dan saran', sa, 'M', 'chat-saran', 850, { after: 'chat', typing: true })
+  panel('sa', W - PLAN_CARD.margin - PLAN_CARD.w, 'Masukan dan saran', sa, 'M', 'chat-saran', 1200, { after: 'chat', members: (deck.sales || []).map((x) => String(x.name || '').trim()).filter(Boolean) })
   panel('rc', PLAN_CARD.margin, 'Rencana sales', items, 'R', 'chat', 1000, { typing: true })
   els.push(...nos)
   return { bg: base.bg, elements: els }
