@@ -11,6 +11,7 @@ Versi tampil di header aplikasi (lencana kecil di samping judul), dibaca dari `"
 
 | Versi | Tanggal | Perubahan |
 | --- | --- | --- |
+| v1.78 | 2026-12-21 | **Kartu Kesimpulan lebih lebar dari kartu brand** (3,4 inci untuk 2 brand, 3,8 untuk 1 brand) dengan huruf 14 pt |
 | v1.77 | 2026-12-21 | **Kesimpulan berupa kalimat** (slide 1-2 brand): capaian keseluruhan, bulan yang naik, bulan yang turun, bulan tertinggi dan terendah; tanpa grafik/angka per bulan lagi |
 | v1.76 | 2026-12-21 | **Kesimpulan di samping kartu grafik** (slide 1-2 brand): kartu Kesimpulan selebar kartu brand berisi persen total, bar, omzet/target, dan capaian per bulan dengan naik/turun; kolom kanan tetap foto + Capaian bulan terakhir |
 | v1.75 | 2026-12-21 | **Sales dengan 1 atau 2 brand cukup 1 slide**: foto + kartu grafik + Kesimpulan (tanpa brand tertinggi/terendah), catatan tetap di bawah; slide Kesimpulan terpisah hanya untuk 3 brand ke atas |
@@ -96,6 +97,7 @@ Acuan lengkap perilaku aplikasi lama ada di README repo itu. Yang belum dibuat d
 ## Jejak Agen
 Aturan: baca bagian ini sebelum mulai, lalu tinggalkan catatan (terbaru di atas) setelah selesai.
 
+- **2026-12-21 · Agen Claude** (v1.78, kesimpulan lebih lebar): atas permintaan pengguna. **`layout.js`**: `kw` lebar kartu `kc`, kartu brand menyesuaikan; teks 14 pt.
 - **2026-12-21 · Agen Claude** (v1.77, kesimpulan kalimat): atas permintaan pengguna. **`layout.js`**: isi kartu `kc` diganti blok kalimat dari `summarize` (naik/turun per bulan, tertinggi/terendah).
 - **2026-12-21 · Agen Claude** (v1.76, kesimpulan di samping grafik): atas permintaan pengguna. **`layout.js`**: slide `merged` membagi area jadi nb+1 kartu selebar tampilan 3 brand (kartu `kc`), kartu kanan selalu "Capaian bulan".
 - **2026-12-21 · Agen Claude** (v1.75, 1 slide untuk 1-2 brand): atas permintaan pengguna. **`deckModel.js`**: `buildSlides` memakai `merged` bila brand < 3 (sebelumnya < 2).

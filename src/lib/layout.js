@@ -326,9 +326,11 @@ function sales(slide, deck) {
   const m = Math.max(months.length, 1)
   // Satu brand: kartunya selebar satu kartu pada tampilan 3 brand dan diletakkan di tengah area (bukan melebar penuh).
   // Slide gabungan (1-2 brand): kartu brand + kartu Kesimpulan berjajar dengan lebar yang sama seperti tampilan 3 brand.
-  const slots = slide.merged && nb > 0 ? nb + 1 : nb
-  const cw = slide.merged && nb > 0 ? (areaW - 2 * gapC) / 3 : nb > 0 ? (areaW - (nb - 1) * gapC) / nb : areaW
-  const offX = slide.merged && nb > 0 ? (areaW - (slots * cw + (slots - 1) * gapC)) / 2 : 0
+  // Kartu Kesimpulan sengaja lebih lebar daripada kartu brand supaya kalimatnya lega dan hurufnya besar.
+  const mg = slide.merged && nb > 0
+  const kw = nb === 1 ? 3.8 : 3.4
+  const cw = mg ? (nb === 1 ? (areaW - 2 * gapC) / 3 : (areaW - nb * gapC - kw) / nb) : nb > 0 ? (areaW - (nb - 1) * gapC) / nb : areaW
+  const offX = mg ? (areaW - (nb * cw + kw + nb * gapC)) / 2 : 0
 
   if (nb === 0) {
     els.push(glass('card-0', areaX, cardY, areaW, cardH, 0.25))
@@ -392,8 +394,8 @@ function sales(slide, deck) {
     const st = summarize(s, months)
     const kx = areaX + offX + nb * (cw + gapC)
     const ix = kx + 0.25
-    const iw = cw - 0.5
-    els.push(glass('kc', kx, cardY, cw, cardH, 0.25))
+    const iw = kw - 0.5
+    els.push(glass('kc', kx, cardY, kw, cardH, 0.25))
     els.push(text('kc-t', ix, 1.95, iw, 0.3, 'Kesimpulan', { size: 13, bold: true, color: C.green }))
     // Kesimpulan berupa kalimat (tanpa grafik/angka per bulan yang sudah ada di kartu brand): naik/turun dan bulan tertinggi/terendah.
     const list = (a) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} dan ${a[a.length - 1]}`)
@@ -415,11 +417,13 @@ function sales(slide, deck) {
     }
     let ky = 2.45
     blocks.forEach((bl, j) => {
-      const lines = Math.max(1, Math.ceil(bl.t.length / 24))
-      const h = lines * 0.24 + 0.08
-      els.push(text(`kc-k-${j}`, ix, ky, 0.25, 0.3, bl.mark, { size: 12, bold: true, color: bl.color }))
-      els.push(text(`kc-s-${j}`, ix + 0.28, ky, iw - 0.28, h, bl.t, { size: 11.5, color: C.ink }))
-      ky += h + 0.22
+      const fs = 14
+      const perLine = Math.floor((iw - 0.34) / (fs * 0.0062))
+      const lines = Math.max(1, Math.ceil(bl.t.length / perLine))
+      const h = lines * 0.29 + 0.08
+      els.push(text(`kc-k-${j}`, ix, ky, 0.3, 0.32, bl.mark, { size: 14, bold: true, color: bl.color }))
+      els.push(text(`kc-s-${j}`, ix + 0.34, ky, iw - 0.34, h, bl.t, { size: fs, color: C.ink }))
+      ky += h + 0.2
     })
   }
 
