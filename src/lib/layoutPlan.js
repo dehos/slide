@@ -32,8 +32,13 @@ function fillCover(base, deck) {
 // Penutup: tiap baris "Teks penutup" jadi satu bubble di kartu chat WhatsApp (sama dengan kartu di slide Rencana), dikirim
 // bergantian oleh Indah, Barkah, Mas R, dan Mia (baris ke-5 dan seterusnya mengulang dari Indah). Kartunya diambil dari
 // penyusun slide Rencana dengan deck rekaan (pengirim dan pesan sendiri), lalu digeser ke kanan; judul dan teks "Terima
-// kasih" tetap di kiri. Jam pesan 23.56 dan seterusnya pada 31 Desember. Tanpa teks penutup, tampilan lama dipakai.
-const PANTUN = { judul: 'Pantun Akhir Tahun', pengirim: ['Indah', 'Barkah', 'Mas R', 'Mia'] }
+// kasih" tetap di kiri. Jam pesan 23.55 dan seterusnya pada 31 Desember. Tanpa teks penutup, tampilan lama dipakai.
+// Setelah baris-baris itu, Yoga menambah satu pesan penutup: chat diam 10 detik, lalu Yoga mengetik dan pesannya tampil.
+const PANTUN = {
+  judul: 'Pantun Akhir Tahun',
+  pengirim: ['Indah', 'Barkah', 'Mas R', 'Mia'],
+  susulan: { sales: 'Yoga', teks: 'Mari pulang marilah pulang bersama sama', jeda: 10000 },
+}
 function closingChat(slide, deck, opts) {
   const base = baseLayout(slide, deck, opts)
   const lines = String(deck.closing?.sub || '').split('\n').map((l) => l.trim()).filter(Boolean)
@@ -46,15 +51,19 @@ function closingChat(slide, deck, opts) {
     id: `pantun-${i}`,
     sales: senders[i % senders.length].name,
     teks,
-    at: new Date(year, 11, 31, 23, 56 + i).toISOString(),
+    at: new Date(year, 11, 31, 23, 55 + i).toISOString(),
   }))
-  const plan = baseLayout({ kind: 'plan', key: 'plan', no: slide.no }, { ...deck, sales: senders, rencana, planExpanded: true }, opts)
+  const { susulan } = PANTUN
+  const yoga = (deck.sales || []).find((x) => String(x.name || '').trim().toLowerCase() === susulan.sales.toLowerCase()) || { id: 'pantun-yoga', name: susulan.sales }
+  rencana.push({ id: 'pantun-susulan', sales: yoga.name, teks: susulan.teks, at: new Date(year, 11, 31, 23, 55 + lines.length).toISOString() })
+  const plan = baseLayout({ kind: 'plan', key: 'plan', no: slide.no }, { ...deck, sales: [...senders, yoga], rencana, planExpanded: true }, opts)
   const dx = W - 0.45 - 6.0 - 0.45
   const panel = plan.elements
     .filter((e) => e.id === 'chat' || e.id.startsWith('rc-'))
     .map((e) => {
       const out = { ...e, id: e.id === 'chat' ? 'chat-pantun' : e.id.replace(/^rc-/, 'pt-'), x: e.x + dx }
       if (e.typing) out.typing = { ...e.typing, x: e.typing.x + dx }
+      if (e.id === 'chat') out.items = e.items.map((it) => (it.id === 'pantun-susulan' ? { ...it, pause: susulan.jeda } : it))
       if (e.id === 'rc-h-t') out.text = PANTUN.judul
       return out
     })

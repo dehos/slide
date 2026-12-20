@@ -292,14 +292,26 @@ function ChatEl({ e, box, cls, lite }) {
   useEffect(() => {
     if (!instant && total > 0 && shown >= total) chatMark(e.id, true)
   }, [instant, shown, total, e.id])
+  // Pesan bertanda `pause` (ms): setelah pesan sebelumnya, chat diam selama jeda itu (tanpa indikator mengetik), lalu pengirim
+  // mengetik sebentar (menurut panjang pesan), baru pesannya tampil.
+  const pauseMs = shown > 0 ? items[shown]?.pause || 0 : 0
+  const typeMs = pauseMs ? Math.min(20000, Math.max(1500, 600 + 40 * String(items[shown]?.teks || '').length)) : 0
+  const [typingOn, setTypingOn] = useState(false)
+  useEffect(() => {
+    setTypingOn(false)
+    if (!pauseMs) return undefined
+    const t = setTimeout(() => setTypingOn(true), pauseMs)
+    return () => clearTimeout(t)
+  }, [shown, pauseMs])
   useEffect(() => {
     if (instant || !ready || shown >= total) return undefined
-    const t = setTimeout(() => setShown((n) => Math.min(n + 1, total)), shown === 0 ? (waitFor ? 900 : 500) : e.delay || chatDelay(items[shown - 1]))
+    const wait = pauseMs ? pauseMs + typeMs : shown === 0 ? (waitFor ? 900 : 500) : e.delay || chatDelay(items[shown - 1])
+    const t = setTimeout(() => setShown((n) => Math.min(n + 1, total)), wait)
     return () => clearTimeout(t)
-  }, [instant, ready, shown, total, items])
+  }, [instant, ready, shown, total, items, pauseMs, typeMs])
   const cw = (v) => `${(v / W) * 100}cqw`
   if (!g) return null
-  const queue = e.typing && !instant && ready && shown < total ? items.slice(shown) : []
+  const queue = e.typing && !instant && ready && shown < total && (!pauseMs || typingOn) ? items.slice(shown) : []
   // Mode gulir (lihat PLAN_SCROLL di canvasSlide.js): satu kolom berhuruf besar yang rata bawah. Hanya gelembung yang sudah
   // giliran yang dipasang; pesan baru muncul di bawah dan pesan lama bergeser naik lalu terpotong di tepi atas (memudar).
   // Thumbnail hanya memuat 6 pesan terakhir.
