@@ -11,6 +11,7 @@ Versi tampil di header aplikasi (lencana kecil di samping judul), dibaca dari `"
 
 | Versi | Tanggal | Perubahan |
 | --- | --- | --- |
+| v1.53 | 2026-12-20 | **Panel Rencana sales diurutkan dari pesan terpanjang**; "Belum ada rencana" di paling bawah, jam tetap menaik dari 16.00 |
 | v1.52 | 2026-12-20 | **Slide Rencana: posisi ditukar** — "Rencana sales" di kiri, "Masukan dan saran" di kanan |
 | v1.51 | 2026-12-20 | **Sub judul header chat Rencana menampilkan nama-nama anggota** dalam satu baris yang memudar di ujung kanan, seperti header grup WhatsApp (PPTX: dipotong dengan "…") |
 | v1.50 | 2026-12-20 | **Header grup chat Rencana memakai logo Dhouse** (di lingkaran putih, menggantikan huruf "M" dan "R"), di web dan export PPTX |
@@ -76,6 +77,7 @@ Acuan lengkap perilaku aplikasi lama ada di README repo itu. Yang belum dibuat d
 ## Jejak Agen
 Aturan: baca bagian ini sebelum mulai, lalu tinggalkan catatan (terbaru di atas) setelah selesai.
 
+- **2026-12-20 · Agen Claude** (v1.53, urut terpanjang): atas permintaan pengguna. **`chat.js`**: `planMessages` mengurutkan pesan dari yang terpanjang (sama panjang = urutan deck, kosong terakhir) sebelum jam disusun.
 - **2026-12-20 · Agen Claude** (v1.52, tukar posisi panel): atas permintaan pengguna. **`canvasSlide.js`**: `planSlide` menaruh panel Rencana di kiri dan Masukan dan saran di kanan.
 - **2026-12-20 · Agen Claude** (v1.51, sub judul nama anggota): atas permintaan pengguna. **`canvasSlide.js`**: sub judul `waHeader` kini berisi nama sales (urutan deck) dengan opsi `fade`; PPTX dipotong di koma terakhir yang muat. **`SlideView.jsx`**: elemen teks `fade` satu baris (`nowrap`) dengan mask gradien di kanan.
 - **2026-12-20 · Agen Claude** (v1.50, logo Dhouse di header): atas permintaan pengguna. **`dhouseLogo.js`** baru: logo.png dari repo Presentasi Dhouse diperkecil ke 240 px dan disematkan sebagai data URI (15 KB). **`canvasSlide.js`**: `waHeader` menaruh elemen `photo` berisi logo di dalam lingkaran putih; parameter `letter` tidak dipakai lagi.

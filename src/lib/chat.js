@@ -72,13 +72,17 @@ export function planMessages(deck) {
     out.push({ id, sales: name, teks, at: at.toISOString() })
     min += 1 + Math.min(3, Math.floor(teks.length / 100))
   }
+  // Urut dari pesan terpanjang; yang sama panjang tetap mengikuti urutan sales di deck; "Belum ada rencana" paling akhir.
+  const list = []
   for (const s of sales || []) {
     const name = String(s.name || '').trim()
     const m = real.find((x) => key(x.sales) === key(name))
     if (m) used.add(m)
-    push(m ? m.id : `kosong-${s.id}`, name, m ? String(m.teks) : PLAN_EMPTY)
+    list.push({ id: m ? m.id : `kosong-${s.id}`, name, teks: m ? String(m.teks) : PLAN_EMPTY, empty: !m })
   }
-  for (const m of real) if (!used.has(m)) push(m.id, String(m.sales || '').trim() || 'Sales', String(m.teks))
+  for (const m of real) if (!used.has(m)) list.push({ id: m.id, name: String(m.sales || '').trim() || 'Sales', teks: String(m.teks), empty: false })
+  list.sort((a, b) => (a.empty - b.empty) || (b.teks.length - a.teks.length))
+  for (const r of list) push(r.id, r.name, r.teks)
   planCache = { rencana, sales, out }
   return out
 }
