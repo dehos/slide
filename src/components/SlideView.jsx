@@ -174,7 +174,7 @@ function ChatBubble({ r, s, av, on: onProp, instant, calm, avatar }) {
         }}
       >
         <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: cw(0.1) }}>
-          <span style={{ color: chatColor(r.sales), fontSize: fs(13 * s), fontWeight: 700, lineHeight: 1.25 }}>{r.sales}</span>
+          <span style={{ color: chatColor(r.sales), fontSize: fs(13 * s), fontWeight: 700, lineHeight: 1.25 }}>{r.noName ? '' : r.sales}</span>
           <span style={{ color: `#${C.muted}`, fontSize: fs(9.5 * s), flex: 'none' }}>{r.time}</span>
         </div>
         <div style={{ color: `#${r.empty ? C.muted : C.ink}`, fontSize: fs(16 * s), lineHeight: 1.3, fontStyle: r.empty ? 'italic' : 'normal', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{r.teks}</div>

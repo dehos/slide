@@ -228,7 +228,7 @@ export function saranItems(sales) {
     const k = norm(sl?.name)
     if (!k || seen.has(k)) continue
     seen.add(k)
-    out.push({ id: k, sales: String(sl.name).trim(), teks: SARAN_PESAN[k] || SARAN_UMUM[out.length % SARAN_UMUM.length] })
+    out.push({ id: k, sales: String(sl.name).trim(), teks: SARAN_PESAN[k] || SARAN_UMUM[out.length % SARAN_UMUM.length], noName: true })
   }
   return out.map((r, i) => ({ ...r, time: `${String(16 + Math.floor(i / 60)).padStart(2, '0')}:${String(i % 60).padStart(2, '0')}` }))
 }
