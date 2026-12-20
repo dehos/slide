@@ -345,11 +345,20 @@ function waHeader(els, id, x, y, w, title, sub, letter, round, pptx) {
   // Nama anggota hanya terlihat di separuh lebar header (lalu memudar), seperti di WhatsApp.
   const subW = (w - 1.3) / 2
   let subText = sub
+  let runs
   if (pptx) {
+    // PPTX tidak punya mask gradien: huruf di ujung kanan diberi warna yang makin mendekati warna bilah header, jadi tampak memudar.
     const maxChars = Math.floor(subW / 0.075)
-    if (sub.length > maxChars) subText = `${sub.slice(0, maxChars).replace(/,[^,]*$/, '')}, …`
+    subText = sub.slice(0, maxChars)
+    const from = [0xd9, 0xf2, 0xec]
+    const to = [0x00, 0x80, 0x69]
+    const hex = (t) => from.map((v, i) => Math.round(v + (to[i] - v) * t).toString(16).padStart(2, '0')).join('').toUpperCase()
+    const start = Math.floor(subText.length * 0.6)
+    runs = [{ text: subText.slice(0, start), color: 'D9F2EC' }]
+    for (let i = start; i < subText.length; i++) runs.push({ text: subText[i], color: hex(Math.min(1, ((i - start + 1) / (subText.length - start)) * 0.95)) })
+    if (sub.length <= maxChars) runs = undefined
   }
-  els.push(text(`${id}-s`, x + 1.08, y + 0.53, subW, 0.28, subText, { size: 11, color: 'D9F2EC', valign: 'middle', fade: !pptx }))
+  els.push(text(`${id}-s`, x + 1.08, y + 0.53, subW, 0.28, subText, { size: 11, color: 'D9F2EC', valign: 'middle', fade: !pptx, ...(runs ? { runs } : {}) }))
 }
 
 // Foto sales (jika ada) untuk avatar bulat di chat, dicari lewat nama.
