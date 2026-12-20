@@ -319,13 +319,13 @@ function planBubbles(items, grid, els, origin, pf = 'rc') {
     for (const i of idx) {
       const r = items[i]
       const h = grid.hs[i]
-      const bx = cx + grid.av + 0.1
-      els.push({ type: 'rect', id: `${pf}-a${i}`, x: cx, y, w: grid.av, h: grid.av, fill: chatColor(r.sales).slice(1), alpha: 1, radius: grid.av / 2 })
-      els.push(text(`${pf}-ai${i}`, cx, y, grid.av, grid.av, String(r.sales).trim().charAt(0).toUpperCase(), { size: Math.max(8, Math.round(14 * s)), bold: true, color: 'FFFFFF', align: 'center', valign: 'middle' }))
+      const bx = cx + (r.noAvatar ? 0 : grid.av + 0.1)
+      if (!r.noAvatar) els.push({ type: 'rect', id: `${pf}-a${i}`, x: cx, y, w: grid.av, h: grid.av, fill: chatColor(r.sales).slice(1), alpha: 1, radius: grid.av / 2 })
+      if (!r.noAvatar) els.push(text(`${pf}-ai${i}`, cx, y, grid.av, grid.av, String(r.sales).trim().charAt(0).toUpperCase(), { size: Math.max(8, Math.round(14 * s)), bold: true, color: 'FFFFFF', align: 'center', valign: 'middle' }))
       els.push({ type: 'rect', id: `${pf}-b${i}`, x: bx, y, w: grid.bubbleW, h, fill: 'FFFFFF', alpha: 1, radius: 0.12 * s + 0.04, shadow: true })
       if (!r.noName) els.push(text(`${pf}-n${i}`, bx + 0.2 * s, y + 0.1 * s, grid.bubbleW - 0.4 * s - 0.8, 0.23 * s, r.sales, { size: Math.max(7, Math.round(13 * s)), bold: true, color: chatColor(r.sales).slice(1) }))
-      els.push(text(`${pf}-t${i}`, bx + 0.2 * s, y + 0.1 * s + 0.23 * s, grid.bubbleW - 0.4 * s, h - 0.33 * s - 0.07 * s, r.teks, { size: Math.max(7, Math.round(16 * s)), color: r.empty ? C.muted : C.ink }))
-      els.push(text(`${pf}-h${i}`, bx + grid.bubbleW - 0.2 * s - 0.8, y + 0.1 * s, 0.8, 0.23 * s, r.time, { size: Math.max(6, Math.round(9 * s)), color: C.muted, align: 'right' }))
+      els.push(text(`${pf}-t${i}`, bx + 0.2 * s, y + 0.1 * s + (r.noName ? 0 : 0.23 * s), grid.bubbleW - 0.4 * s, h - (r.noName ? 0.32 : 0.33) * s - 0.07 * s, r.teks, { size: Math.max(7, Math.round(16 * s)), color: r.empty ? C.muted : C.ink }))
+      els.push(text(`${pf}-h${i}`, bx + grid.bubbleW - 0.2 * s - 0.8, y + (r.noName ? h - 0.24 * s : 0.1 * s), 0.8, 0.23 * s, r.time, { size: Math.max(6, Math.round(9 * s)), color: C.muted, align: 'right' }))
       y += h + grid.rowGap
     }
   })

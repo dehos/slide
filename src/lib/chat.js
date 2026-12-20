@@ -110,8 +110,10 @@ export function planItems(deck) {
 
 // Ukuran gelembung (inci) untuk skala huruf s dan lebar kolom colW; dipakai web dan PPTX.
 export function bubbleMetrics(items, colW, s) {
-  const av = Math.max(0.3, 0.46 * s)
-  const bubbleW = colW - av - 0.12
+  // Tanpa avatar (panel saran): gelembung memakai seluruh lebar kolom.
+  const bare = items.length > 0 && items.every((r) => r.noAvatar)
+  const av = bare ? 0 : Math.max(0.3, 0.46 * s)
+  const bubbleW = bare ? colW : colW - av - 0.12
   const inner = bubbleW - 0.4 * s
   // Lebar huruf rata-rata sekitar 0,1 inci per skala (dipakai 0,105 sebagai pengaman); baris dipotong per kata seperti di browser (bukan per huruf).
   const cpl = Math.max(8, Math.floor(inner / (0.112 * s)))
@@ -137,7 +139,7 @@ export function bubbleMetrics(items, colW, s) {
   }
   const hs = items.map((r) => {
     const lines = String(r.teks).split('\n').reduce((a, l) => a + countLines(l), 0)
-    return Math.max(av, (0.17 + 0.23) * s + lines * 0.29 * s)
+    return Math.max(av, (0.17 + (r.noName ? 0.15 : 0.23)) * s + lines * 0.29 * s)
   })
   return { s, av, bubbleW, hs, rowGap: 0.14 * s }
 }
@@ -228,7 +230,7 @@ export function saranItems(sales) {
     const k = norm(sl?.name)
     if (!k || seen.has(k)) continue
     seen.add(k)
-    out.push({ id: k, sales: String(sl.name).trim(), teks: SARAN_PESAN[k] || SARAN_UMUM[out.length % SARAN_UMUM.length], noName: true })
+    out.push({ id: k, sales: String(sl.name).trim(), teks: SARAN_PESAN[k] || SARAN_UMUM[out.length % SARAN_UMUM.length], noName: true, noAvatar: true })
   }
   return out.map((r, i) => ({ ...r, time: `${String(16 + Math.floor(i / 60)).padStart(2, '0')}:${String(i % 60).padStart(2, '0')}` }))
 }

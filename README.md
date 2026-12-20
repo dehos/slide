@@ -11,6 +11,7 @@ Versi tampil di header aplikasi (lencana kecil di samping judul), dibaca dari `"
 
 | Versi | Tanggal | Perubahan |
 | --- | --- | --- |
+| v1.65 | 2026-12-20 | **Bubble Masukan dan saran tanpa avatar dan tanpa ruang nama**: gelembung selebar kolom, teks langsung di atas, jam kecil di kanan bawah (web dan PPTX) |
 | v1.63 | 2026-12-20 | **Bubble Masukan dan saran tanpa nama sales** (avatar dan jam tetap), di web dan PPTX |
 | v1.62 | 2026-12-20 | **Bubble bawah slide Rencana tidak terpotong lagi**: perkiraan tinggi bubble dibuat lebih hemat tempat (lebar huruf 0,112, batas isi 90%) dan kotak chat tidak lagi memotong (overflow terlihat) |
 | v1.61 | 2026-12-20 | **PPTX Rencana beranimasi seperti web** (fade satu per satu 1 detik, indikator mengetik, saran menunggu Rencana; otomatis saat slide tampil) + **kalimat Masukan dan saran direvisi**: sopan dan natural, ditujukan ke Pak Agung dan Bu HRD agar izin keluar ditinjau kembali |
@@ -84,6 +85,7 @@ Acuan lengkap perilaku aplikasi lama ada di README repo itu. Yang belum dibuat d
 ## Jejak Agen
 Aturan: baca bagian ini sebelum mulai, lalu tinggalkan catatan (terbaru di atas) setelah selesai.
 
+- **2026-12-20 · Agen Claude** (v1.65, saran tanpa avatar dan nama): atas permintaan pengguna. **`chat.js`**: `saranItems` memberi `noAvatar`; `bubbleMetrics` tanpa avatar memakai lebar kolom penuh dan tinggi lebih rendah bila `noName`. **`SlideView.jsx`**, **`canvasSlide.js`**: avatar dan baris nama dilewati, jam di kanan bawah.
 - **2026-12-20 · Agen Claude** (v1.63, saran tanpa nama): atas permintaan pengguna. **`chat.js`**: `saranItems` memberi `noName: true`. **`SlideView.jsx`** dan **`canvasSlide.js`** (`planBubbles`) tidak menampilkan baris nama bila `noName`.
 - **2026-12-20 · Agen Claude** (v1.62, anti terpotong): atas laporan pengguna. **`chat.js`**: `bubbleMetrics` memakai lebar huruf 0,112 dan `planGrid` batas 0,9 dari tinggi kotak. **`SlideView.jsx`**: kotak chat `overflow: visible`.
 - **2026-12-20 · Agen Claude** (v1.61, animasi PPTX + kalimat saran): atas permintaan pengguna. **`exportPptx.js`**: `planTimingXml` menulis `<p:timing>` (fade masuk berurutan, indikator keluar) ke slide Rencana, dikenali dari nama objek `!!rc-*`/`!!sa-*`; sudah diuji terbuka di LibreOffice, belum di PowerPoint. **`canvasSlide.js`**: `planBubbles` berawalan id per panel (sebelumnya kedua panel memakai nama sama), `planTyping`. **`chat.js`**: `PLAN_ANIM`, `SARAN_PESAN` ditulis ulang (≤75 huruf, Indah tetap kalimat aslinya).

@@ -162,7 +162,7 @@ function ChatBubble({ r, s, av, on: onProp, instant, calm, avatar }) {
         transition: instant ? undefined : calm ? 'opacity 350ms ease' : 'opacity 450ms ease, transform 450ms ease',
       }}
     >
-      <ChatAvatar name={r.sales} src={avatar} size={cw(av)} />
+      {!r.noAvatar && <ChatAvatar name={r.sales} src={avatar} size={cw(av)} />}
       <div
         style={{
           flex: 1,
@@ -173,11 +173,14 @@ function ChatBubble({ r, s, av, on: onProp, instant, calm, avatar }) {
           boxShadow: '0 1px 2px rgba(0,0,0,0.13)',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: cw(0.1) }}>
-          <span style={{ color: chatColor(r.sales), fontSize: fs(13 * s), fontWeight: 700, lineHeight: 1.25 }}>{r.noName ? '' : r.sales}</span>
-          <span style={{ color: `#${C.muted}`, fontSize: fs(9.5 * s), flex: 'none' }}>{r.time}</span>
-        </div>
+        {!r.noName && (
+          <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: cw(0.1) }}>
+            <span style={{ color: chatColor(r.sales), fontSize: fs(13 * s), fontWeight: 700, lineHeight: 1.25 }}>{r.sales}</span>
+            <span style={{ color: `#${C.muted}`, fontSize: fs(9.5 * s), flex: 'none' }}>{r.time}</span>
+          </div>
+        )}
         <div style={{ color: `#${r.empty ? C.muted : C.ink}`, fontSize: fs(16 * s), lineHeight: 1.3, fontStyle: r.empty ? 'italic' : 'normal', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{r.teks}</div>
+        {r.noName && <div style={{ textAlign: 'right', color: `#${C.muted}`, fontSize: fs(9.5 * s), lineHeight: 1.2 }}>{r.time}</div>}
       </div>
     </div>
   )
