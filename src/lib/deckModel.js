@@ -165,7 +165,7 @@ function chunkEven(list, max) {
 // - Slide Ringkasan (overview) tepat setelah sampul: foto dan persen capaian semua sales dalam satu strip yang bergerak
 // - sales dengan 1 atau 2 brand: satu slide saja (kesimpulan digabung di slide itu, merged: true)
 // - sales dengan 3 brand atau lebih: slide brand (maks. MAX_BRANDS_PER_SLIDE brand per slide, dibagi rata)
-//   lalu satu slide Kesimpulan
+//   lalu satu slide Kesimpulan; bila halaman brand terakhir hanya berisi 2 brand, halaman itu digabung dengan Kesimpulan
 // - Canvasing semua sales digabung sebelum Penutup, 4 kartu per halaman (seperti aplikasi lama)
 // - Slide Rencana (plan) tepat sebelum Penutup: baru judulnya saja, isinya belum ditentukan
 export function buildSlides(deck) {
@@ -178,10 +178,21 @@ export function buildSlides(deck) {
       continue
     }
     const pages = chunkEven(brands, MAX_BRANDS_PER_SLIDE)
+    // Halaman brand terakhir yang hanya berisi 2 brand digabung dengan Kesimpulan (slide gabungan, merged: true),
+    // seperti sales yang brand-nya 1 atau 2. Tidak ada slide Kesimpulan terpisah untuk sales itu.
+    const mergeLast = pages.length > 1 && pages[pages.length - 1].length === 2
     pages.forEach((pageBrands, i) =>
-      out.push({ key: `s:${s.id}:${i}`, kind: 'sales', salesId: s.id, brands: pageBrands, page: i, pages: pages.length }),
+      out.push({
+        key: `s:${s.id}:${i}`,
+        kind: 'sales',
+        salesId: s.id,
+        brands: pageBrands,
+        page: i,
+        pages: pages.length,
+        ...(mergeLast && i === pages.length - 1 ? { merged: true } : {}),
+      }),
     )
-    out.push({ key: `sum:${s.id}`, kind: 'summary', salesId: s.id })
+    if (!mergeLast) out.push({ key: `sum:${s.id}`, kind: 'summary', salesId: s.id })
   }
   const list = deck.canvas || []
   for (let i = 0; i < list.length; i += 4) {
