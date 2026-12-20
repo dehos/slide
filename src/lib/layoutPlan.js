@@ -1,7 +1,8 @@
 // Dipakai SlideView dan exportPptx lewat vite.config.js (menggantikan './layout' -> canvasSlide.js -> berkas ini).
 // Khusus slide Rencana: pesan yang dipakai adalah daftar semua sales (yang belum menulis tampil "Belum ada rencana"),
-// bukan hanya pesan yang sudah ditulis. Khusus sampul: sub judul diisi otomatis (lihat fillCover).
-import { layoutSlide as baseLayout } from './canvasSlide'
+// bukan hanya pesan yang sudah ditulis. Khusus sampul: sub judul diisi otomatis (lihat fillCover). Khusus penutup:
+// tiap baris teks penutup menjadi satu bubble chat WhatsApp (lihat closingChat).
+import { W, layoutSlide as baseLayout } from './canvasSlide'
 import { monthLabel, monthsInRange } from './deckModel'
 import { planMessages } from './chat'
 
@@ -28,7 +29,42 @@ function fillCover(base, deck) {
   return { ...base, elements: base.elements.filter((e) => e.id !== 'stat-n').map(fill) }
 }
 
+// Penutup: tiap baris "Teks penutup" jadi satu bubble di kartu chat WhatsApp (sama dengan kartu di slide Rencana), dikirim
+// bergantian oleh Indah, Barkah, Mas R, dan Mia (baris ke-5 dan seterusnya mengulang dari Indah). Kartunya diambil dari
+// penyusun slide Rencana dengan deck rekaan (pengirim dan pesan sendiri), lalu digeser ke kanan; judul dan teks "Terima
+// kasih" tetap di kiri. Jam pesan 23.56 dan seterusnya pada 31 Desember. Tanpa teks penutup, tampilan lama dipakai.
+const PANTUN = { judul: 'Pantun Akhir Tahun', pengirim: ['Indah', 'Barkah', 'Mas R', 'Mia'] }
+function closingChat(slide, deck, opts) {
+  const base = baseLayout(slide, deck, opts)
+  const lines = String(deck.closing?.sub || '').split('\n').map((l) => l.trim()).filter(Boolean)
+  if (!lines.length) return base
+  const year = Number(String(deck.range?.to || '').slice(0, 4)) || new Date().getFullYear()
+  const senders = PANTUN.pengirim.map(
+    (n) => (deck.sales || []).find((x) => String(x.name || '').trim().toLowerCase() === n.toLowerCase()) || { id: `pantun-${n}`, name: n },
+  )
+  const rencana = lines.map((teks, i) => ({
+    id: `pantun-${i}`,
+    sales: senders[i % senders.length].name,
+    teks,
+    at: new Date(year, 11, 31, 23, 56 + i).toISOString(),
+  }))
+  const plan = baseLayout({ kind: 'plan', key: 'plan', no: slide.no }, { ...deck, sales: senders, rencana, planExpanded: true }, opts)
+  const dx = W - 0.45 - 6.0 - 0.45
+  const panel = plan.elements
+    .filter((e) => e.id === 'chat' || e.id.startsWith('rc-'))
+    .map((e) => {
+      const out = { ...e, id: e.id === 'chat' ? 'chat-pantun' : e.id.replace(/^rc-/, 'pt-'), x: e.x + dx }
+      if (e.typing) out.typing = { ...e.typing, x: e.typing.x + dx }
+      if (e.id === 'rc-h-t') out.text = PANTUN.judul
+      return out
+    })
+  const keep = base.elements.filter((e) => e.id !== 'sub' && !e.id.startsWith('cap-btn'))
+  const title = keep.map((e) => (e.id === '!!title' ? { ...e, x: 0.8, y: 2.7, w: 5.6, h: 1.6, size: 44 } : e))
+  return { ...base, elements: [...title.filter((e) => !e.id.startsWith('!!no')), ...panel, ...title.filter((e) => e.id.startsWith('!!no'))] }
+}
+
 export function layoutSlide(slide, deck, opts) {
+  if (slide.kind === 'closing') return closingChat(slide, deck, opts)
   const out = baseLayout(slide, slide.kind === 'plan' ? { ...deck, rencana: planMessages(deck), planExpanded: true } : deck, opts)
   return slide.kind === 'cover' ? fillCover(out, deck) : out
 }
