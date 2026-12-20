@@ -483,6 +483,9 @@ function sales(slide, deck) {
 // Slide Kesimpulan (sales dengan 2 brand atau lebih): total semua brand per bulan (omzet, target, capaian, naik/turun
 // vs bulan sebelumnya), lalu brand tertinggi dan brand yang perlu perhatian (akumulasi seluruh bulan boleh di sini).
 // Foto sales tetap tampil di atas kartu di kolom kanan, sama seperti slide brand.
+// Tinggi baris tabel Kesimpulan: tabel berhenti di y 4,5 supaya ringkasan brand muat di dalam kartu di bawahnya.
+export const sumRowH = (n) => Math.min(0.62, (4.5 - 2.75) / Math.max(n, 1))
+
 function summary(slide, deck) {
   const s = (deck.sales || []).find((x) => x.id === slide.salesId)
   if (!s) return { bg: C.bg, elements: [] }
@@ -500,7 +503,7 @@ function summary(slide, deck) {
   els.push(text('h-g', 4.0, 2.4, 1.9, 0.22, 'Target', { ...head, align: 'right' }))
   els.push(text('h-p', 7.4, 2.4, 0.75, 0.22, 'Capaian', { ...head, align: 'right' }))
   els.push(text('h-c', 8.2, 2.4, 1.0, 0.22, 'Vs bulan lalu', { ...head, align: 'right' }))
-  const rh = Math.min(0.62, (6.0 - 2.75) / Math.max(st.perMonth.length, 1))
+  const rh = sumRowH(st.perMonth.length)
   st.perMonth.forEach((mm, j) => {
     const y = 2.75 + j * rh
     els.push(text(`t-m-${j}`, 1.1, y, 0.9, 0.3, monthLabel(mm.mk), { size: 11, color: C.muted }))
@@ -569,8 +572,12 @@ function summary(slide, deck) {
     const good = withPct.filter((b) => b.pct > 0.75).length
     lines.push(`Capaian tertinggi ${hi.name} (${Math.round(hi.pct * 100)}%), terendah ${lo.name} (${Math.round(lo.pct * 100)}%); ${good} dari ${withPct.length} brand bertarget sudah di atas 75%.`)
   }
-  els.push(glass('note-c', 0.8, 6.3, 11.4, 0.95, 0.31))
-  els.push(text('note', 1.1, 6.3, 10.8, 0.95, lines.join('\n'), { size: 10.5, color: C.muted, valign: 'middle' }))
+  // Ringkasan brand ditaruh di dalam kartu Kesimpulan (di bawah tabel bulan), bukan di catatan bawah.
+  lines.slice(1).forEach((t, k) => {
+    els.push(text(`sb-${k}`, 1.1, 4.65 + k * 0.42, 8.1, 0.4, t, { size: 11, color: C.ink, valign: 'middle' }))
+  })
+  els.push(glass('note-c', 0.8, 6.35, 11.4, 0.62, 0.31))
+  els.push(text('note', 1.1, 6.35, 10.8, 0.62, note, { size: 11, color: C.muted, valign: 'middle' }))
   return { bg: C.bg, elements: els }
 }
 

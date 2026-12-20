@@ -2,7 +2,7 @@
 // Isinya: slide Canvasing, Ringkasan, logo dihapus, foto sales di kiri dengan kartu kaca dan lingkaran persen,
 // brand tanpa target berwarna biru di grafik, dan tabel Kesimpulan dengan bulan terbaru di atas.
 import { monthLabel, monthsInRange, noTargetBrands, rupiah, summarize } from './deckModel'
-import { C, H, W, compact, layoutSlide as baseLayout } from './layout'
+import { C, H, W, compact, layoutSlide as baseLayout, sumRowH } from './layout'
 import { chatColor, planGrid, planItems, saranItems } from './chat'
 import { DHOUSE_LOGO, DHOUSE_LOGO_RATIO } from './dhouseLogo'
 import { waIcon } from './waIcons'
@@ -128,7 +128,7 @@ function personSlide(slide, deck) {
   }
   // Baris tabel Kesimpulan dibalik: baris j pindah ke posisi n-1-j (tinggi baris sama dengan layout dasar).
   const n = Math.max(st.perMonth.length, 1)
-  const rh = Math.min(0.62, (6.0 - 2.75) / n)
+  const rh = sumRowH(n)
   const rowShift = (id) => {
     const m = /^t-(?:m|v|g|tr|bar|p|c)-(\d+)$/.exec(id)
     return m ? (n - 1 - 2 * Number(m[1])) * rh : 0
@@ -157,7 +157,7 @@ function personSlide(slide, deck) {
   if (slide.kind === 'summary' && extra > 0) {
     const names = noTarget.map((b) => String(b.name).trim()).join(', ')
     const label = names ? `Omzet tanpa target (${names})` : 'Omzet bulan tanpa target'
-    els.push(text('nt-note', 4.23, 5.82, 8.0, 0.28, `${cut(label, 70)}: ${rupiah(extra)} · tidak ikut hitungan capaian`, { size: 10, color: BLUE.ink }))
+    els.push(text('nt-note', 4.23, 5.95, 8.0, 0.28, `${cut(label, 70)}: ${rupiah(extra)} · tidak ikut hitungan capaian`, { size: 10, color: BLUE.ink }))
   }
   const cardY = old ? 3.15 : 1.75
   if (old) els.push({ ...old, x: old.x - 9.65 + colX })
