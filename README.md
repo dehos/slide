@@ -11,6 +11,7 @@ Versi tampil di header aplikasi (lencana kecil di samping judul), dibaca dari `"
 
 | Versi | Tanggal | Perubahan |
 | --- | --- | --- |
+| v1.69 | 2026-12-20 | **PPTX Rencana lebih mirip web**: wallpaper doodle ikut (gambar PNG di kartu), avatar memakai foto sales bulat (bila ada), panel Masukan dan saran memakai huruf besar sendiri (tidak ikut mengecil karena Rencana) |
 | v1.68 | 2026-12-20 | **Kartu pantun di slide penutup satu kolom**: bubble turun ke bawah dalam satu kolom dan teks memanjang ke samping (tidak lagi dibagi dua kolom) |
 | v1.67 | 2026-12-20 | **Masukan dan saran: 4 poin saja** (bukan per sales) tentang izin keluar 20 menit agar ditinjau kembali, indikator mengetik di panel ini dihilangkan; sub judul tetap daftar nama anggota |
 | v1.65 | 2026-12-20 | **Bubble Masukan dan saran tanpa avatar dan tanpa ruang nama**: gelembung selebar kolom, teks langsung di atas, jam kecil di kanan bawah (web dan PPTX) |
@@ -87,6 +88,7 @@ Acuan lengkap perilaku aplikasi lama ada di README repo itu. Yang belum dibuat d
 ## Jejak Agen
 Aturan: baca bagian ini sebelum mulai, lalu tinggalkan catatan (terbaru di atas) setelah selesai.
 
+- **2026-12-20 · Agen Claude** (v1.69, PPTX mirip web): atas laporan pengguna. **`doodle.js`** baru (DOODLE dipindah dari SlideView). **`exportPptx.js`**: `doodleCard` (canvas ke PNG transparan bersudut bulat), `squarePhoto` (foto dipotong persegi, `rounding`). **`canvasSlide.js`**: `planBubbles` memakai foto bila ada; skala panel saran sendiri (maks 0,9).
 - **2026-12-20 · Agen Claude** (v1.68, pantun satu kolom): atas permintaan pengguna. **`chat.js`**: `planGrid` menerima `forceCols`. **`canvasSlide.js`**: `planSlide` membaca `deck.planCols`. **`layoutPlan.js`**: kartu pantun memakai `planCols: 1`.
 - **2026-12-20 · Agen Claude** (v1.67, saran 4 poin): atas permintaan pengguna. **`chat.js`**: `saranItems` kini mengembalikan 4 poin (`SARAN_POIN`), jeda 1,2 detik; `SARAN_PESAN` dihapus. **`canvasSlide.js`**: panel saran tanpa `typing`, sub judul memakai `members` dari deck.
 - **2026-12-20 · Agen Claude** (v1.65, saran tanpa avatar dan nama): atas permintaan pengguna. **`chat.js`**: `saranItems` memberi `noAvatar`; `bubbleMetrics` tanpa avatar memakai lebar kolom penuh dan tinggi lebih rendah bila `noName`. **`SlideView.jsx`**, **`canvasSlide.js`**: avatar dan baris nama dilewati, jam di kanan bawah.

@@ -3,6 +3,7 @@ import { FONT, H, ORB, W, layoutSlide } from './layout'
 import { BAR_PAD, BAR_SHADOW, GLOSS, barPalette, barRadii, rgbStr } from './bar3d'
 import { MORPH_PPT_MS, morphName } from './morph'
 import { PLAN_ANIM } from './chat'
+import { DOODLE } from './doodle'
 
 // Export memakai daftar elemen yang sama dengan renderer web (layout.js).
 // Hasilnya objek asli PowerPoint (kotak dan teks), bukan screenshot:
@@ -145,6 +146,51 @@ async function dedupeMedia(zip) {
   for (const file of alias.keys()) zip.remove(`ppt/media/${file}`)
 }
 
+
+// ---- Gambar pendukung slide Rencana (digambar di canvas karena PowerPoint tak punya CSS) ----
+const loadImg = (src) =>
+  new Promise((ok, no) => {
+    const im = new Image()
+    im.onload = () => ok(im)
+    im.onerror = no
+    im.src = src
+  })
+const pngData = (cv) => cv.toDataURL('image/png').replace(/^data:/, '')
+// Wallpaper doodle satu kartu (ukuran inci w x h, sudut membulat r), ubin selebar 29% lebar slide seperti di web. Latar transparan.
+const doodleCache = new Map()
+async function doodleCard(w, h, r) {
+  const key = `${w}x${h}x${r}`
+  if (doodleCache.has(key)) return doodleCache.get(key)
+  const dpi = 120
+  const cv = document.createElement('canvas')
+  cv.width = Math.round(w * dpi)
+  cv.height = Math.round(h * dpi)
+  const g = cv.getContext('2d')
+  const rr = r * dpi
+  g.beginPath()
+  g.roundRect(0, 0, cv.width, cv.height, rr)
+  g.clip()
+  const tile = (0.29 * W) * dpi
+  const im = await loadImg(DOODLE)
+  for (let y = 0; y < cv.height; y += tile) for (let x = 0; x < cv.width; x += tile) g.drawImage(im, x, y, tile, tile)
+  const out = pngData(cv)
+  doodleCache.set(key, out)
+  return out
+}
+// Foto sales dipotong persegi (isi penuh, fokus ke atas) supaya bisa dibulatkan di PowerPoint.
+const squareCache = new Map()
+async function squarePhoto(src) {
+  if (squareCache.has(src)) return squareCache.get(src)
+  const im = await loadImg(src)
+  const n = Math.min(im.naturalWidth, im.naturalHeight) || 1
+  const cv = document.createElement('canvas')
+  cv.width = cv.height = 200
+  cv.getContext('2d').drawImage(im, (im.naturalWidth - n) / 2, 0, n, n, 0, 0, 200, 200)
+  const out = pngData(cv)
+  squareCache.set(src, out)
+  return out
+}
+
 // Animasi slide Rencana di PowerPoint, sama urutannya dengan web: gelembung Rencana muncul satu per satu (1 detik),
 // indikator "mengetik" tampil sampai gelembung terakhir, lalu panel Masukan dan saran mulai dan berjalan dengan cara yang sama.
 // Objek dikenali dari nama: !!rc-{a,ai,b,n,t,h}{i} (gelembung ke-i), !!rc-ty-* (indikator); awalan sa- untuk panel saran.
@@ -264,7 +310,8 @@ export async function exportPptx(deck) {
           objectName,
         })
       } else if (e.type === 'photo') {
-        sl.addImage({ data: e.src.replace(/^data:/, ''), x: e.x, y: e.y, w: e.w, h: e.h, objectName })
+        if (e.square) sl.addImage({ data: await squarePhoto(e.src), x: e.x, y: e.y, w: e.w, h: e.h, rounding: true, objectName })
+        else sl.addImage({ data: e.src.replace(/^data:/, ''), x: e.x, y: e.y, w: e.w, h: e.h, objectName })
       } else if (e.type === 'rect') {
         const circle = e.radius && Math.abs(e.w - e.h) < 0.001 && e.radius >= e.w / 2 - 0.001
         const shape = circle ? pptx.ShapeType.ellipse : e.radius ? pptx.ShapeType.roundRect : pptx.ShapeType.rect
@@ -283,6 +330,7 @@ export async function exportPptx(deck) {
             : {}),
           objectName,
         })
+        if (e.doodle) sl.addImage({ data: await doodleCard(e.w, e.h, e.radius || 0), x: e.x, y: e.y, w: e.w, h: e.h, objectName: `${objectName}-dd` })
       } else if (e.text) {
         const content = e.runs
           ? e.runs.map((r) => ({
