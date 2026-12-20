@@ -324,7 +324,9 @@ function sales(slide, deck) {
   const base = 5.1
   const plotH = 2.2
   const m = Math.max(months.length, 1)
-  const cw = nb > 0 ? (areaW - (nb - 1) * gapC) / nb : areaW
+  // Satu brand: kartunya selebar satu kartu pada tampilan 3 brand dan diletakkan di tengah area (bukan melebar penuh).
+  const cw = nb === 1 ? (areaW - 2 * gapC) / 3 : nb > 0 ? (areaW - (nb - 1) * gapC) / nb : areaW
+  const offX = nb === 1 ? (areaW - cw) / 2 : 0
 
   if (nb === 0) {
     els.push(glass('card-0', areaX, cardY, areaW, cardH, 0.25))
@@ -332,7 +334,7 @@ function sales(slide, deck) {
   }
 
   brands.forEach((b, i) => {
-    const cx0 = areaX + i * (cw + gapC)
+    const cx0 = areaX + offX + i * (cw + gapC)
     const innerX = cx0 + 0.25
     const innerW = cw - 0.5
     els.push(glass(`card-${i}`, cx0, cardY, cw, cardH, 0.25))

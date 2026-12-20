@@ -11,6 +11,7 @@ Versi tampil di header aplikasi (lencana kecil di samping judul), dibaca dari `"
 
 | Versi | Tanggal | Perubahan |
 | --- | --- | --- |
+| v1.74 | 2026-12-21 | **Slide dengan 1 brand**: kartu batang selebar satu kartu pada tampilan 3 brand dan di tengah area (tidak lagi melebar penuh); web dan PPTX |
 | v1.73 | 2026-12-20 | **Batang selebar kolom dan menempel** (tanpa celah antar bulan), ujung atas hampir siku seperti kotak; web dan PPTX |
 | v1.72 | 2026-12-20 | **Batang gaya modern**: biru bergradasi lembut, ujung atas membulat penuh, kilau tipis di kiri dan cahaya biru di bawah (menggantikan 3D bersisi kaku v1.71); web dan PPTX |
 | v1.71 | 2026-12-20 | **Batang 3D biru ala infografis** (muka depan, tutup atas terang, sisi kanan gelap) menggantikan batang merah sampai hijau; bar target horizontal juga selalu biru (web dan PPTX) |
@@ -92,6 +93,7 @@ Acuan lengkap perilaku aplikasi lama ada di README repo itu. Yang belum dibuat d
 ## Jejak Agen
 Aturan: baca bagian ini sebelum mulai, lalu tinggalkan catatan (terbaru di atas) setelah selesai.
 
+- **2026-12-21 · Agen Claude** (v1.74, 1 brand): atas permintaan pengguna. **`layout.js`**: bila `nb === 1`, lebar kartu = sepertiga area (seperti 3 brand) dan diletakkan di tengah (`offX`).
 - **2026-12-20 · Agen Claude** (v1.73, batang menempel): atas permintaan pengguna. **`layout.js`**: lebar batang = lebar kolom (`bw = gw`). **`bar3d.js`**: `barRadii` atas 0,04 inci, bawah 0.
 - **2026-12-20 · Agen Claude** (v1.72, batang modern): atas masukan pengguna ("kurang modern"). **`bar3d.js`**: `barPalette` baru (top/bottom/glow), `barRadii` membulat penuh. **`SlideView.jsx`**, **`exportPptx.js`**: kembali memakai satu muka bergradasi tegak dengan kilau; SVG 3 muka dihapus.
 - **2026-12-20 · Agen Claude** (v1.71, batang 3D biru): atas permintaan pengguna (gambar acuan infografis). **`bar3d.js`**: `BAR_BLUE`, `barFaces`, `barFaceColors`. **`layout.js`**: `pctFill` selalu biru. **`SlideView.jsx`**: batang solid digambar SVG 3 muka. **`exportPptx.js`**: gambar PNG batang memakai 3 muka yang sama (belum diuji di PowerPoint asli). Warna pil persen, angka persen, dan cincin donat masih mengikuti persen.
