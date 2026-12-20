@@ -183,6 +183,18 @@ function ChatBubble({ r, s, av, on: onProp, instant, calm, avatar }) {
   )
 }
 
+// Gelembung mode gulir: dipasang saat gilirannya tiba (tempatnya baru ada saat itu, pesan lama bergeser naik),
+// lalu memudar masuk pada frame berikutnya.
+function ScrollBubble({ r, s, av, instant, calm, avatar }) {
+  const [on, setOn] = useState(!!instant)
+  useEffect(() => {
+    if (instant) return undefined
+    const a = requestAnimationFrame(() => setOn(true))
+    return () => cancelAnimationFrame(a)
+  }, [instant])
+  return <ChatBubble r={r} s={s} av={av} on={on} instant={instant} calm={calm} avatar={avatar} />
+}
+
 // Slide Rencana: semua sales dalam satu halaman, tersusun dalam kolom; tempat tiap gelembung sudah ada sejak awal
 // dan gelembungnya muncul satu per satu (urutan kolom dari atas ke bawah).
 // Chat yang sudah selesai menampilkan semua gelembung (id elemen). Chat lain bisa menunggu lewat `e.after`.
@@ -285,6 +297,35 @@ function ChatEl({ e, box, cls, lite }) {
   const cw = (v) => `${(v / W) * 100}cqw`
   if (!g) return null
   const queue = e.typing && !instant && ready && shown < total ? items.slice(shown) : []
+  // Mode gulir (lihat PLAN_SCROLL di canvasSlide.js): satu kolom berhuruf besar yang rata bawah. Hanya gelembung yang sudah
+  // giliran yang dipasang; pesan baru muncul di bawah dan pesan lama bergeser naik lalu terpotong di tepi atas (memudar).
+  // Thumbnail hanya memuat 6 pesan terakhir.
+  if (g.scroll) {
+    const list = instant ? items.slice(-6) : items.slice(0, shown)
+    return (
+      <>
+      {queue.length > 0 && <ChatTypingRow e={e} queue={queue} z={box.zIndex} />}
+      <div
+        className={cls}
+        style={{
+          ...box,
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'flex-end',
+          gap: cw(g.rowGap),
+          overflow: 'hidden',
+          pointerEvents: 'none',
+          WebkitMaskImage: 'linear-gradient(to bottom, transparent 0, #000 8%)',
+          maskImage: 'linear-gradient(to bottom, transparent 0, #000 8%)',
+        }}
+      >
+        {list.map((r) => (
+          <ScrollBubble key={r.id} r={r} s={g.s} av={g.av} instant={instant} calm={calm} avatar={e.avatars?.[String(r.sales || '').trim().toLowerCase()]} />
+        ))}
+      </div>
+      </>
+    )
+  }
   return (
     <>
     {queue.length > 0 && <ChatTypingRow e={e} queue={queue} z={box.zIndex} />}
