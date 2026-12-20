@@ -11,6 +11,7 @@ Versi tampil di header aplikasi (lencana kecil di samping judul), dibaca dari `"
 
 | Versi | Tanggal | Perubahan |
 | --- | --- | --- |
+| v1.56 | 2026-12-20 | **Animasi slide Rencana**: bubble Rencana sales muncul satu per satu tiap 1 detik dengan baris "… sedang mengetik" berisi sales yang masih antre; bubble Masukan dan saran baru mulai setelah semua bubble Rencana muncul; nama anggota di sub judul header hanya terlihat separuh lebar lalu memudar |
 | v1.53 | 2026-12-20 | **Panel Rencana sales diurutkan dari pesan terpanjang**; "Belum ada rencana" di paling bawah, jam tetap menaik dari 16.00 |
 | v1.52 | 2026-12-20 | **Slide Rencana: posisi ditukar** — "Rencana sales" di kiri, "Masukan dan saran" di kanan |
 | v1.51 | 2026-12-20 | **Sub judul header chat Rencana menampilkan nama-nama anggota** dalam satu baris yang memudar di ujung kanan, seperti header grup WhatsApp (PPTX: dipotong dengan "…") |
@@ -77,6 +78,7 @@ Acuan lengkap perilaku aplikasi lama ada di README repo itu. Yang belum dibuat d
 ## Jejak Agen
 Aturan: baca bagian ini sebelum mulai, lalu tinggalkan catatan (terbaru di atas) setelah selesai.
 
+- **2026-12-20 · Agen Claude** (v1.56, urutan animasi Rencana): atas permintaan pengguna. **`SlideView.jsx`**: `ChatEl` mendukung `after` (menunggu chat lain selesai lewat store kecil `chatDone`) dan baris `ChatTypingRow` (antrean yang belum muncul). **`canvasSlide.js`**: jeda Rencana 1000 ms, ruang 0,45 inci di dasar kartu, lebar sub judul separuh.
 - **2026-12-20 · Agen Claude** (v1.53, urut terpanjang): atas permintaan pengguna. **`chat.js`**: `planMessages` mengurutkan pesan dari yang terpanjang (sama panjang = urutan deck, kosong terakhir) sebelum jam disusun.
 - **2026-12-20 · Agen Claude** (v1.52, tukar posisi panel): atas permintaan pengguna. **`canvasSlide.js`**: `planSlide` menaruh panel Rencana di kiri dan Masukan dan saran di kanan.
 - **2026-12-20 · Agen Claude** (v1.51, sub judul nama anggota): atas permintaan pengguna. **`canvasSlide.js`**: sub judul `waHeader` kini berisi nama sales (urutan deck) dengan opsi `fade`; PPTX dipotong di koma terakhir yang muat. **`SlideView.jsx`**: elemen teks `fade` satu baris (`nowrap`) dengan mask gradien di kanan.

@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { cn } from '../lib/utils'
 import { C, H, ORB, W, FONT, layoutSlide } from '../lib/layout'
 import { BAR_SHADOW, GLOSS, barPalette, barRadii, rgbStr } from '../lib/bar3d'
@@ -185,6 +185,64 @@ function ChatBubble({ r, s, av, on: onProp, instant, calm, avatar }) {
 
 // Slide Rencana: semua sales dalam satu halaman, tersusun dalam kolom; tempat tiap gelembung sudah ada sejak awal
 // dan gelembungnya muncul satu per satu (urutan kolom dari atas ke bawah).
+// Chat yang sudah selesai menampilkan semua gelembung (id elemen). Chat lain bisa menunggu lewat `e.after`.
+const chatDone = new Set()
+const chatSubs = new Set()
+const chatMark = (id, on) => {
+  if (on ? chatDone.has(id) : !chatDone.has(id)) return
+  if (on) chatDone.add(id)
+  else chatDone.delete(id)
+  chatSubs.forEach((f) => f())
+}
+const chatSub = (f) => {
+  chatSubs.add(f)
+  return () => chatSubs.delete(f)
+}
+
+function ChatTypingRow({ e, names, z }) {
+  const t = e.typing
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        left: pc(t.x, W),
+        top: pc(t.y, H),
+        width: pc(t.w, W),
+        height: pc(t.h, H),
+        ...(z != null ? { zIndex: z } : {}),
+        display: 'flex',
+        alignItems: 'center',
+        pointerEvents: 'none',
+      }}
+    >
+      <style>{'@keyframes wa-dot{0%,60%,100%{opacity:.25}30%{opacity:1}}'}</style>
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: '0.8cqw',
+          maxWidth: '100%',
+          boxSizing: 'border-box',
+          minWidth: 0,
+          background: '#FFFFFF',
+          borderRadius: '2cqw',
+          padding: '0.45cqw 1.2cqw',
+          boxShadow: '0 1px 1px rgba(0,0,0,.13)',
+          fontSize: '1.25cqw',
+          color: '#667781',
+        }}
+      >
+        <span style={{ display: 'inline-flex', gap: '0.3cqw', flex: 'none' }}>
+          {[0, 1, 2].map((i) => (
+            <span key={i} style={{ width: '0.6cqw', height: '0.6cqw', borderRadius: '50%', background: '#667781', animation: `wa-dot 1.2s ${i * 0.2}s infinite` }} />
+          ))}
+        </span>
+        <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0 }}>{names.join(', ')} sedang mengetik…</span>
+      </div>
+    </div>
+  )
+}
+
 function ChatEl({ e, box, cls, lite }) {
   const items = e.items || []
   const g = e.grid
@@ -192,14 +250,31 @@ function ChatEl({ e, box, cls, lite }) {
   const instant = lite
   const calm = !lite && typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   const [shown, setShown] = useState(instant ? total : 0)
+  const waitFor = e.after
+  const ready = useSyncExternalStore(chatSub, () => !waitFor || chatDone.has(waitFor), () => true)
   useEffect(() => {
-    if (instant || shown >= total) return undefined
-    const t = setTimeout(() => setShown((n) => Math.min(n + 1, total)), shown === 0 ? 500 : e.delay || chatDelay(items[shown - 1]))
+    if (instant || ready) return
+    setShown(0)
+  }, [instant, ready])
+  useEffect(() => {
+    if (instant) return undefined
+    chatMark(e.id, false)
+    return () => chatMark(e.id, false)
+  }, [instant, e.id])
+  useEffect(() => {
+    if (!instant && total > 0 && shown >= total) chatMark(e.id, true)
+  }, [instant, shown, total, e.id])
+  useEffect(() => {
+    if (instant || !ready || shown >= total) return undefined
+    const t = setTimeout(() => setShown((n) => Math.min(n + 1, total)), shown === 0 ? (waitFor ? 900 : 500) : e.delay || chatDelay(items[shown - 1]))
     return () => clearTimeout(t)
-  }, [instant, shown, total, items])
+  }, [instant, ready, shown, total, items])
   const cw = (v) => `${(v / W) * 100}cqw`
   if (!g) return null
+  const queue = e.typing && !instant && shown < total ? items.slice(shown).map((r) => r.sales) : []
   return (
+    <>
+    {queue.length > 0 && <ChatTypingRow e={e} names={queue} z={box.zIndex} />}
     <div className={cls} style={{ ...box, display: 'flex', gap: cw(g.gap), overflow: 'hidden', pointerEvents: 'none' }}>
       {g.cols.map((idx, c) => (
         <div key={c} style={{ width: cw(g.colW), flex: 'none', display: 'flex', flexDirection: 'column', gap: cw(g.rowGap) }}>
@@ -218,6 +293,7 @@ function ChatEl({ e, box, cls, lite }) {
         </div>
       ))}
     </div>
+    </>
   )
 }
 

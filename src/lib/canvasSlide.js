@@ -342,12 +342,14 @@ function waHeader(els, id, x, y, w, title, sub, letter, round, pptx) {
   els.push(text(`${id}-t`, x + 1.08, y + 0.14, w - 1.3, 0.4, title, { size: 17, bold: true, color: 'FFFFFF', valign: 'middle' }))
   // Sub judul: daftar nama anggota satu baris. Web memudar di ujung kanan seperti header grup WhatsApp;
   // PPTX tidak bisa memudar, jadi dipotong di koma terakhir yang muat dan diakhiri "…".
+  // Nama anggota hanya terlihat di separuh lebar header (lalu memudar), seperti di WhatsApp.
+  const subW = (w - 1.3) / 2
   let subText = sub
   if (pptx) {
-    const maxChars = Math.floor((w - 1.3) / 0.075)
+    const maxChars = Math.floor(subW / 0.075)
     if (sub.length > maxChars) subText = `${sub.slice(0, maxChars).replace(/,[^,]*$/, '')}, …`
   }
-  els.push(text(`${id}-s`, x + 1.08, y + 0.53, w - 1.3, 0.28, subText, { size: 11, color: 'D9F2EC', valign: 'middle', fade: !pptx }))
+  els.push(text(`${id}-s`, x + 1.08, y + 0.53, subW, 0.28, subText, { size: 11, color: 'D9F2EC', valign: 'middle', fade: !pptx }))
 }
 
 // Foto sales (jika ada) untuk avatar bulat di chat, dicari lewat nama.
@@ -371,14 +373,15 @@ function planSlide(slide, deck, opts = {}) {
   const els = keep.filter((e) => !e.id.startsWith('!!no'))
   const nos = keep.filter((e) => e.id.startsWith('!!no'))
   const avatars = chatAvatars(deck)
-  const box = { w: PLAN_CARD.w - 0.5, h: PLAN_CARD.h - 1.4 }
+  // Sisakan 0,45 inci di dasar kartu untuk baris "sedang mengetik" di panel Rencana.
+  const box = { w: PLAN_CARD.w - 0.5, h: PLAN_CARD.h - 1.85 }
   const sa = saranItems(deck.sales)
   const items = planItems(deck)
   const gl = sa.length ? planGrid(sa, box.w, box.h) : null
   const gr = items.length ? planGrid(items, box.w, box.h) : null
   const sc = Math.min(gl ? gl.s : 1, gr ? gr.s : 1)
 
-  const panel = (id, x0, title, list, letter, elId, delay) => {
+  const panel = (id, x0, title, list, letter, elId, delay, extra) => {
     els.push({ type: 'rect', id: `${id}-card`, doodle: true, x: x0, y: PLAN_CARD.y, w: PLAN_CARD.w, h: PLAN_CARD.h, fill: PLAN_BG, alpha: 1, line: 'FFFFFF', lineAlpha: 0.9, radius: 0.25, shadow: true })
     waHeader(els, `${id}-h`, x0, PLAN_CARD.y, PLAN_CARD.w, title, list.length ? list.map((r) => r.sales).join(', ') : 'Belum ada sales', letter, true, opts.pptx)
     const bx = { x: x0 + 0.25, y: PLAN_CARD.y + 1.15, ...box }
@@ -388,10 +391,10 @@ function planSlide(slide, deck, opts = {}) {
     }
     const g = planGrid(list, bx.w, bx.h, sc)
     if (opts.pptx) planBubbles(list, g, els, { x: bx.x, y: bx.y })
-    else els.push({ type: 'chat', id: elId, ...bx, items: list, grid: g, avatars, delay })
+    else els.push({ type: 'chat', id: elId, ...bx, items: list, grid: g, avatars, delay, ...(extra || {}), ...(extra?.typing ? { typing: { x: bx.x, y: bx.y + bx.h + 0.08, w: bx.w, h: 0.4 } } : {}) })
   }
-  panel('sa', W - PLAN_CARD.margin - PLAN_CARD.w, 'Masukan dan saran', sa, 'M', 'chat-saran', 850)
-  panel('rc', PLAN_CARD.margin, 'Rencana sales', items, 'R', 'chat', null)
+  panel('sa', W - PLAN_CARD.margin - PLAN_CARD.w, 'Masukan dan saran', sa, 'M', 'chat-saran', 850, { after: 'chat' })
+  panel('rc', PLAN_CARD.margin, 'Rencana sales', items, 'R', 'chat', 1000, { typing: true })
   els.push(...nos)
   return { bg: base.bg, elements: els }
 }
