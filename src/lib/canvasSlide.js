@@ -254,7 +254,9 @@ function overviewSlide(slide, deck, opts = {}) {
     { text: 'Sales', color: C.green, bold: true },
   ]
   els.push({ type: 'text', id: '!!title', x: 0.8, y: 0.62, w: 8.4, h: 0.65, runs: title, text: 'Capaian Semua Sales', size: 30 })
-  els.push(text('sub', 0.8, 1.27, 8.4, 0.3, [range, 'akumulasi brand yang punya target'].filter(Boolean).join(' · '), { size: 12, color: C.muted }))
+  // Keterangan: omzet dan target dihitung dari semua bulan di rentang (jumlah bulan mengikuti rentang deck).
+  const hitung = months.length ? `omzet dan target dari ${months.length} bulan terakhir, brand yang punya target` : 'akumulasi brand yang punya target'
+  els.push(text('sub', 0.8, 1.27, 8.4, 0.3, [range, hitung].filter(Boolean).join(' · '), { size: 12, color: C.muted }))
   if (!list.length) return { bg: base.bg, elements: els }
 
   const stats = list.map((s) => summarize(s, months))
