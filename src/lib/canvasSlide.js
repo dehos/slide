@@ -388,8 +388,8 @@ function planSlide(slide, deck, opts = {}) {
     if (opts.pptx) planBubbles(list, g, els, { x: bx.x, y: bx.y })
     else els.push({ type: 'chat', id: elId, ...bx, items: list, grid: g, avatars, delay })
   }
-  panel('sa', PLAN_CARD.margin, 'Masukan dan saran', sa, 'M', 'chat-saran', 850)
-  panel('rc', W - PLAN_CARD.margin - PLAN_CARD.w, 'Rencana sales', items, 'R', 'chat', null)
+  panel('sa', W - PLAN_CARD.margin - PLAN_CARD.w, 'Masukan dan saran', sa, 'M', 'chat-saran', 850)
+  panel('rc', PLAN_CARD.margin, 'Rencana sales', items, 'R', 'chat', null)
   els.push(...nos)
   return { bg: base.bg, elements: els }
 }
