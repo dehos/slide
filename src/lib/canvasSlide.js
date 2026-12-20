@@ -402,7 +402,7 @@ function planSlide(slide, deck, opts = {}) {
     if (opts.pptx) planBubbles(list, g, els, { x: bx.x, y: bx.y })
     else els.push({ type: 'chat', id: elId, ...bx, items: list, grid: g, avatars, delay, ...(extra || {}), ...(extra?.typing ? { typing: { x: bx.x, y: bx.y + bx.h + 0.08, w: bx.w, h: 0.4 } } : {}) })
   }
-  panel('sa', W - PLAN_CARD.margin - PLAN_CARD.w, 'Masukan dan saran', sa, 'M', 'chat-saran', 850, { after: 'chat' })
+  panel('sa', W - PLAN_CARD.margin - PLAN_CARD.w, 'Masukan dan saran', sa, 'M', 'chat-saran', 850, { after: 'chat', typing: true })
   panel('rc', PLAN_CARD.margin, 'Rencana sales', items, 'R', 'chat', 1000, { typing: true })
   els.push(...nos)
   return { bg: base.bg, elements: els }

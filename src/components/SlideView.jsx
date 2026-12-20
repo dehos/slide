@@ -206,7 +206,7 @@ function ChatTypingRow({ e, queue, z }) {
   const av = 0.34
   const shownAv = queue.slice(0, 6)
   const names = queue.map((r) => r.sales)
-  const label = names.length <= 3 ? names.join(', ') : `${names.slice(0, 2).join(', ')} dan ${names.length - 2} lainnya`
+  const label = names.length <= 2 ? names.join(' dan ') : `${names[0]} dan ${names.length - 1} lainnya`
   return (
     <div
       style={{
@@ -284,7 +284,7 @@ function ChatEl({ e, box, cls, lite }) {
   }, [instant, ready, shown, total, items])
   const cw = (v) => `${(v / W) * 100}cqw`
   if (!g) return null
-  const queue = e.typing && !instant && shown < total ? items.slice(shown) : []
+  const queue = e.typing && !instant && ready && shown < total ? items.slice(shown) : []
   return (
     <>
     {queue.length > 0 && <ChatTypingRow e={e} queue={queue} z={box.zIndex} />}
