@@ -74,8 +74,22 @@ function closingChat(slide, deck, opts) {
   return { ...base, elements: [...title.filter((e) => !e.id.startsWith('!!no')), ...panel, ...title.filter((e) => e.id.startsWith('!!no'))] }
 }
 
+// Kesimpulan: bagian "; N dari M brand bertarget sudah di atas 75%" hanya ditulis bila N lebih dari 0. Bila tidak ada
+// brand yang mencapai 75%, bagian itu dibuang dan kalimat berhenti di capaian tertinggi dan terendah.
+const NOL_BAGUS = /; 0 dari \d+ brand bertarget sudah di atas 75%\./
+function buangNolBagus(base) {
+  let changed = false
+  const elements = base.elements.map((e) => {
+    if (typeof e.text !== 'string' || !NOL_BAGUS.test(e.text)) return e
+    changed = true
+    return { ...e, text: e.text.replace(NOL_BAGUS, '.') }
+  })
+  return changed ? { ...base, elements } : base
+}
+
 export function layoutSlide(slide, deck, opts) {
   if (slide.kind === 'closing') return closingChat(slide, deck, opts)
   const out = baseLayout(slide, slide.kind === 'plan' ? { ...deck, rencana: planMessages(deck), planExpanded: true } : deck, opts)
+  if (slide.kind === 'summary') return buangNolBagus(out)
   return slide.kind === 'cover' ? fillCover(out, deck) : out
 }
