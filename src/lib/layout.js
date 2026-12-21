@@ -420,6 +420,8 @@ function sales(slide, deck) {
         if (hi.mk !== lo.mk) blocks.push({ mark: '•', color: C.muted, t: `Omzet tertinggi di ${monthLabel(hi.mk)}, terendah di ${monthLabel(lo.mk)}.` })
       }
     }
+    const mb = mostBrandsText(deck, s)
+    if (mb) blocks.push({ mark: '★', color: C.green, t: mb })
     let ky = 2.45
     blocks.forEach((bl, j) => {
       const fs = 14
@@ -485,6 +487,17 @@ function sales(slide, deck) {
 // Foto sales tetap tampil di atas kartu di kolom kanan, sama seperti slide brand.
 // Tinggi baris tabel Kesimpulan: tabel berhenti di y 4,5 supaya ringkasan brand muat di dalam kartu di bawahnya.
 // Tanpa catatan sales, kotak total di bawah dihapus dan kartu diperpanjang (sumExt) sampai y 6,9; bila ada catatan, catatan tampil di bawah.
+// Kalimat bila sales ini memegang brand terbanyak di antara semua sales (null bila tidak atau hanya ada satu sales).
+export function mostBrandsText(deck, s) {
+  const all = deck.sales || []
+  if (all.length < 2) return null
+  const n = (x) => (x.brands || []).length
+  const max = Math.max(...all.map(n))
+  if (!max || n(s) !== max) return null
+  const same = all.filter((x) => x.id !== s.id && n(x) === max).map((x) => String(x.name || '').trim()).filter(Boolean)
+  const list = same.length < 2 ? same.join('') : `${same.slice(0, -1).join(', ')} dan ${same[same.length - 1]}`
+  return `${String(s.name || '').trim()} memegang brand terbanyak (${max} brand)${same.length ? `, sama dengan ${list}` : ' dibanding sales lain'}.`
+}
 export const sumExt = (s) => !String(s?.note || '').trim()
 export const sumRowH = (n, ext) => Math.min(0.62, ((ext ? 5.0 : 4.5) - 2.75) / Math.max(n, 1))
 
@@ -569,6 +582,8 @@ function summary(slide, deck) {
     const sml = withOmzet.reduce((x, y) => (y.omzet < x.omzet ? y : x))
     lines[1] += ` Omzet terbesar dari ${big.name} (${compact(big.omzet)}), terkecil dari ${sml.name} (${compact(sml.omzet)}).`
   }
+  const mb = mostBrandsText(deck, s)
+  if (mb) lines.push(mb)
   if (withPct.length >= 2) {
     const hi = withPct.reduce((x, y) => (y.pct > x.pct ? y : x))
     const lo = withPct.reduce((x, y) => (y.pct < x.pct ? y : x))
@@ -576,8 +591,10 @@ function summary(slide, deck) {
     lines.push(`Capaian tertinggi ${hi.name} (${Math.round(hi.pct * 100)}%), terendah ${lo.name} (${Math.round(lo.pct * 100)}%); ${good} dari ${withPct.length} brand bertarget sudah di atas 75%.`)
   }
   // Ringkasan brand ditaruh di dalam kartu Kesimpulan (di bawah tabel bulan), bukan di catatan bawah.
-  lines.slice(1).forEach((t, k) => {
-    els.push(text(`sb-${k}`, 1.1, (ext ? 5.15 : 4.65) + k * (ext ? 0.55 : 0.42), 8.1, ext ? 0.5 : 0.4, t, { size: ext ? 12.5 : 11, color: C.ink, valign: 'middle' }))
+  const sbLines = lines.slice(1)
+  const step = Math.min(ext ? 0.55 : 0.42, (ext ? 1.75 : 1.5) / Math.max(sbLines.length, 1))
+  sbLines.forEach((t, k) => {
+    els.push(text(`sb-${k}`, 1.1, (ext ? 5.1 : 4.65) + k * step, 8.1, step * 0.95, t, { size: ext ? 12 : 11, color: C.ink, valign: 'middle' }))
   })
   // Kotak total di bawah dihapus; catatan dari sales (bila ada) tetap tampil.
   els.push(...notePill(s))
