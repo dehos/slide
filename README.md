@@ -11,6 +11,7 @@ Versi tampil di header aplikasi (lencana kecil di samping judul), dibaca dari `"
 
 | Versi | Tanggal | Perubahan |
 | --- | --- | --- |
+| v1.83 | 2026-12-21 | **Slide Kesimpulan tanpa kotak total di bawah**: kartu diperpanjang sampai y 6,9 dan ringkasan brand lebih besar; bila sales punya catatan, catatan tetap tampil di bawah (kartu tidak diperpanjang) |
 | v1.81 | 2026-12-21 | **Ringkasan brand pindah ke dalam kartu Kesimpulan** (di bawah tabel bulan); catatan bawah kembali berisi total saja; tabel bulan memadat bila bulannya banyak |
 | v1.80 | 2026-12-21 | **Kesimpulan sales 3 brand ke atas**: catatan bawah kini 3 baris: total, jumlah brand (bertarget dan tanpa target) beserta omzet terbesar/terkecil, dan capaian tertinggi/terendah serta jumlah brand di atas 75% |
 | v1.79 | 2026-12-21 | **Kesimpulan: capaian di atas 75% dianggap bagus** (kalimat "tergolong bagus dan mendekati target", warna hijau); 75% ke bawah "masih perlu ditingkatkan" (oranye) |
@@ -100,6 +101,7 @@ Acuan lengkap perilaku aplikasi lama ada di README repo itu. Yang belum dibuat d
 ## Jejak Agen
 Aturan: baca bagian ini sebelum mulai, lalu tinggalkan catatan (terbaru di atas) setelah selesai.
 
+- **2026-12-21 · Agen Claude** (v1.83, hapus total bawah): atas permintaan pengguna (pilihan 1). **`layout.js`**: `sumExt` (tanpa catatan = kartu panjang), kotak total diganti `notePill`; **`canvasSlide.js`**: kartu kiri, `nt-note` dan tinggi baris mengikuti `sumExt`.
 - **2026-12-21 · Agen Claude** (v1.81, ringkasan di dalam kartu): atas permintaan pengguna. **`layout.js`**: `sumRowH` (tabel berhenti di y 4,5), elemen `sb-*` di dalam kartu; **`canvasSlide.js`**: memakai `sumRowH`, `nt-note` turun ke y 5,95.
 - **2026-12-21 · Agen Claude** (v1.80, ringkasan brand di kesimpulan): atas permintaan pengguna. **`layout.js`** (`summary`): baris ringkasan brand; **`deckModel.js`**: `summarize` mengembalikan `perBrand`; **`canvasSlide.js`**: catatan Kesimpulan tidak lagi ditimpa "Brand tertinggi · Perlu perhatian".
 - **2026-12-21 · Agen Claude** (v1.79, batas bagus 75%): atas permintaan pengguna. **`layout.js`**: kalimat capaian pada kartu `kc` memakai ambang 0,75.

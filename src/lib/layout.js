@@ -484,7 +484,9 @@ function sales(slide, deck) {
 // vs bulan sebelumnya), lalu brand tertinggi dan brand yang perlu perhatian (akumulasi seluruh bulan boleh di sini).
 // Foto sales tetap tampil di atas kartu di kolom kanan, sama seperti slide brand.
 // Tinggi baris tabel Kesimpulan: tabel berhenti di y 4,5 supaya ringkasan brand muat di dalam kartu di bawahnya.
-export const sumRowH = (n) => Math.min(0.62, (4.5 - 2.75) / Math.max(n, 1))
+// Tanpa catatan sales, kotak total di bawah dihapus dan kartu diperpanjang (sumExt) sampai y 6,9; bila ada catatan, catatan tampil di bawah.
+export const sumExt = (s) => !String(s?.note || '').trim()
+export const sumRowH = (n, ext) => Math.min(0.62, ((ext ? 5.0 : 4.5) - 2.75) / Math.max(n, 1))
 
 function summary(slide, deck) {
   const s = (deck.sales || []).find((x) => x.id === slide.salesId)
@@ -495,7 +497,8 @@ function summary(slide, deck) {
   els.push(runsText('!!title', 0.8, 0.62, 8.4, 0.65, [{ text: 'Kesimpulan', color: C.green, bold: true }], { size: 30 }))
   els.push(text('sub', 0.8, 1.27, 8.4, 0.3, `${s.name} · ${rangeLabel(deck.range)}`, { size: 12, color: C.muted }))
 
-  els.push(glass('card-0', 0.8, 1.75, 8.6, 4.45, 0.25))
+  const ext = sumExt(s)
+  els.push(glass('card-0', 0.8, 1.75, 8.6, ext ? 5.15 : 4.45, 0.25))
   els.push(text('bn-0', 1.1, 1.95, 6, 0.3, 'Total semua brand', { size: 13, bold: true, color: C.green }))
   const head = { size: 9, color: C.muted }
   els.push(text('h-m', 1.1, 2.4, 0.9, 0.22, 'Bulan', head))
@@ -503,7 +506,7 @@ function summary(slide, deck) {
   els.push(text('h-g', 4.0, 2.4, 1.9, 0.22, 'Target', { ...head, align: 'right' }))
   els.push(text('h-p', 7.4, 2.4, 0.75, 0.22, 'Capaian', { ...head, align: 'right' }))
   els.push(text('h-c', 8.2, 2.4, 1.0, 0.22, 'Vs bulan lalu', { ...head, align: 'right' }))
-  const rh = sumRowH(st.perMonth.length)
+  const rh = sumRowH(st.perMonth.length, ext)
   st.perMonth.forEach((mm, j) => {
     const y = 2.75 + j * rh
     els.push(text(`t-m-${j}`, 1.1, y, 0.9, 0.3, monthLabel(mm.mk), { size: 11, color: C.muted }))
@@ -574,10 +577,10 @@ function summary(slide, deck) {
   }
   // Ringkasan brand ditaruh di dalam kartu Kesimpulan (di bawah tabel bulan), bukan di catatan bawah.
   lines.slice(1).forEach((t, k) => {
-    els.push(text(`sb-${k}`, 1.1, 4.65 + k * 0.42, 8.1, 0.4, t, { size: 11, color: C.ink, valign: 'middle' }))
+    els.push(text(`sb-${k}`, 1.1, (ext ? 5.15 : 4.65) + k * (ext ? 0.55 : 0.42), 8.1, ext ? 0.5 : 0.4, t, { size: ext ? 12.5 : 11, color: C.ink, valign: 'middle' }))
   })
-  els.push(glass('note-c', 0.8, 6.35, 11.4, 0.62, 0.31))
-  els.push(text('note', 1.1, 6.35, 10.8, 0.62, note, { size: 11, color: C.muted, valign: 'middle' }))
+  // Kotak total di bawah dihapus; catatan dari sales (bila ada) tetap tampil.
+  els.push(...notePill(s))
   return { bg: C.bg, elements: els }
 }
 
