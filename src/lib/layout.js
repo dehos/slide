@@ -396,7 +396,7 @@ function sales(slide, deck) {
     const ix = kx + 0.25
     const iw = kw - 0.5
     els.push(glass('kc', kx, cardY, kw, cardH, 0.25))
-    els.push(text('kc-t', ix, 1.95, iw, 0.3, 'Kesimpulan', { size: 13, bold: true, color: C.green }))
+    els.push(text('kc-t', ix, 1.95, iw, 0.3, 'Kesimpulan', { size: 15, bold: true, color: C.green }))
     // Kesimpulan berupa kalimat (tanpa grafik/angka per bulan yang sudah ada di kartu brand): naik/turun dan bulan tertinggi/terendah.
     const list = (a) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} dan ${a[a.length - 1]}`)
     const filled = st.perMonth.filter((mm) => mm.total != null)
@@ -422,15 +422,27 @@ function sales(slide, deck) {
     }
     const mb = mostBrandsText(deck, s)
     if (mb) blocks.push({ mark: '★', color: C.green, t: mb })
-    let ky = 2.45
+    // Font besar supaya terbaca saat presentasi; mengecil otomatis hanya bila teks tidak muat di kartu.
+    const avail = cardY + cardH - 0.3 - 2.4
+    const fit = (fs) => {
+      const perLine = Math.floor((iw - 0.4) / (fs * 0.0066))
+      const lh = fs * 0.0215
+      let tot = 0
+      const hs = blocks.map((bl) => {
+        const h = Math.max(1, Math.ceil(bl.t.length / perLine)) * lh + 0.08
+        tot += h + 0.18
+        return h
+      })
+      return { hs, tot, lh }
+    }
+    let fs = 17
+    while (fs > 11 && fit(fs).tot > avail) fs -= 0.5
+    const { hs } = fit(fs)
+    let ky = 2.4
     blocks.forEach((bl, j) => {
-      const fs = 14
-      const perLine = Math.floor((iw - 0.34) / (fs * 0.0062))
-      const lines = Math.max(1, Math.ceil(bl.t.length / perLine))
-      const h = lines * 0.29 + 0.08
-      els.push(text(`kc-k-${j}`, ix, ky, 0.3, 0.32, bl.mark, { size: 14, bold: true, color: bl.color }))
-      els.push(text(`kc-s-${j}`, ix + 0.34, ky, iw - 0.34, h, bl.t, { size: fs, color: C.ink }))
-      ky += h + 0.2
+      els.push(text(`kc-k-${j}`, ix, ky, 0.36, 0.34, bl.mark, { size: fs, bold: true, color: bl.color }))
+      els.push(text(`kc-s-${j}`, ix + 0.4, ky, iw - 0.4, hs[j], bl.t, { size: fs, color: C.ink }))
+      ky += hs[j] + 0.18
     })
   }
 
@@ -499,7 +511,7 @@ export function mostBrandsText(deck, s) {
   return `${String(s.name || '').trim()} memegang brand terbanyak (${max} brand)${same.length ? `, sama dengan ${list}` : ' dibanding sales lain'}.`
 }
 export const sumExt = (s) => !String(s?.note || '').trim()
-export const sumRowH = (n, ext) => Math.min(0.62, ((ext ? 5.0 : 4.5) - 2.75) / Math.max(n, 1))
+export const sumRowH = (n, ext) => Math.min(0.62, ((ext ? 4.75 : 4.4) - 2.8) / Math.max(n, 1))
 
 function summary(slide, deck) {
   const s = (deck.sales || []).find((x) => x.id === slide.salesId)
@@ -512,27 +524,27 @@ function summary(slide, deck) {
 
   const ext = sumExt(s)
   els.push(glass('card-0', 0.8, 1.75, 8.6, ext ? 5.15 : 4.45, 0.25))
-  els.push(text('bn-0', 1.1, 1.95, 6, 0.3, 'Total semua brand', { size: 13, bold: true, color: C.green }))
-  const head = { size: 9, color: C.muted }
+  els.push(text('bn-0', 1.1, 1.95, 6, 0.3, 'Total semua brand', { size: 15, bold: true, color: C.green }))
+  const head = { size: 11, color: C.muted }
   els.push(text('h-m', 1.1, 2.4, 0.9, 0.22, 'Bulan', head))
-  els.push(text('h-v', 2.0, 2.4, 1.9, 0.22, 'Omzet', { ...head, align: 'right' }))
+  els.push(text('h-v', 2.0, 2.4, 1.9, 0.26, 'Omzet', { ...head, align: 'right' }))
   els.push(text('h-g', 4.0, 2.4, 1.9, 0.22, 'Target', { ...head, align: 'right' }))
   els.push(text('h-p', 7.4, 2.4, 0.75, 0.22, 'Capaian', { ...head, align: 'right' }))
   els.push(text('h-c', 8.2, 2.4, 1.0, 0.22, 'Vs bulan lalu', { ...head, align: 'right' }))
   const rh = sumRowH(st.perMonth.length, ext)
   st.perMonth.forEach((mm, j) => {
-    const y = 2.75 + j * rh
-    els.push(text(`t-m-${j}`, 1.1, y, 0.9, 0.3, monthLabel(mm.mk), { size: 11, color: C.muted }))
-    els.push(text(`t-v-${j}`, 2.0, y, 1.9, 0.3, mm.total == null ? '—' : rupiah(mm.total), { size: 10.5, bold: true, align: 'right', color: C.ink }))
-    els.push(text(`t-g-${j}`, 4.0, y, 1.9, 0.3, mm.total == null || !mm.target ? '—' : rupiah(mm.target), { size: 10, align: 'right', color: C.muted }))
+    const y = 2.8 + j * rh
+    els.push(text(`t-m-${j}`, 1.1, y, 0.9, 0.3, monthLabel(mm.mk), { size: 14, color: C.muted }))
+    els.push(text(`t-v-${j}`, 2.0, y, 1.9, 0.3, mm.total == null ? '—' : rupiah(mm.total), { size: 14, bold: true, align: 'right', color: C.ink }))
+    els.push(text(`t-g-${j}`, 4.0, y, 1.9, 0.3, mm.total == null || !mm.target ? '—' : rupiah(mm.target), { size: 13, align: 'right', color: C.muted }))
     els.push(rect(`t-tr-${j}`, 6.05, y + 0.1, 1.3, 0.1, { fill: C.track, radius: 0.05 }))
     if (mm.pct != null && mm.pct > 0) {
       els.push(rect(`t-bar-${j}`, 6.05, y + 0.1, 1.3 * Math.min(mm.pct, 1), 0.1, { fill: pctFill(mm.pct), radius: 0.05 }))
     }
-    els.push(text(`t-p-${j}`, 7.4, y, 0.75, 0.3, mm.pct == null ? '' : `${Math.round(mm.pct * 100)}%`, { size: 11, bold: true, align: 'right', color: mm.pct == null ? C.muted : pctTone(mm.pct) }))
+    els.push(text(`t-p-${j}`, 7.4, y, 0.75, 0.3, mm.pct == null ? '' : `${Math.round(mm.pct * 100)}%`, { size: 14, bold: true, align: 'right', color: mm.pct == null ? C.muted : pctTone(mm.pct) }))
     if (mm.change != null) {
       const up = mm.change >= 0
-      els.push(text(`t-c-${j}`, 8.2, y, 1.0, 0.3, `${up ? '▲' : '▼'} ${Math.abs(Math.round(mm.change * 100))}%`, { size: 11, bold: true, align: 'right', color: up ? C.green : C.bad }))
+      els.push(text(`t-c-${j}`, 8.2, y, 1.0, 0.3, `${up ? '▲' : '▼'} ${Math.abs(Math.round(mm.change * 100))}%`, { size: 13, bold: true, align: 'right', color: up ? C.green : C.bad }))
     }
   })
 
@@ -592,9 +604,21 @@ function summary(slide, deck) {
   }
   // Ringkasan brand ditaruh di dalam kartu Kesimpulan (di bawah tabel bulan), bukan di catatan bawah.
   const sbLines = lines.slice(1)
-  const step = Math.min(ext ? 0.55 : 0.42, (ext ? 1.75 : 1.5) / Math.max(sbLines.length, 1))
+  const sbTop = ext ? 4.85 : 4.55
+  const sbAvail = (ext ? 6.75 : 6.05) - sbTop
+  const sbFit = (fs) => {
+    const perLine = Math.floor(8.1 / (fs * 0.0066))
+    const lh = fs * 0.0215
+    const hs = sbLines.map((t) => Math.max(1, Math.ceil(t.length / perLine)) * lh + 0.06)
+    return { hs, tot: hs.reduce((x, y) => x + y + 0.1, 0) }
+  }
+  let sfs = ext ? 15 : 14
+  while (sfs > 10.5 && sbFit(sfs).tot > sbAvail) sfs -= 0.5
+  const sbH = sbFit(sfs).hs
+  let sy = sbTop
   sbLines.forEach((t, k) => {
-    els.push(text(`sb-${k}`, 1.1, (ext ? 5.1 : 4.65) + k * step, 8.1, step * 0.95, t, { size: ext ? 12 : 11, color: C.ink, valign: 'middle' }))
+    els.push(text(`sb-${k}`, 1.1, sy, 8.1, sbH[k], t, { size: sfs, color: C.ink }))
+    sy += sbH[k] + 0.1
   })
   // Kotak total di bawah dihapus; catatan dari sales (bila ada) tetap tampil.
   els.push(...notePill(s))
