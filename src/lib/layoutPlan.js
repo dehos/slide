@@ -3,8 +3,10 @@
 // bukan hanya pesan yang sudah ditulis. Khusus sampul: sub judul diisi otomatis (lihat fillCover). Khusus penutup:
 // tiap baris teks penutup menjadi satu bubble chat WhatsApp (lihat closingChat).
 import { W, layoutSlide as baseLayout } from './canvasSlide'
-import { monthLabel, monthsInRange } from './deckModel'
+import { monthLabel as monthLabelY, monthsInRange } from './deckModel'
 import { planMessages } from './chat'
+// Slide tidak menampilkan tahun pada label bulan.
+const monthLabel = (key) => monthLabelY(key, false)
 
 export * from './canvasSlide'
 
@@ -19,7 +21,7 @@ function fillCover(base, deck) {
   if (months.length) {
     const a = monthLabel(months[0])
     const z = monthLabel(months[months.length - 1])
-    periode = months.length === 1 ? a : a.split(' ')[1] === z.split(' ')[1] ? `${a.split(' ')[0]} – ${z}` : `${a} – ${z}`
+    periode = months.length === 1 ? a : `${a} – ${z}`
   }
   const fill = (e) => {
     if (e.id !== '!!sub' || !/\{(periode|jumlah)\}/.test(e.text || '')) return e

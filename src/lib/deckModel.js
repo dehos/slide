@@ -23,9 +23,9 @@ export function monthsInRange(from, to) {
   return out
 }
 
-export function monthLabel(key) {
+export function monthLabel(key, withYear = true) {
   const [y, m] = key.split('-')
-  return `${BULAN[Number(m) - 1]} ${y}`
+  return withYear ? `${BULAN[Number(m) - 1]} ${y}` : BULAN[Number(m) - 1]
 }
 
 export function toNum(v) {

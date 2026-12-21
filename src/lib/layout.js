@@ -1,6 +1,8 @@
-import { cell, monthLabel, monthsInRange, overall, rupiah, summarize, toNum } from './deckModel'
+import { cell, monthLabel as monthLabelY, monthsInRange, overall, rupiah, summarize, toNum } from './deckModel'
 import { KREDIT, kreditIcon } from './kreditLogo'
 import { BAR_BLUE } from './bar3d'
+// Slide tidak menampilkan tahun pada label bulan.
+const monthLabel = (key) => monthLabelY(key, false)
 
 // Satu-satunya sumber tata letak slide. Satuan: inci pada kanvas 13,333 x 7,5.
 // Renderer web (SlideView) dan export PPTX (exportPptx) sama-sama membaca daftar elemen ini.

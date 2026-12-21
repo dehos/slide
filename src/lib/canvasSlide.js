@@ -1,11 +1,13 @@
 // Berkas ini menggantikan './layout' untuk SlideView dan exportPptx (lihat vite.config.js).
 // Isinya: slide Canvasing, Ringkasan, logo dihapus, foto sales di kiri dengan kartu kaca dan lingkaran persen,
 // brand tanpa target berwarna biru di grafik, dan tabel Kesimpulan dengan bulan terbaru di atas.
-import { monthLabel, monthsInRange, noTargetBrands, rupiah, summarize } from './deckModel'
+import { monthLabel as monthLabelY, monthsInRange, noTargetBrands, rupiah, summarize } from './deckModel'
 import { C, H, W, compact, layoutSlide as baseLayout, sumExt, sumRowH } from './layout'
 import { chatColor, planGrid, planItems, saranItems } from './chat'
 import { DHOUSE_LOGO, DHOUSE_LOGO_RATIO } from './dhouseLogo'
 import { waIcon } from './waIcons'
+// Slide tidak menampilkan tahun pada label bulan.
+const monthLabel = (key) => monthLabelY(key, false)
 
 export * from './layout'
 

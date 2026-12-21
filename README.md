@@ -11,6 +11,7 @@ Versi tampil di header aplikasi (lencana kecil di samping judul), dibaca dari `"
 
 | Versi | Tanggal | Perubahan |
 | --- | --- | --- |
+| v1.89 | 2026-12-21 | **Tahun dihapus dari semua tulisan di slide**: label bulan ("Okt", "Sep – Nov") di sampul, ringkasan, Kesimpulan, dan sub judul tanpa tahun; label bulan di editor dan admin tidak berubah |
 | v1.88 | 2026-12-21 | **Font slide diganti Inter → Segoe UI** (bawaan Windows, tanpa perlu memasang font); web memakai Segoe UI lalu Inter lalu Arial; PPTX memakai nama font Segoe UI |
 | v1.87 | 2026-12-21 | **Font slide diganti Arial → Inter** (web memakai Inter dari Google Fonts, cadangan Arial; PPTX memakai nama font Inter, harus terpasang di komputer presentasi, bila tidak PowerPoint memakai font pengganti) |
 | v1.86 | 2026-12-21 | **Font Kesimpulan lebih besar untuk presentasi**: kartu Kesimpulan slide 1-2 brand (teks 17 pt) dan slide Kesimpulan 3+ brand (tabel 14 pt, ringkasan brand 14-15 pt); ukuran mengecil otomatis hanya bila teks tidak muat |
@@ -106,6 +107,7 @@ Acuan lengkap perilaku aplikasi lama ada di README repo itu. Yang belum dibuat d
 ## Jejak Agen
 Aturan: baca bagian ini sebelum mulai, lalu tinggalkan catatan (terbaru di atas) setelah selesai.
 
+- **2026-12-21 · Agen Claude** (v1.89, tanpa tahun): `monthLabel(key, withYear = true)` di `deckModel.js`; `layout.js`, `canvasSlide.js`, `layoutPlan.js` memakai `monthLabel(key, false)`; periode sampul tidak lagi membandingkan tahun.
 - **2026-12-21 · Agen Claude** (v1.88, font Segoe UI): `FONT` di `layout.js` = 'Segoe UI'; `SlideView` memakai `"Segoe UI", Inter, Arial, sans-serif`.
 - **2026-12-21 · Agen Claude** (v1.87, font Inter): `FONT` di `layout.js` = 'Inter'; `SlideView` memakai `Inter, Arial, sans-serif`.
 - **2026-12-21 · Agen Claude** (v1.86, font Kesimpulan diperbesar): `layout.js` kartu `kc` (slide gabungan) pakai font adaptif mulai 17 pt; slide `summary` tabel 14 pt dan baris `sb-*` adaptif 14-15 pt; `sumRowH` disesuaikan (tabel berhenti y 4,4 / 4,75).
