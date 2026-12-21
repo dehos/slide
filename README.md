@@ -11,6 +11,7 @@ Versi tampil di header aplikasi (lencana kecil di samping judul), dibaca dari `"
 
 | Versi | Tanggal | Perubahan |
 | --- | --- | --- |
+| v1.91 | 2026-12-21 | **Sampul: tulisan "Dibuat dengan" dihapus**; logo Claude, GitHub, Supabase bergeser ke kiri |
 | v1.90 | 2026-12-21 | **File PPTX lebih kecil**: foto sales lebih dari 500 px diperkecil (JPEG bila tanpa transparansi, selain itu PNG) dan wallpaper doodle diturunkan dari 120 ke 80 dpi; gambar identik tetap digabung seperti sebelumnya |
 | v1.89 | 2026-12-21 | **Tahun dihapus dari semua tulisan di slide**: label bulan ("Okt", "Sep – Nov") di sampul, ringkasan, Kesimpulan, dan sub judul tanpa tahun; label bulan di editor dan admin tidak berubah |
 | v1.88 | 2026-12-21 | **Font slide diganti Inter → Segoe UI** (bawaan Windows, tanpa perlu memasang font); web memakai Segoe UI lalu Inter lalu Arial; PPTX memakai nama font Segoe UI |
@@ -108,6 +109,7 @@ Acuan lengkap perilaku aplikasi lama ada di README repo itu. Yang belum dibuat d
 ## Jejak Agen
 Aturan: baca bagian ini sebelum mulai, lalu tinggalkan catatan (terbaru di atas) setelah selesai.
 
+- **2026-12-21 · Agen Claude** (v1.91, sampul): `kreditRow` di `layout.js` tanpa label `kr-l`, logo mulai dari x0.
 - **2026-12-21 · Agen Claude** (v1.90, PPTX lebih kecil): `shrinkPhoto()` di `exportPptx.js` untuk foto non-persegi; `doodleCard` dpi 80.
 - **2026-12-21 · Agen Claude** (v1.89, tanpa tahun): `monthLabel(key, withYear = true)` di `deckModel.js`; `layout.js`, `canvasSlide.js`, `layoutPlan.js` memakai `monthLabel(key, false)`; periode sampul tidak lagi membandingkan tahun.
 - **2026-12-21 · Agen Claude** (v1.88, font Segoe UI): `FONT` di `layout.js` = 'Segoe UI'; `SlideView` memakai `"Segoe UI", Inter, Arial, sans-serif`.

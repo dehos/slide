@@ -235,12 +235,11 @@ function photoColumn(els, deck, s, contentH) {
   return { colX, colW, cardY, cardH: 3.05, contentY: py + ph + 0.12 }
 }
 
-// Baris "Dibuat dengan" di sampul: label kecil lalu logo dan nama Claude, GitHub, Supabase berderet.
+// Baris kredit di sampul (tanpa label): logo dan nama Claude, GitHub, Supabase berderet.
 // Logo digambar dari data jalur SVG ke PNG (kreditLogo.js); bila tidak ada canvas, hanya nama yang tampil.
 function kreditRow(els, x0, y) {
   const icon = 0.26
-  els.push(text('kr-l', x0, y - 0.02, 1.3, 0.3, 'Dibuat dengan', { size: 10, color: C.muted, valign: 'middle' }))
-  let x = x0 + 1.35
+  let x = x0
   for (const it of KREDIT) {
     const src = kreditIcon(it.key)
     const nameW = it.name.length * 0.085 + 0.1
