@@ -471,7 +471,7 @@ function SlideViewBase({ slide, deck, className, lite = false }) {
   return (
     <div
       className={cn('relative aspect-video w-full overflow-hidden', className)}
-      style={{ background: `#${bg}`, containerType: 'inline-size', fontFamily: `${FONT}, Arial, sans-serif` }}
+      style={{ background: `#${bg}`, containerType: 'inline-size', fontFamily: `"${FONT}", Inter, Arial, sans-serif` }}
     >
       {!lite && <style>{MORPH_CSS}</style>}
       {items.map((it) => (it.e.marq || (!lite && it.e.bob != null) ? null : renderEl(it.e, lite, it.cls, it.z)))}
