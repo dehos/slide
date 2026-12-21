@@ -74,22 +74,37 @@ function closingChat(slide, deck, opts) {
   return { ...base, elements: [...title.filter((e) => !e.id.startsWith('!!no')), ...panel, ...title.filter((e) => e.id.startsWith('!!no'))] }
 }
 
-// Kesimpulan: bagian "; N dari M brand bertarget sudah di atas 75%" hanya ditulis bila N lebih dari 0. Bila tidak ada
-// brand yang mencapai 75%, bagian itu dibuang dan kalimat berhenti di capaian tertinggi dan terendah.
-const NOL_BAGUS = /; 0 dari \d+ brand bertarget sudah di atas 75%\./
-function buangNolBagus(base) {
+// Kesimpulan: kalimat "; N dari M brand bertarget sudah di atas 75%" ditulis "; N brand bertarget sudah di atas 75%"
+// (tanpa "dari M"), dan dibuang sama sekali bila N = 0 supaya kalimat berhenti di capaian tertinggi dan terendah.
+const BAGUS = /; (\d+) dari \d+ brand bertarget sudah di atas 75%\./
+// Penanda halaman ("halaman 1 dari 2") tidak ditampilkan: di subjudul slide brand (" \u00b7 halaman N dari M") dan sebagai
+// subjudul sendiri di slide Canvasing ("Halaman N dari M"). Nomor slide di pojok sudah cukup.
+const HALAMAN = / \u00b7 halaman \d+ dari \d+/i
+const HALAMAN_SENDIRI = /^halaman \d+ dari \d+$/i
+function rapikanTeks(base) {
   let changed = false
-  const elements = base.elements.map((e) => {
-    if (typeof e.text !== 'string' || !NOL_BAGUS.test(e.text)) return e
-    changed = true
-    return { ...e, text: e.text.replace(NOL_BAGUS, '.') }
-  })
+  const elements = []
+  for (const e of base.elements) {
+    const t = typeof e.text === 'string' ? e.text : null
+    if (t && HALAMAN_SENDIRI.test(t.trim())) {
+      changed = true
+      continue
+    }
+    let next = t
+    if (next && HALAMAN.test(next)) next = next.replace(HALAMAN, '')
+    if (next && BAGUS.test(next)) next = next.replace(BAGUS, (all, n) => (n === '0' ? '.' : `; ${n} brand bertarget sudah di atas 75%.`))
+    if (next !== t) {
+      changed = true
+      elements.push({ ...e, text: next })
+    } else {
+      elements.push(e)
+    }
+  }
   return changed ? { ...base, elements } : base
 }
 
 export function layoutSlide(slide, deck, opts) {
   if (slide.kind === 'closing') return closingChat(slide, deck, opts)
   const out = baseLayout(slide, slide.kind === 'plan' ? { ...deck, rencana: planMessages(deck), planExpanded: true } : deck, opts)
-  if (slide.kind === 'summary') return buangNolBagus(out)
-  return slide.kind === 'cover' ? fillCover(out, deck) : out
+  return rapikanTeks(slide.kind === 'cover' ? fillCover(out, deck) : out)
 }
