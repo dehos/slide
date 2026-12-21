@@ -59,23 +59,28 @@ const MQ = { top: 1.6, bottom: 6.75 }
 // Menentukan elemen apa yang digambar saat pindah slide.
 // Hasil: daftar {e, cls, z}. Urutan DOM dijaga stabil (berdasarkan urutan kemunculan id) dan tumpukan
 // diatur lewat z-index, supaya elemen yang sama tidak dipindah di DOM (pemindahan membatalkan transisi CSS).
-function useMorph(elements, slideKey, enabled) {
+function useMorph(elements, slideKey, enabled, personKey) {
   const last = useRef(elements)
   const order = useRef([])
-  const [st, setSt] = useState({ key: slideKey, enter: null, leaving: [] })
+  const [st, setSt] = useState({ key: slideKey, person: personKey, enter: null, leaving: [] })
 
   let cur = st
   if (st.key !== slideKey) {
     if (enabled) {
       const now = new Set(elements.map((e) => e.id))
       const before = new Set(last.current.map((e) => e.id))
+      // Pindah ke sales lain: foto, lingkaran persen, dan kartu target masuk dengan animasi lagi, walau slide
+      // sebelumnya (sales lain) juga punya elemen berid sama; kalau tidak, foto hanya berganti tanpa animasi.
+      const newPerson = personKey != null && st.person != null && personKey !== st.person
+      const column = (id) => id === 'photo' || id === 'ring' || String(id).startsWith('target-')
       cur = {
         key: slideKey,
-        enter: new Set([...now].filter((id) => !before.has(id))),
+        person: personKey,
+        enter: new Set([...now].filter((id) => !before.has(id) || (newPerson && column(id)))),
         leaving: last.current.filter((e) => !now.has(e.id)),
       }
     } else {
-      cur = { key: slideKey, enter: null, leaving: [] }
+      cur = { key: slideKey, person: personKey, enter: null, leaving: [] }
     }
     setSt(cur)
   }
@@ -459,7 +464,7 @@ function renderEl(e, lite, cls, z) {
 // Selain thumbnail, pindah slide memakai transisi Morph (elemen dengan id sama bergeser halus).
 function SlideViewBase({ slide, deck, className, lite = false }) {
   const { bg, elements } = layoutSlide(slide, deck)
-  const items = useMorph(elements, slide.key, !lite)
+  const items = useMorph(elements, slide.key, !lite, slide.salesId)
   // Thumbnail hanya menggambar bagian strip yang terlihat (salinan di luar slide dilewati).
   const marq = items.filter((it) => it.e.marq && (!lite || (it.e.x < W && it.e.x + it.e.w > 0)))
   const loop = marq[0]?.e.marq
