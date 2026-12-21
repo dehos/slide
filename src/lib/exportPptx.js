@@ -163,7 +163,7 @@ const doodleCache = new Map()
 async function doodleCard(w, h, r) {
   const key = `${w}x${h}x${r}`
   if (doodleCache.has(key)) return doodleCache.get(key)
-  const dpi = 120
+  const dpi = 80
   const cv = document.createElement('canvas')
   cv.width = Math.round(w * dpi)
   cv.height = Math.round(h * dpi)
@@ -177,6 +177,33 @@ async function doodleCard(w, h, r) {
   for (let y = 0; y < cv.height; y += tile) for (let x = 0; x < cv.width; x += tile) g.drawImage(im, x, y, tile, tile)
   const out = pngData(cv)
   doodleCache.set(key, out)
+  return out
+}
+// Foto yang lebih besar dari 500 px diperkecil supaya file PPTX tidak membengkak (di slide hanya tampil sekitar 1,5-3 inci).
+// Foto tanpa bagian transparan disimpan sebagai JPEG; yang ada bagian transparan tetap PNG.
+const shrinkCache = new Map()
+async function shrinkPhoto(src) {
+  if (shrinkCache.has(src)) return shrinkCache.get(src)
+  let out = src.replace(/^data:/, '')
+  try {
+    const im = await loadImg(src)
+    const long = Math.max(im.naturalWidth, im.naturalHeight)
+    if (long > 500) {
+      const k = 500 / long
+      const cv = document.createElement('canvas')
+      cv.width = Math.max(1, Math.round(im.naturalWidth * k))
+      cv.height = Math.max(1, Math.round(im.naturalHeight * k))
+      const g = cv.getContext('2d', { willReadFrequently: true })
+      g.drawImage(im, 0, 0, cv.width, cv.height)
+      const px = g.getImageData(0, 0, cv.width, cv.height).data
+      let alpha = false
+      for (let i = 3; i < px.length; i += 4) if (px[i] < 250) { alpha = true; break }
+      out = (alpha ? cv.toDataURL('image/png') : cv.toDataURL('image/jpeg', 0.85)).replace(/^data:/, '')
+    }
+  } catch {
+    // gagal diperkecil: pakai gambar asli
+  }
+  shrinkCache.set(src, out)
   return out
 }
 // Foto sales dipotong persegi (isi penuh, fokus ke atas) supaya bisa dibulatkan di PowerPoint.
@@ -315,7 +342,7 @@ export async function exportPptx(deck) {
         })
       } else if (e.type === 'photo') {
         if (e.square) sl.addImage({ data: await squarePhoto(e.src), x: e.x, y: e.y, w: e.w, h: e.h, rounding: true, objectName })
-        else sl.addImage({ data: e.src.replace(/^data:/, ''), x: e.x, y: e.y, w: e.w, h: e.h, objectName })
+        else sl.addImage({ data: await shrinkPhoto(e.src), x: e.x, y: e.y, w: e.w, h: e.h, objectName })
       } else if (e.type === 'rect') {
         const circle = e.radius && Math.abs(e.w - e.h) < 0.001 && e.radius >= e.w / 2 - 0.001
         const shape = circle ? pptx.ShapeType.ellipse : e.radius ? pptx.ShapeType.roundRect : pptx.ShapeType.rect
