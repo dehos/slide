@@ -198,32 +198,34 @@ async function squarePhoto(src) {
 // Objek dikenali dari nama: !!rc-{a,ai,b,n,t,h}{i} (gelembung ke-i), !!rc-ty-* (indikator); awalan sa- untuk panel saran.
 function planTimingXml(xml) {
   const ids = {}
-  const re = /<p:cNvPr id="(\d+)" name="!!(rc|sa)-(?:(ty)-[a-z]\d*|[a-z]+(\d+))"/g
+  const re = /<p:cNvPr id="(\d+)" name="!!(rc|sa|pt)-(?:(ty)-[a-z]\d*|[a-z]+(\d+))"/g
   let m
   while ((m = re.exec(xml))) {
     const g = (ids[m[2]] = ids[m[2]] || { steps: {}, typing: [] })
     if (m[3]) g.typing.push(m[1])
     else (g.steps[Number(m[4])] = g.steps[Number(m[4])] || []).push(m[1])
   }
-  if (!ids.rc && !ids.sa) return xml
+  if (!ids.rc && !ids.sa && !ids.pt) return xml
   const A = PLAN_ANIM
   const effects = [] // { at, spid, kind }
   let t = 0
-  const run = (key, ms, first) => {
+  const run = (key, ms, first, lastExtra = 0) => {
     const g = ids[key]
     if (!g) return
     const n = Object.keys(g.steps).length
     g.typing.forEach((spid) => effects.push({ at: t, spid, kind: 'in' }))
     for (let i = 0; i < n; i++) {
-      t += i === 0 ? first : ms
+      t += (i === 0 ? first : ms) + (i === n - 1 && n > 1 ? lastExtra : 0)
       ;(g.steps[i] || []).forEach((spid) => effects.push({ at: t, spid, kind: 'in' }))
     }
     t += A.fade
     g.typing.forEach((spid) => effects.push({ at: t, spid, kind: 'out' }))
   }
   run('rc', A.rencana, A.first)
-  t += A.gap
+  if (ids.rc) t += A.gap
   run('sa', A.saran, A.gap)
+  // Penutup (kartu pantun): bubble ke-5 (Yoga) muncul setelah chat diam, sama dengan web.
+  run('pt', A.rencana, A.first, A.pantunJeda)
   let id = 3
   const byTime = new Map()
   effects.forEach((e) => byTime.set(e.at, [...(byTime.get(e.at) || []), e]))

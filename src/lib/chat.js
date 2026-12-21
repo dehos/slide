@@ -48,7 +48,7 @@ export function chatRows(messages) {
 // Pesan singkat cepat berlalu (paling cepat 0,9 detik); pesan panjang ditahan lebih lama:
 // 0,6 detik ditambah 40 milidetik per huruf, paling lama 20 detik. Contoh: 17 huruf = 1,3 detik, 65 huruf = 3,2 detik, 375 huruf = 15,6 detik.
 // Jeda animasi slide Rencana (ms): dipakai web dan export PPTX supaya urutannya sama.
-export const PLAN_ANIM = { first: 500, rencana: 1000, saran: 1200, gap: 900, fade: 450 }
+export const PLAN_ANIM = { first: 500, rencana: 1000, saran: 1200, gap: 900, fade: 450, pantunJeda: 12000 }
 export const chatDelay = (row) => Math.min(20000, Math.max(900, 600 + 40 * String(row?.teks || '').length))
 
 // Slide Rencana menampilkan SEMUA sales, urut sesuai daftar sales di deck. Sales yang belum menulis tampil dengan
