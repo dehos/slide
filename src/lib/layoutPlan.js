@@ -110,5 +110,7 @@ function rapikanTeks(base) {
 export function layoutSlide(slide, deck, opts) {
   if (slide.kind === 'closing') return applyLayoutOv(applyFonts(closingChat(slide, deck, opts), slide, deck), slide, deck)
   const out = baseLayout(slide, slide.kind === 'plan' ? { ...deck, rencana: planMessages(deck), planExpanded: true } : deck, opts)
-  return applyLayoutOv(applyFonts(rapikanTeks(slide.kind === 'cover' ? fillCover(out, deck) : out), slide, deck), slide, deck)
+  // Slide Masukan (saran) memakai aturan font yang sama dengan slide Rencana (peran font 'sa-*' terdaftar untuk jenis 'plan').
+  const fontSlide = slide.kind === 'saran' ? { ...slide, kind: 'plan' } : slide
+  return applyLayoutOv(applyFonts(rapikanTeks(slide.kind === 'cover' ? fillCover(out, deck) : out), fontSlide, deck), slide, deck)
 }

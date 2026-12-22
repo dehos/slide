@@ -116,7 +116,7 @@ function ringImage(pct) {
 // Slide sales dan Kesimpulan: foto di kiri, di belakang kartu kaca. Lingkaran persen (akumulasi semua brand
 // dan semua bulan, hanya omzet yang ber-target) sama di slide brand maupun Kesimpulan.
 // Grafik brand: bulan horizontal, lama ke baru dari kiri ke kanan; brand tanpa target berwarna biru.
-// Tabel Kesimpulan: bulan terbaru di baris paling atas.
+// Tabel Kesimpulan: bulan terbaru di atas.
 function personSlide(slide, deck) {
   const base = baseLayout(slide, deck)
   const s = (deck.sales || []).find((x) => x.id === slide.salesId)
@@ -423,10 +423,9 @@ function scrollGrid(items, boxW) {
   return { s, av: Math.max(0.3, 0.46 * s), colW: boxW, gap: 0, rowGap: 0.14 * s, cols: [items.map((_, i) => i)], scroll: true }
 }
 
-// Slide Rencana dibagi dua dengan bentuk yang sama persis: kiri chat "Masukan dan saran" (semua sales mengetik
-// kalimat yang sama), kanan chat "Rencana sales". Keduanya kartu menjorok dengan header WhatsApp membulat, wallpaper
-// doodle di dalam kartu, gelembung 2 kolom, dan skala huruf yang sama (yang terkecil dari dua sisi supaya semua muat).
-// Judul besar "Rencana" digantikan header di tiap kartu.
+// Slide Rencana dan slide Masukan dan saran: satu kartu chat WhatsApp selebar slide per slide (Rencana sales: pesan
+// semua sales dalam 2 kolom; Masukan dan saran: poin-poin saran). Kartu sempit hanya dipakai kartu pantun di penutup.
+// Kartu menjorok dengan header WhatsApp membulat, wallpaper doodle di dalam kartu, dan gelembung yang muncul satu per satu.
 const PLAN_CARD = { y: 0.35, w: 6.0, h: 6.5, margin: 0.45 }
 function planSlide(slide, deck, opts = {}) {
   const base = baseLayout({ kind: 'closing', no: slide.no }, deck)
@@ -435,9 +434,18 @@ function planSlide(slide, deck, opts = {}) {
   const nos = keep.filter((e) => e.id.startsWith('!!no'))
   const avatars = chatAvatars(deck)
   // Sisakan 0,45 inci untuk baris "sedang mengetik" dan 0,6 inci lagi untuk bilah ketik WhatsApp di dasar kartu.
-  // Ukuran kartu chat bisa diatur admin (deck.boxes); kotak bubble = kartu dikurangi header, bilah ketik, dan baris mengetik.
-  const cardRc = chatCard(deck, deck.planBoxKey || 'rc-kartu')
-  const cardSa = chatCard(deck, 'sa-kartu')
+  // Ukuran kartu chat bisa diatur admin (deck.boxes). Slide Rencana dan slide Masukan masing-masing satu kartu selebar slide
+  // (persen pengaturan admin berlaku terhadap lebar penuh itu); kartu sempit (6 inci) hanya untuk kartu pantun (deck.planCols).
+  const narrow = !!deck.planCols
+  const isSaran = !narrow && slide.kind === 'saran'
+  const wideK = narrow ? 1 : (W - 2 * PLAN_CARD.margin) / PLAN_CARD.w
+  const cardOf = (key) => {
+    const c = chatCard(deck, key)
+    return { w: c.w * wideK, h: c.h }
+  }
+  // Kotak bubble = kartu dikurangi header, bilah ketik, dan baris mengetik.
+  const cardRc = cardOf(deck.planBoxKey || 'rc-kartu')
+  const cardSa = cardOf('sa-kartu')
   const boxOf = (c) => ({ w: c.w - 0.5, h: c.h - 2.45 })
   const boxRc = boxOf(cardRc)
   const boxSa = boxOf(cardSa)
@@ -445,6 +453,8 @@ function planSlide(slide, deck, opts = {}) {
   const items = planItems(deck)
   // deck.planCols = 1 (kartu pantun di slide penutup): pesan turun ke bawah dalam satu kolom, teks memanjang ke samping.
   const fc = deck.planCols || 0
+  // Slide Rencana (kartu lebar): pesan semua sales dalam 2 kolom, kiri dan kanan, tiap kolom mengalir ke bawah.
+  const fcR = narrow ? fc : 2
   // Pengaturan font admin (deck.fonts): ukuran bubble terbesar dalam pt, 16 pt = skala 1.
   const fz = (key) => {
     const n = fontSize(deck, key)
@@ -452,11 +462,13 @@ function planSlide(slide, deck, opts = {}) {
   }
   const mrc = fz(deck.planFontKey || 'rc-bubble')
   const msa = fz('sa-bubble')
-  const gl = sa.length && !fc ? planGrid(sa, boxSa.w, boxSa.h, null, 0, msa || 0.99) : null
-  const gr = items.length ? planGrid(items, boxRc.w, boxRc.h, null, fc, mrc || 0.99) : null
+  // Slide Masukan hanya 4 poin, jadi bubble boleh diperbesar sampai skala 1,4 (huruf sampai 22 pt) supaya mengisi kartu.
+  const gl = isSaran && sa.length ? planGrid(sa, boxSa.w, boxSa.h, null, 0, msa || 1.4) : null
+  const gr = !isSaran && items.length ? planGrid(items, boxRc.w, boxRc.h, null, fcR, mrc || 0.99) : null
   const sc = Math.min(gl ? gl.s : 1, gr ? gr.s : 1)
   // Terlalu kecil untuk dibaca di kisi: pakai mode gulir (web saja).
-  const scroll = !opts.pptx && sc < PLAN_SCROLL.minS
+  // Kartu lebar (slide Rencana dan Masukan) tetap menampilkan semua pesan sampai skala 0,4 (ambang mode gulir hanya untuk kartu sempit).
+  const scroll = !opts.pptx && sc < (narrow ? PLAN_SCROLL.minS : 0.4)
 
   const panel = (id, x0, title, list, letter, elId, delay, extra) => {
     const card = id === 'sa' ? cardSa : cardRc
@@ -469,22 +481,22 @@ function planSlide(slide, deck, opts = {}) {
       els.push(text(`${id}-empty`, bx.x, bx.y + bx.h / 2 - 0.2, bx.w, 0.4, 'Belum ada rencana yang ditulis.', { size: 14, color: C.muted, align: 'center', valign: 'middle' }))
       return
     }
-    const g = scroll ? scrollGrid(list, bx.w) : planGrid(list, bx.w, bx.h, id === 'sa' && gl ? (msa ? gl.s : Math.min(gl.s, 0.9)) : mrc && gr ? gr.s : sc, fc)
+    const g = scroll ? scrollGrid(list, bx.w) : planGrid(list, bx.w, bx.h, id === 'sa' && gl ? gl.s : mrc && gr ? gr.s : sc, id === 'sa' ? 0 : fcR)
     if (opts.pptx) {
       planBubbles(list, g, els, { x: bx.x, y: bx.y }, id, avatars)
       // Indikator "mengetik" tidak dimasukkan ke PPTX (hanya di web).
     }
     else els.push({ type: 'chat', id: elId, ...bx, items: list, grid: g, avatars, delay: scroll ? null : delay, ...(extra || {}), ...(extra?.typing ? { typing: { x: bx.x, y: bx.y + bx.h + 0.08, w: bx.w, h: 0.4 } } : {}) })
   }
-  panel('sa', W - PLAN_CARD.margin - cardSa.w, 'Masukan dan saran', sa, 'M', 'chat-saran', 1200, { after: 'chat', members: (deck.sales || []).map((x) => String(x.name || '').trim()).filter(Boolean) })
-  panel('rc', PLAN_CARD.margin, 'Rencana sales', items, 'R', 'chat', 1000, { typing: true })
+  if (isSaran) panel('sa', PLAN_CARD.margin, 'Masukan dan saran', sa, 'M', 'chat-saran', 1200, { members: (deck.sales || []).map((x) => String(x.name || '').trim()).filter(Boolean) })
+  else panel('rc', PLAN_CARD.margin, 'Rencana sales', items, 'R', 'chat', 1000, { typing: true })
   els.push(...nos)
   return { bg: base.bg, elements: els }
 }
 
 // opts.pptx: bentuk untuk export PPTX (tanpa animasi): Ringkasan jadi kisi diam.
 export function layoutSlide(slide, deck, opts = {}) {
-  if (slide.kind === 'plan') return planSlide(slide, deck, opts)
+  if (slide.kind === 'plan' || slide.kind === 'saran') return planSlide(slide, deck, opts)
   if (slide.kind === 'overview') return overviewSlide(slide, deck, opts)
   if (slide.kind === 'canvas') return canvasSlide(slide, deck)
   if (slide.kind === 'sales' || slide.kind === 'summary') return personSlide(slide, deck)
