@@ -4,7 +4,7 @@
 import { monthLabel as monthLabelY, monthsInRange, noTargetBrands, rupiah, summarize } from './deckModel'
 import { C, H, W, compact, layoutSlide as baseLayout, sumExt, sumRowH } from './layout'
 import { chatColor, planGrid, planItems, saranItems } from './chat'
-import { fontSize } from './fonts'
+import { chatCard, fontSize } from './fonts'
 import { DHOUSE_LOGO, DHOUSE_LOGO_RATIO } from './dhouseLogo'
 import { waIcon } from './waIcons'
 // Slide tidak menampilkan tahun pada label bulan.
@@ -390,8 +390,8 @@ function waHeader(els, id, x, y, w, title, sub, letter, round, pptx) {
 }
 
 // Bilah ketik WhatsApp di dasar kartu: kapsul putih (emoji, "Ketik pesan", klip kertas) dan tombol hijau mikrofon (voice note).
-function waInput(els, id, x, w) {
-  const y = PLAN_CARD.y + PLAN_CARD.h - 0.67
+function waInput(els, id, x, w, h = PLAN_CARD.h) {
+  const y = PLAN_CARD.y + h - 0.67
   const pw = w - 1.15
   els.push({ type: 'rect', id: `${id}-in`, x: x + 0.2, y, w: pw, h: 0.5, fill: 'FFFFFF', alpha: 1, radius: 0.25, shadow: true })
   els.push({ type: 'photo', id: `${id}-in-em`, x: x + 0.36, y: y + 0.09, w: 0.32, h: 0.32, src: waIcon('smile', '8696A0') })
@@ -435,7 +435,12 @@ function planSlide(slide, deck, opts = {}) {
   const nos = keep.filter((e) => e.id.startsWith('!!no'))
   const avatars = chatAvatars(deck)
   // Sisakan 0,45 inci untuk baris "sedang mengetik" dan 0,6 inci lagi untuk bilah ketik WhatsApp di dasar kartu.
-  const box = { w: PLAN_CARD.w - 0.5, h: PLAN_CARD.h - 2.45 }
+  // Ukuran kartu chat bisa diatur admin (deck.boxes); kotak bubble = kartu dikurangi header, bilah ketik, dan baris mengetik.
+  const cardRc = chatCard(deck, deck.planBoxKey || 'rc-kartu')
+  const cardSa = chatCard(deck, 'sa-kartu')
+  const boxOf = (c) => ({ w: c.w - 0.5, h: c.h - 2.45 })
+  const boxRc = boxOf(cardRc)
+  const boxSa = boxOf(cardSa)
   const sa = saranItems(deck.sales)
   const items = planItems(deck)
   // deck.planCols = 1 (kartu pantun di slide penutup): pesan turun ke bawah dalam satu kolom, teks memanjang ke samping.
@@ -447,16 +452,18 @@ function planSlide(slide, deck, opts = {}) {
   }
   const mrc = fz(deck.planFontKey || 'rc-bubble')
   const msa = fz('sa-bubble')
-  const gl = sa.length && !fc ? planGrid(sa, box.w, box.h, null, 0, msa || 0.99) : null
-  const gr = items.length ? planGrid(items, box.w, box.h, null, fc, mrc || 0.99) : null
+  const gl = sa.length && !fc ? planGrid(sa, boxSa.w, boxSa.h, null, 0, msa || 0.99) : null
+  const gr = items.length ? planGrid(items, boxRc.w, boxRc.h, null, fc, mrc || 0.99) : null
   const sc = Math.min(gl ? gl.s : 1, gr ? gr.s : 1)
   // Terlalu kecil untuk dibaca di kisi: pakai mode gulir (web saja).
   const scroll = !opts.pptx && sc < PLAN_SCROLL.minS
 
   const panel = (id, x0, title, list, letter, elId, delay, extra) => {
-    els.push({ type: 'rect', id: `${id}-card`, doodle: true, x: x0, y: PLAN_CARD.y, w: PLAN_CARD.w, h: PLAN_CARD.h, fill: PLAN_BG, alpha: 1, line: 'FFFFFF', lineAlpha: 0.9, radius: 0.25, shadow: true })
-    waHeader(els, `${id}-h`, x0, PLAN_CARD.y, PLAN_CARD.w, title, (extra?.members || list.map((r) => r.sales)).join(', ') || 'Belum ada sales', letter, true, opts.pptx)
-    waInput(els, `${id}-w`, x0, PLAN_CARD.w)
+    const card = id === 'sa' ? cardSa : cardRc
+    const box = id === 'sa' ? boxSa : boxRc
+    els.push({ type: 'rect', id: `${id}-card`, doodle: true, x: x0, y: PLAN_CARD.y, w: card.w, h: card.h, fill: PLAN_BG, alpha: 1, line: 'FFFFFF', lineAlpha: 0.9, radius: 0.25, shadow: true })
+    waHeader(els, `${id}-h`, x0, PLAN_CARD.y, card.w, title, (extra?.members || list.map((r) => r.sales)).join(', ') || 'Belum ada sales', letter, true, opts.pptx)
+    waInput(els, `${id}-w`, x0, card.w, card.h)
     const bx = { x: x0 + 0.25, y: PLAN_CARD.y + 1.15, ...box }
     if (!list.length) {
       els.push(text(`${id}-empty`, bx.x, bx.y + bx.h / 2 - 0.2, bx.w, 0.4, 'Belum ada rencana yang ditulis.', { size: 14, color: C.muted, align: 'center', valign: 'middle' }))
@@ -469,7 +476,7 @@ function planSlide(slide, deck, opts = {}) {
     }
     else els.push({ type: 'chat', id: elId, ...bx, items: list, grid: g, avatars, delay: scroll ? null : delay, ...(extra || {}), ...(extra?.typing ? { typing: { x: bx.x, y: bx.y + bx.h + 0.08, w: bx.w, h: 0.4 } } : {}) })
   }
-  panel('sa', W - PLAN_CARD.margin - PLAN_CARD.w, 'Masukan dan saran', sa, 'M', 'chat-saran', 1200, { after: 'chat', members: (deck.sales || []).map((x) => String(x.name || '').trim()).filter(Boolean) })
+  panel('sa', W - PLAN_CARD.margin - cardSa.w, 'Masukan dan saran', sa, 'M', 'chat-saran', 1200, { after: 'chat', members: (deck.sales || []).map((x) => String(x.name || '').trim()).filter(Boolean) })
   panel('rc', PLAN_CARD.margin, 'Rencana sales', items, 'R', 'chat', 1000, { typing: true })
   els.push(...nos)
   return { bg: base.bg, elements: els }

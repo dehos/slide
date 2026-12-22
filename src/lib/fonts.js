@@ -130,6 +130,43 @@ export const FONT_GROUPS = [
   },
 ]
 
+// ---- Ukuran kotak (kartu kaca) ----
+// Angka dalam persen dari ukuran sekarang (100 = tidak berubah). Sudut kiri atas kotak tetap, jadi lebar menambah ke
+// kanan dan tinggi menambah ke bawah. Disimpan di deck.boxes = { kunci: { w, h } }. Kartu chat (Rencana, Saran, Penutup)
+// dihitung ulang di planSlide supaya header, kolom ketik, dan bubble ikut menyesuaikan.
+export const BOX_MIN = 50
+export const BOX_MAX = 150
+const box = (key, group, label, kinds, re) => ({ key, group, label, kinds, re })
+export const BOX_ROLES = [
+  box('cover-kartu', 'cover', 'Kartu total omzet', ['cover'], /^stat-c$/),
+  box('ov-kartu', 'overview', 'Kartu tiap sales', ['overview'], /^ov-c-\d+$/),
+  box('brand-kartu', 'sales', 'Kartu grafik brand', ['sales'], /^card-\d+$/),
+  box('kes-kartu', 'sales', 'Kartu Kesimpulan (1-2 brand)', ['sales'], /^kc$/),
+  box('kes3-kartu', 'kesimpulan', 'Kartu Kesimpulan (tabel)', ['summary'], /^card-0$/),
+  box('target-kartu', 'kartu', 'Kartu target di bawah foto', ['sales', 'summary'], /^target-c$/),
+  box('catatan-kartu', 'kartu', 'Kartu catatan sales', ['sales', 'summary'], /^note-c$/),
+  box('cv-kartu', 'canvas', 'Kartu canvasing', ['canvas'], /^card-\d+$/),
+  box('rc-kartu', 'rencana', 'Kartu chat Rencana', [], null),
+  box('sa-kartu', 'saran', 'Kartu chat Saran', [], null),
+  box('pt-kartu', 'penutup', 'Kartu chat pantun', [], null),
+]
+const CHAT_BASE = { w: 6.0, h: 6.5 }
+// Batas atas kartu chat supaya tetap di dalam slide dan dua kartu tidak bertumpuk.
+const CHAT_MAX = { 'rc-kartu': { w: 1.0, h: 1.08 }, 'sa-kartu': { w: 1.0, h: 1.08 }, 'pt-kartu': { w: 1.06, h: 1.08 } }
+
+export function boxPct(deck, key) {
+  const b = deck?.boxes?.[key] || {}
+  const ok = (n) => (Number.isFinite(Number(n)) && Number(n) >= BOX_MIN && Number(n) <= BOX_MAX ? Number(n) / 100 : 1)
+  return { w: ok(b.w), h: ok(b.h) }
+}
+
+// Ukuran kartu chat (inci) setelah pengaturan admin.
+export function chatCard(deck, key) {
+  const k = boxPct(deck, key)
+  const m = CHAT_MAX[key] || { w: 1, h: 1.08 }
+  return { w: CHAT_BASE.w * Math.min(k.w, m.w), h: CHAT_BASE.h * Math.min(k.h, m.h) }
+}
+
 export const FONT_ROLES = FONT_GROUPS.flatMap((g) => g.roles)
 const TEXT_ROLES = FONT_ROLES.filter((r) => !r.chat)
 
@@ -142,9 +179,18 @@ export function fontSize(deck, key) {
 // Menimpa ukuran teks hasil layout sesuai pengaturan admin. Tanpa pengaturan, layout dikembalikan apa adanya.
 export function applyFonts(layout, slide, deck) {
   const f = deck?.fonts
-  if (!f || !Object.keys(f).length) return layout
+  const bx = deck?.boxes
+  if (!(f && Object.keys(f).length) && !(bx && Object.keys(bx).length)) return layout
   let changed = false
   const elements = layout.elements.map((e) => {
+    if (e.type === 'rect') {
+      const r = BOX_ROLES.find((x) => x.re && x.kinds.includes(slide.kind) && x.re.test(e.id))
+      if (!r) return e
+      const k = boxPct(deck, r.key)
+      if (k.w === 1 && k.h === 1) return e
+      changed = true
+      return { ...e, w: e.w * k.w, h: e.h * k.h }
+    }
     if (e.type !== 'text') return e
     const r = TEXT_ROLES.find((x) => x.kinds.includes(slide.kind) && x.re.test(e.id))
     const n = r && fontSize(deck, r.key)

@@ -94,8 +94,8 @@ export function AdminDialog({ open, onOpenChange, deck, onGoto, onFonts }) {
       <SheetContent
         side="center"
         title="Menu admin"
-        description="Progres pengisian, peringatan, riwayat aktivitas, akses sales, dan ukuran font"
-        className="max-h-[86dvh] w-[min(94vw,44rem)] overflow-y-auto"
+        description="Progres pengisian, peringatan, riwayat aktivitas, akses sales, serta ukuran font dan kotak"
+        className="max-h-[86dvh] w-[min(94vw,52rem)] overflow-y-auto"
       >
         <div className="space-y-4">
           <Tabs value={tab} onValueChange={setTab}>
@@ -106,7 +106,7 @@ export function AdminDialog({ open, onOpenChange, deck, onGoto, onFonts }) {
               </TabsTrigger>
               <TabsTrigger value="riwayat" className="flex-1">Riwayat</TabsTrigger>
               <TabsTrigger value="akses" className="flex-1">Akses</TabsTrigger>
-              <TabsTrigger value="font" className="flex-1">Font</TabsTrigger>
+              <TabsTrigger value="font" className="flex-1">Tampilan</TabsTrigger>
             </TabsList>
           </Tabs>
 
@@ -203,7 +203,7 @@ export function AdminDialog({ open, onOpenChange, deck, onGoto, onFonts }) {
             </div>
           )}
 
-          {tab === 'font' && <FontSettings fonts={deck.fonts} onSave={onFonts} />}
+          {tab === 'font' && <FontSettings fonts={deck.fonts} boxes={deck.boxes} onSave={onFonts} />}
 
           {tab === 'akses' && (
             <div className="space-y-3">

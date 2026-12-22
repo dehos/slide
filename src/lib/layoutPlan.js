@@ -5,7 +5,7 @@
 import { W, layoutSlide as baseLayout } from './canvasSlide'
 import { monthLabel as monthLabelY, monthsInRange } from './deckModel'
 import { planMessages } from './chat'
-import { applyFonts } from './fonts'
+import { applyFonts, chatCard } from './fonts'
 // Slide tidak menampilkan tahun pada label bulan.
 const monthLabel = (key) => monthLabelY(key, false)
 
@@ -59,8 +59,8 @@ function closingChat(slide, deck, opts) {
   const { susulan } = PANTUN
   const yoga = (deck.sales || []).find((x) => String(x.name || '').trim().toLowerCase() === susulan.sales.toLowerCase()) || { id: 'pantun-yoga', name: susulan.sales }
   rencana.push({ id: 'pantun-susulan', sales: yoga.name, teks: susulan.teks, at: new Date(year, 11, 31, 23, 55 + lines.length).toISOString() })
-  const plan = baseLayout({ kind: 'plan', key: 'plan', no: slide.no }, { ...deck, sales: [...senders, yoga], rencana, planExpanded: true, planCols: 1, planFontKey: 'pt-bubble' }, opts)
-  const dx = W - 0.45 - 6.0 - 0.45
+  const plan = baseLayout({ kind: 'plan', key: 'plan', no: slide.no }, { ...deck, sales: [...senders, yoga], rencana, planExpanded: true, planCols: 1, planFontKey: 'pt-bubble', planBoxKey: 'pt-kartu' }, opts)
+  const dx = W - 0.45 - chatCard(deck, 'pt-kartu').w - 0.45
   const panel = plan.elements
     .filter((e) => e.id === 'chat' || e.id.startsWith('rc-'))
     .map((e) => {
