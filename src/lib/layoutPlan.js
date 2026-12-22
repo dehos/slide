@@ -2,10 +2,13 @@
 // Khusus slide Rencana: pesan yang dipakai adalah daftar semua sales (yang belum menulis tampil "Belum ada rencana"),
 // bukan hanya pesan yang sudah ditulis. Khusus sampul: sub judul diisi otomatis (lihat fillCover). Khusus penutup:
 // tiap baris teks penutup menjadi satu bubble chat WhatsApp (lihat closingChat).
+// Paling akhir, hasil layout ditimpa pengaturan admin: ukuran huruf per jenis teks (applyFonts) lalu posisi, ukuran, dan
+// ukuran huruf per elemen yang diatur langsung di slide (applyLayoutOv), jadi web, presentasi, dan PPTX sama.
 import { W, layoutSlide as baseLayout } from './canvasSlide'
 import { monthLabel as monthLabelY, monthsInRange } from './deckModel'
 import { planMessages } from './chat'
 import { applyFonts, chatCard } from './fonts'
+import { applyLayoutOv } from './layoutOv'
 // Slide tidak menampilkan tahun pada label bulan.
 const monthLabel = (key) => monthLabelY(key, false)
 
@@ -105,7 +108,7 @@ function rapikanTeks(base) {
 }
 
 export function layoutSlide(slide, deck, opts) {
-  if (slide.kind === 'closing') return applyFonts(closingChat(slide, deck, opts), slide, deck)
+  if (slide.kind === 'closing') return applyLayoutOv(applyFonts(closingChat(slide, deck, opts), slide, deck), slide, deck)
   const out = baseLayout(slide, slide.kind === 'plan' ? { ...deck, rencana: planMessages(deck), planExpanded: true } : deck, opts)
-  return applyFonts(rapikanTeks(slide.kind === 'cover' ? fillCover(out, deck) : out), slide, deck)
+  return applyLayoutOv(applyFonts(rapikanTeks(slide.kind === 'cover' ? fillCover(out, deck) : out), slide, deck), slide, deck)
 }
