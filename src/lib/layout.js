@@ -19,7 +19,7 @@ const monthLabel = (key) => monthLabelY(key, false)
 //   bar  : batang halus (lihat bar3d.js). kind: 'solid' (berwarna), 'flat' (abu, tanpa target), 'track' (jalur target, cekung tipis)
 export const W = 13.333
 export const H = 7.5
-export const FONT = 'Segoe UI'
+export const FONT = 'Aptos'
 
 export const C = {
   bg: 'EEEEEE',

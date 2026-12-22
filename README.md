@@ -11,6 +11,7 @@ Versi tampil di header aplikasi (lencana kecil di samping judul), dibaca dari `"
 
 | Versi | Tanggal | Perubahan |
 | --- | --- | --- |
+| v1.95 | 2026-12-22 | **Font diganti Segoe UI → Aptos** di slide web, PPTX, dan seluruh aplikasi; cadangan Segoe UI, Inter, Arial (Aptos ada di Microsoft 365, tidak ada di Office 2021 atau Mac tanpa M365) |
 | v1.94 | 2026-12-22 | **Animasi foto sales konsisten di web**: saat pindah ke sales lain, foto naik dari bawah serta lingkaran persen dan kartu target masuk dari kanan, walau slide sebelumnya juga slide sales (sebelumnya foto hanya berganti tanpa animasi) |
 | v1.91 | 2026-12-21 | **Sampul: tulisan "Dibuat dengan" dihapus**; logo Claude, GitHub, Supabase bergeser ke kiri |
 | v1.90 | 2026-12-21 | **File PPTX lebih kecil**: foto sales lebih dari 500 px diperkecil (JPEG bila tanpa transparansi, selain itu PNG) dan wallpaper doodle diturunkan dari 120 ke 80 dpi; gambar identik tetap digabung seperti sebelumnya |
@@ -110,6 +111,7 @@ Acuan lengkap perilaku aplikasi lama ada di README repo itu. Yang belum dibuat d
 ## Jejak Agen
 Aturan: baca bagian ini sebelum mulai, lalu tinggalkan catatan (terbaru di atas) setelah selesai.
 
+- **2026-12-22 · Agen Claude** (v1.95, font Aptos): `FONT` di `layout.js` = 'Aptos'; `SlideView` dan `--font-sans` memakai Aptos lalu Segoe UI, Inter, Arial.
 - **2026-12-22 · Agen Claude** (v1.94, animasi foto): `useMorph` di `SlideView.jsx` menerima `personKey` (slide.salesId); bila berubah, id photo, ring, target-* dianggap elemen masuk.
 - **2026-12-21 · Agen Claude** (v1.91, sampul): `kreditRow` di `layout.js` tanpa label `kr-l`, logo mulai dari x0.
 - **2026-12-21 · Agen Claude** (v1.90, PPTX lebih kecil): `shrinkPhoto()` di `exportPptx.js` untuk foto non-persegi; `doodleCard` dpi 80.
