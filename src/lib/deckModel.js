@@ -167,7 +167,7 @@ function chunkEven(list, max) {
 // - sales dengan 3 brand atau lebih: slide brand (maks. MAX_BRANDS_PER_SLIDE brand per slide, dibagi rata)
 //   lalu satu slide Kesimpulan; bila halaman brand terakhir hanya berisi 2 brand, halaman itu digabung dengan Kesimpulan
 // - Canvasing semua sales digabung sebelum Penutup, 4 kartu per halaman (seperti aplikasi lama)
-// - Slide Rencana (plan) tepat sebelum Penutup: baru judulnya saja, isinya belum ditentukan
+// - Slide Rencana (plan) dan Masukan dan saran (saran) tepat sebelum Penutup: masing-masing satu kartu chat WhatsApp penuh
 export function buildSlides(deck) {
   const out = [{ key: 'cover', kind: 'cover' }]
   if ((deck.sales || []).length) out.push({ key: 'overview', kind: 'overview' })
@@ -199,6 +199,7 @@ export function buildSlides(deck) {
     out.push({ key: `cv:${i / 4}`, kind: 'canvas', items: list.slice(i, i + 4), page: i / 4, pages: Math.ceil(list.length / 4) })
   }
   out.push({ key: 'plan', kind: 'plan' })
+  out.push({ key: 'saran', kind: 'saran' })
   out.push({ key: 'closing', kind: 'closing' })
   out.forEach((s, i) => {
     s.no = i + 1 // nomor halaman; juga dipakai memilih variasi posisi bola hijau
