@@ -12,6 +12,7 @@ Versi tampil di header aplikasi (lencana kecil di samping judul), dibaca dari `"
 | Versi | Tanggal | Perubahan |
 | --- | --- | --- |
 | v1.95 | 2026-12-22 | **Font diganti Segoe UI → Aptos** di slide web, PPTX, dan seluruh aplikasi; cadangan Segoe UI, Inter, Arial (Aptos ada di Microsoft 365, tidak ada di Office 2021 atau Mac tanpa M365) |
+| v1.97 | 2026-12-22 | **Slide Capaian Semua Sales**: kartu di bawah foto sales diperpanjang 5% ke bawah; posisi teks di dalam kartu tetap |
 | v1.96 | 2026-12-22 | **Menu Admin > tab Font**: ukuran font (pt, 8-60) tiap jenis teks slide bisa diatur admin (pembukaan, ringkasan, sales, kesimpulan, kartu target dan catatan, canvasing, rencana, saran, penutup); jenis teks yang sama di beberapa slide ikut satu angka; isi bubble chat = ukuran terbesar (mengecil otomatis bila tidak muat); kosong = bawaan; disimpan di `deck.fonts`, berlaku di web dan PPTX |
 | v1.94 | 2026-12-22 | **Animasi foto sales konsisten di web**: saat pindah ke sales lain, foto naik dari bawah serta lingkaran persen dan kartu target masuk dari kanan, walau slide sebelumnya juga slide sales (sebelumnya foto hanya berganti tanpa animasi) |
 | v1.91 | 2026-12-21 | **Sampul: tulisan "Dibuat dengan" dihapus**; logo Claude, GitHub, Supabase bergeser ke kiri |
@@ -112,6 +113,7 @@ Acuan lengkap perilaku aplikasi lama ada di README repo itu. Yang belum dibuat d
 ## Jejak Agen
 Aturan: baca bagian ini sebelum mulai, lalu tinggalkan catatan (terbaru di atas) setelah selesai.
 
+- **2026-12-22 · Agen Claude** (v1.97, kartu Ringkasan): `gridOverview` di `canvasSlide.js`: `cardH` w*0,8 menjadi w*0,84; teks memakai `ch0` (tinggi lama).
 - **2026-12-22 · Agen Claude** (v1.96, pengaturan font): `src/lib/fonts.js` (daftar peran + `applyFonts`, dipanggil di akhir `layoutSlide` pada `layoutPlan.js`), `FontSettings.jsx` (tab Font di `AdminDialog`), `planGrid(..., maxS)` di `chat.js`, kunci `rc-bubble`/`sa-bubble`/`pt-bubble` di `planSlide`; `App.jsx` meneruskan `onFonts` ke `updateTop('fonts', ...)`.
 - **2026-12-22 · Agen Claude** (v1.95, font Aptos): `FONT` di `layout.js` = 'Aptos'; `SlideView` dan `--font-sans` memakai Aptos lalu Segoe UI, Inter, Arial.
 - **2026-12-22 · Agen Claude** (v1.94, animasi foto): `useMorph` di `SlideView.jsx` menerima `personKey` (slide.salesId); bila berubah, id photo, ring, target-* dianggap elemen masuk.
