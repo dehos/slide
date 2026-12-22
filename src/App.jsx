@@ -5,6 +5,7 @@ import {
   Download,
   LogIn,
   LogOut,
+  Move,
   PanelRightClose,
   PanelRightOpen,
   Play,
@@ -16,10 +17,12 @@ import { cn } from './lib/utils'
 import { APP_VERSION } from './lib/version'
 import { currentAdminEmail, logoutAdmin } from './services/deckService'
 import { useDeck } from './state/useDeck'
+import { setEdit, useLayoutEdit } from './state/layoutEdit'
 import { Button } from './components/ui/button'
 import { SlideView } from './components/SlideView'
 import { SlideList } from './components/SlideList'
 import { EditorPanel } from './components/EditorPanel'
+import { LayoutOverlay, LayoutToolbar } from './components/LayoutEditor'
 import { LoginDialog } from './components/LoginDialog'
 import { AdminDialog } from './components/AdminDialog'
 import { AppSkeleton } from './components/AppSkeleton'
@@ -57,6 +60,7 @@ export default function App() {
   })
   const { deck, loadError, status, updateSales, updateTop, saveNow, reload, refreshRencana } = useDeck(session)
   const isDesktop = useIsDesktop()
+  const edit = useLayoutEdit() // mode "Atur tampilan" (admin): geser, ubah ukuran, dan ukuran huruf langsung di slide
   const [index, setIndex] = useState(0)
   const [tab, setTab] = useState('edit') // HP: 'edit' atau 'slide'
   const [loginOpen, setLoginOpen] = useState(false)
@@ -72,6 +76,7 @@ export default function App() {
   const slides = useMemo(() => (deck ? buildSlides(deck) : []), [deck])
   const safeIndex = Math.min(index, Math.max(slides.length - 1, 0))
   const slide = slides[safeIndex]
+  const editing = edit.on && session?.role === 'admin'
 
   // Editor hanya ada di slide yang boleh diedit pengguna: admin di semua slide, sales hanya di slide brand miliknya
   // dan di slide Rencana (tempat semua sales menulis).
@@ -123,6 +128,7 @@ export default function App() {
     sessionStorage.removeItem(STORE)
     if (session?.role === 'admin') await logoutAdmin()
     setAdminOpen(false)
+    setEdit({ on: false, selId: null })
     setSession(null)
   }
 
@@ -170,6 +176,8 @@ export default function App() {
       onRencana={refreshRencana}
     />
   )
+  // Saat "Atur tampilan" menyala, panel di samping slide berisi pengaturan tata letak, bukan isian data.
+  const side = editing ? <LayoutToolbar slide={slide} deck={deck} updateTop={updateTop} /> : panel
 
   const header = (
     <header className="flex items-center gap-2 border-b border-line bg-ivory px-3 py-2">
@@ -204,6 +212,18 @@ export default function App() {
       </Button>
       {session?.role === 'admin' && (
         <>
+          <Button
+            variant={editing ? 'default' : 'outline'}
+            size="sm"
+            aria-label="Atur tampilan slide"
+            aria-pressed={editing}
+            onClick={() => {
+              setEdit({ on: !edit.on, selId: null })
+              if (!edit.on) setTab('edit')
+            }}
+          >
+            <Move /> <span className="hidden sm:inline">Atur tampilan</span>
+          </Button>
           <Button variant="outline" size="sm" onClick={() => setAdminOpen(true)} aria-label="Menu admin">
             <ShieldCheck /> <span className="hidden sm:inline">Admin</span>
           </Button>
@@ -225,13 +245,16 @@ export default function App() {
   )
 
   // Slide sebesar mungkin di ruang yang tersedia (lebar dan tinggi dibatasi, rasio 16:9).
+  // Saat "Atur tampilan" menyala, lapisan edit transparan menumpuk di atas slide (kelas sv-edit mematikan transisi
+  // supaya elemen mengikuti jari atau kursor tanpa tertinggal).
   const canvas = (
     <div className="flex h-full w-full items-center justify-center">
       <div
-        className="overflow-hidden rounded-xl border border-line shadow-lg lg:rounded-2xl"
+        className={cn('relative overflow-hidden rounded-xl border border-line shadow-lg lg:rounded-2xl', editing && 'sv-edit')}
         style={{ width: 'min(100cqw, calc(100cqh * 16 / 9))' }}
       >
         <SlideView slide={slide} deck={deck} />
+        {editing && <LayoutOverlay slide={slide} deck={deck} updateTop={updateTop} />}
       </div>
     </div>
   )
@@ -271,7 +294,7 @@ export default function App() {
             )}
             inert={!showPanel}
           >
-            <div className="scroll-thin h-full w-96 overflow-y-auto p-4">{canEdit && panel}</div>
+            <div className="scroll-thin h-full w-96 overflow-y-auto p-4">{canEdit && side}</div>
           </aside>
         </div>
         {overlays}
@@ -326,7 +349,7 @@ export default function App() {
         </div>
         <div className="scroll-thin min-h-0 flex-1 overflow-y-auto p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
           {activeTab === 'edit' ? (
-            panel
+            side
           ) : (
             <SlideList
               variant="grid"

@@ -540,6 +540,8 @@ export const SlideView = memo(
     (a.slide.kind !== 'plan' || a.deck.rencana === b.deck.rencana) &&
     // slide Canvasing ikut berubah saat sales menyimpan atau menghapus catatan canvasing
     (a.slide.kind !== 'canvas' || a.deck.canvas === b.deck.canvas) &&
+    // tata letak yang diatur admin langsung di slide (Atur tampilan): hanya slide yang diubah yang digambar ulang
+    a.deck.layoutOv?.[a.slide.key] === b.deck.layoutOv?.[b.slide.key] &&
     a.deck.cover === b.deck.cover &&
     a.deck.closing === b.deck.closing &&
     a.deck.range === b.deck.range &&
