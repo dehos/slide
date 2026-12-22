@@ -182,7 +182,8 @@ function splitColumns(hs, rowGap, ncol) {
   return { cols, maxH: r.h }
 }
 
-export function planGrid(items, boxW = 11.29, boxH = 4.76, forceS = null, forceCols = 0) {
+// maxS = skala terbesar yang dicoba (1 = huruf bubble 16 pt); admin bisa menaikkannya lewat pengaturan font.
+export function planGrid(items, boxW = 11.29, boxH = 4.76, forceS = null, forceCols = 0, maxS = 0.99) {
   const n = items.length
   const narrow = boxW < 8
   let ncol = narrow ? (n <= 4 ? 1 : n <= 16 ? 2 : 3) : n <= 3 ? 1 : n <= 6 ? 2 : n <= 15 ? 3 : 4
@@ -195,8 +196,8 @@ export function planGrid(items, boxW = 11.29, boxH = 4.76, forceS = null, forceC
     return { ...m, cols, fit: maxH <= boxH * 0.9 }
   }
   if (forceS) return { colW, gap, boxH, ...geo(forceS) }
-  let g = geo(0.99)
-  for (let k = 98; k >= 40 && !g.fit; k--) g = geo(k / 100)
+  let g = geo(maxS)
+  for (let k = Math.round(maxS * 100) - 1; k >= 40 && !g.fit; k--) g = geo(k / 100)
   return { colW, gap, boxH, ...g }
 }
 

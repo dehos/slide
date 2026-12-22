@@ -240,7 +240,7 @@ export default function App() {
     <>
       <LoginDialog open={loginOpen} onOpenChange={setLoginOpen} onSession={onSession} />
       {session?.role === 'admin' && (
-        <AdminDialog open={adminOpen} onOpenChange={setAdminOpen} deck={deck} onGoto={gotoSales} />
+        <AdminDialog open={adminOpen} onOpenChange={setAdminOpen} deck={deck} onGoto={gotoSales} onFonts={(f) => updateTop('fonts', f)} />
       )}
       {presenting && (
         <PresentMode slides={slides} deck={deck} index={safeIndex} onIndex={setIndex} onClose={() => setPresenting(false)} />
