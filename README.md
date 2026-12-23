@@ -11,6 +11,7 @@ Versi tampil di header aplikasi (lencana kecil di samping judul), dibaca dari `"
 
 | Versi | Tanggal | Perubahan |
 | --- | --- | --- |
+| v2.1 | 2026-12-23 | **Atur tampilan: ukuran huruf lebih lengkap**. Pilih kartu: tombol A− dan A+ mengubah ukuran huruf semua teks di dalamnya sekaligus. Pilih kartu chat: ukuran huruf bubble bisa diatur (ukuran terbesar, mengecil bila tidak muat). Tampil langsung di web tanpa muat ulang |
 | v2.0 | 2026-12-23 | **Penomoran versi** dilanjutkan sebagai 2.x (sebelumnya 1.100). Tidak ada perubahan fitur |
 | v1.100 | 2026-12-23 | **Tab Tampilan (Font dan kotak) dihapus dari menu Admin**; pengaturan tampilan kini lewat tombol Atur tampilan langsung di slide |
 | v1.98 | 2026-12-22 | **Menu Admin > tab Tampilan**: selain font, ukuran kotak (kartu kaca) juga bisa diatur: lebar dan tinggi dalam persen dari ukuran sekarang (50-150, 100 = tetap), sudut kiri atas tetap; font dan kotak bersebelahan per slide; kartu chat Rencana, Saran, Penutup dihitung ulang (header, kolom ketik, bubble ikut); disimpan di `deck.boxes` |
@@ -116,6 +117,7 @@ Acuan lengkap perilaku aplikasi lama ada di README repo itu. Yang belum dibuat d
 ## Jejak Agen
 Aturan: baca bagian ini sebelum mulai, lalu tinggalkan catatan (terbaru di atas) setelah selesai.
 
+- **2026-12-23 · Agen Claude** (v2.1, huruf di Atur tampilan): `LayoutEditor.jsx` menambah `bumpKids` (huruf isi kartu) dan kontrol huruf bubble chat lewat `deck.fonts` (`rc-bubble`, `sa-bubble`, `pt-bubble`); `SlideView` memo membandingkan `deck.fonts`.
 - **2026-12-23 · Agen Claude** (v2.0, penomoran): versi 1.100 diganti 2.0 agar tidak terbaca sebagai 1.10; push berikutnya menaikkan minor menjadi 2.1, 2.2, dst.
 - **2026-12-23 · Agen Claude** (v1.100, hapus tab Tampilan): `FontSettings.jsx` dihapus, tab dan prop `onFonts` dilepas dari `AdminDialog`/`App`; `fonts.js` dan `applyFonts` masih ada di layout tetapi tidak punya antarmuka lagi.
 - **2026-12-22 · Agen Claude** (v1.98, ukuran kotak): `BOX_ROLES`, `boxPct`, `chatCard` di `fonts.js`; `applyFonts` juga menskalakan rect; `planSlide` memakai `chatCard` per panel; `closingChat` menghitung `dx` dari lebar kartu pantun; `FontSettings` dua kolom; `App.jsx` menyimpan `fonts` dan `boxes`.

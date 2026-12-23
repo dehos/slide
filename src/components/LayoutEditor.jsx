@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { H, W } from '../lib/layout'
 import { layoutSlide } from '../lib/layoutPlan'
+import { FONT_MAX, FONT_MIN, fontSize } from '../lib/fonts'
 import {
   MIN_BOX,
   SIZE_MAX,
@@ -24,6 +25,9 @@ import { Section, SubTitle } from './SectionTitle'
 // LayoutOverlay = lapisan transparan di atas slide (pilih, seret, tarik sudut). LayoutToolbar = panel di samping slide
 // (angka X, Y, lebar, tinggi, ukuran huruf, geser halus, reset). Hasilnya disimpan di deck.layoutOv lewat updateTop
 // (lihat lib/layoutOv.js), jadi berlaku juga di mode presentasi dan export PPTX.
+
+// Kunci pengaturan font (deck.fonts) untuk isi bubble tiap kartu chat; angkanya ukuran terbesar, bubble mengecil bila tidak muat.
+const CHAT_FONT_KEY = { chat: 'rc-bubble', 'chat-saran': 'sa-bubble', 'chat-pantun': 'pt-bubble' }
 
 const pct = (v, t) => `${(v / t) * 100}%`
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
@@ -179,7 +183,7 @@ export function LayoutOverlay({ slide, deck, updateTop }) {
 function labelOf(e) {
   if (e.type === 'text') return `Teks: ${String(e.text || '').replace(/\s+/g, ' ').trim().slice(0, 28) || e.id}`
   if (e.type === 'photo') return 'Foto'
-  if (e.type === 'chat') return 'Kartu chat (hanya bisa digeser)'
+  if (e.type === 'chat') return 'Kartu chat (bisa digeser; ukuran huruf bubble diatur di bawah)'
   return 'Kartu atau kotak'
 }
 
@@ -242,6 +246,26 @@ export function LayoutToolbar({ slide, deck, updateTop }) {
     if (n == null || !sel) return
     apply({ [sel.id]: { size: clamp(Math.round(n * 2) / 2, SIZE_MIN, SIZE_MAX) } })
   }
+  // Kartu dipilih: ukuran huruf semua teks di dalamnya naik atau turun bersama.
+  const kidTexts = sel && sel.type === 'rect' ? kidsOf(els, sel).filter((k) => k.type === 'text' && typeof k.size === 'number') : []
+  const bumpKids = (d) => {
+    const patches = {}
+    for (const k of kidTexts) patches[k.id] = { size: clamp(Math.round((k.size + d) * 2) / 2, SIZE_MIN, SIZE_MAX) }
+    apply(patches)
+  }
+  // Kartu chat dipilih: ukuran huruf bubble memakai deck.fonts supaya tata letak bubble dihitung ulang.
+  const chatKey = sel && sel.type === 'chat' ? CHAT_FONT_KEY[sel.id] : null
+  const chatPt = chatKey ? fontSize(deck, chatKey) ?? Math.round(16 * (sel.grid?.s || 1)) : null
+  const setChatPt = (v) => {
+    const n = num(v)
+    if (n == null || !chatKey) return
+    updateTop('fonts', { ...(deck.fonts || {}), [chatKey]: clamp(Math.round(n * 2) / 2, FONT_MIN, FONT_MAX) })
+  }
+  const resetChatPt = () => {
+    const f = { ...(deck.fonts || {}) }
+    delete f[chatKey]
+    updateTop('fonts', f)
+  }
   const resetOne = () => put(resetIds(deck.layoutOv, slide.key, [sel.id, ...kidsOf(els, sel).map((k) => k.id)]))
   const resetAll = () => {
     if (window.confirm('Kembalikan semua elemen di slide ini ke tampilan otomatis?')) put(resetSlideOv(deck.layoutOv, slide.key))
@@ -299,6 +323,40 @@ export function LayoutToolbar({ slide, deck, updateTop }) {
                   A+
                 </Button>
               </div>
+            </div>
+          )}
+          {kidTexts.length > 0 && (
+            <div>
+              <SubTitle>Ukuran huruf isi kartu</SubTitle>
+              <div className="mt-1 grid grid-cols-2 gap-2">
+                <Button variant="outline" size="sm" onClick={() => bumpKids(-1)} aria-label="Kecilkan huruf isi kartu">
+                  A−
+                </Button>
+                <Button variant="outline" size="sm" onClick={() => bumpKids(1)} aria-label="Besarkan huruf isi kartu">
+                  A+
+                </Button>
+              </div>
+              <p className="mt-1 text-[11px] text-muted">Mengubah {kidTexts.length} teks di dalam kartu sekaligus, 1 pt tiap ketukan.</p>
+            </div>
+          )}
+          {chatKey && (
+            <div>
+              <SubTitle>Ukuran huruf bubble (pt)</SubTitle>
+              <div className="mt-1 grid grid-cols-[auto_1fr_auto] items-end gap-2">
+                <Button variant="outline" size="sm" onClick={() => setChatPt(chatPt - 1)} aria-label="Kecilkan huruf bubble">
+                  A−
+                </Button>
+                <Num label="Ukuran terbesar" value={r2(chatPt)} onCommit={setChatPt} />
+                <Button variant="outline" size="sm" onClick={() => setChatPt(chatPt + 1)} aria-label="Besarkan huruf bubble">
+                  A+
+                </Button>
+              </div>
+              <p className="mt-1 text-[11px] text-muted">Angka adalah ukuran terbesar; huruf mengecil sendiri bila bubble tidak muat di kartu.</p>
+              {fontSize(deck, chatKey) != null && (
+                <Button variant="outline" size="sm" className="mt-2" onClick={resetChatPt}>
+                  Kembalikan huruf otomatis
+                </Button>
+              )}
             </div>
           )}
           <Button variant="outline" size="sm" onClick={resetOne}>
