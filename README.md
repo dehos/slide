@@ -11,6 +11,7 @@ Versi tampil di header aplikasi (lencana kecil di samping judul), dibaca dari `"
 
 | Versi | Tanggal | Perubahan |
 | --- | --- | --- |
+| v1.100 | 2026-12-23 | **Tab Tampilan (Font dan kotak) dihapus dari menu Admin**; pengaturan tampilan kini lewat tombol Atur tampilan langsung di slide |
 | v1.98 | 2026-12-22 | **Menu Admin > tab Tampilan**: selain font, ukuran kotak (kartu kaca) juga bisa diatur: lebar dan tinggi dalam persen dari ukuran sekarang (50-150, 100 = tetap), sudut kiri atas tetap; font dan kotak bersebelahan per slide; kartu chat Rencana, Saran, Penutup dihitung ulang (header, kolom ketik, bubble ikut); disimpan di `deck.boxes` |
 | v1.95 | 2026-12-22 | **Font diganti Segoe UI → Aptos** di slide web, PPTX, dan seluruh aplikasi; cadangan Segoe UI, Inter, Arial (Aptos ada di Microsoft 365, tidak ada di Office 2021 atau Mac tanpa M365) |
 | v1.97 | 2026-12-22 | **Slide Capaian Semua Sales**: kartu di bawah foto sales diperpanjang 5% ke bawah; posisi teks di dalam kartu tetap |
@@ -114,6 +115,7 @@ Acuan lengkap perilaku aplikasi lama ada di README repo itu. Yang belum dibuat d
 ## Jejak Agen
 Aturan: baca bagian ini sebelum mulai, lalu tinggalkan catatan (terbaru di atas) setelah selesai.
 
+- **2026-12-23 · Agen Claude** (v1.100, hapus tab Tampilan): `FontSettings.jsx` dihapus, tab dan prop `onFonts` dilepas dari `AdminDialog`/`App`; `fonts.js` dan `applyFonts` masih ada di layout tetapi tidak punya antarmuka lagi.
 - **2026-12-22 · Agen Claude** (v1.98, ukuran kotak): `BOX_ROLES`, `boxPct`, `chatCard` di `fonts.js`; `applyFonts` juga menskalakan rect; `planSlide` memakai `chatCard` per panel; `closingChat` menghitung `dx` dari lebar kartu pantun; `FontSettings` dua kolom; `App.jsx` menyimpan `fonts` dan `boxes`.
 - **2026-12-22 · Agen Claude** (v1.97, kartu Ringkasan): `gridOverview` di `canvasSlide.js`: `cardH` w*0,8 menjadi w*0,84; teks memakai `ch0` (tinggi lama).
 - **2026-12-22 · Agen Claude** (v1.96, pengaturan font): `src/lib/fonts.js` (daftar peran + `applyFonts`, dipanggil di akhir `layoutSlide` pada `layoutPlan.js`), `FontSettings.jsx` (tab Font di `AdminDialog`), `planGrid(..., maxS)` di `chat.js`, kunci `rc-bubble`/`sa-bubble`/`pt-bubble` di `planSlide`; `App.jsx` meneruskan `onFonts` ke `updateTop('fonts', ...)`.
