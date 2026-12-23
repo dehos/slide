@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { H, W } from '../lib/layout'
 import { layoutSlide } from '../lib/layoutPlan'
 import { FONT_MAX, FONT_MIN, fontSize } from '../lib/fonts'
+import { bubbleRects } from '../lib/chat'
 import {
   MIN_BOX,
   SIZE_MAX,
@@ -29,6 +30,11 @@ import { Section, SubTitle } from './SectionTitle'
 // Kunci pengaturan font (deck.fonts) untuk isi bubble tiap kartu chat; angkanya ukuran terbesar, bubble mengecil bila tidak muat.
 const CHAT_FONT_KEY = { chat: 'rc-bubble', 'chat-saran': 'sa-bubble', 'chat-pantun': 'pt-bubble' }
 
+// Gelembung chat bisa dipilih satu per satu: id pilihan = bub|<id elemen chat>|<id pesan>. Satu paket = avatar, nama, dan teks.
+const bubKey = (chatId, itemId) => `bub|${chatId}|${itemId}`
+const allBubbles = (els) =>
+  els.filter((e) => e.type === 'chat').flatMap((c) => bubbleRects(c).map((b) => ({ ...b, chatId: c.id, key: bubKey(c.id, b.id) })))
+
 const pct = (v, t) => `${(v / t) * 100}%`
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
 const GREEN = '#18B56E'
@@ -48,6 +54,7 @@ export function LayoutOverlay({ slide, deck, updateTop }) {
   const els = useElements(slide, deck)
   const list = useMemo(() => els.filter(isSelectable), [els])
   const sel = list.find((e) => e.id === edit.selId) || null
+  const bubbles = useMemo(() => allBubbles(els), [els])
   const rootRef = useRef(null)
   const drag = useRef(null)
   const raf = useRef(0)
@@ -149,6 +156,31 @@ export function LayoutOverlay({ slide, deck, updateTop }) {
           />
         )
       })}
+      {bubbles.map((b) => {
+        const on = edit.selId === b.key
+        return (
+          <div
+            key={b.key}
+            onPointerDown={(ev) => {
+              ev.preventDefault()
+              ev.stopPropagation()
+              setEdit({ selId: b.key })
+            }}
+            style={{
+              position: 'absolute',
+              left: pct(b.x, W),
+              top: pct(b.y, H),
+              width: pct(b.w, W),
+              height: pct(b.h, H),
+              boxSizing: 'border-box',
+              border: on ? `2px solid ${GREEN}` : '1px dashed rgba(24,181,110,0.4)',
+              background: on ? 'rgba(24,181,110,0.12)' : 'transparent',
+              cursor: 'pointer',
+              touchAction: 'none',
+            }}
+          />
+        )
+      })}
       {sel &&
         sel.type !== 'chat' &&
         CORNERS.map(([c, fx, fy]) => (
@@ -216,6 +248,7 @@ export function LayoutToolbar({ slide, deck, updateTop }) {
   const edit = useLayoutEdit()
   const els = useElements(slide, deck)
   const sel = els.filter(isSelectable).find((e) => e.id === edit.selId) || null
+  const bsel = allBubbles(els).find((b) => b.key === edit.selId) || null
   const changed = Object.keys(deck.layoutOv?.[slide.key] || {}).length
   const put = (next) => updateTop('layoutOv', next)
   const apply = (patches) => put(mergePatches(deck.layoutOv, slide.key, patches))
@@ -266,6 +299,13 @@ export function LayoutToolbar({ slide, deck, updateTop }) {
     delete f[chatKey]
     updateTop('fonts', f)
   }
+  const bubOv = bsel ? deck.layoutOv?.[slide.key]?.[`b:${bsel.id}`]?.size : undefined
+  const setBubPt = (v) => {
+    const n = num(v)
+    if (n == null || !bsel) return
+    apply({ [`b:${bsel.id}`]: { size: clamp(Math.round(n * 2) / 2, SIZE_MIN, SIZE_MAX) } })
+  }
+  const resetBub = () => put(resetIds(deck.layoutOv, slide.key, [`b:${bsel.id}`]))
   const resetOne = () => put(resetIds(deck.layoutOv, slide.key, [sel.id, ...kidsOf(els, sel).map((k) => k.id)]))
   const resetAll = () => {
     if (window.confirm('Kembalikan semua elemen di slide ini ke tampilan otomatis?')) put(resetSlideOv(deck.layoutOv, slide.key))
@@ -277,7 +317,37 @@ export function LayoutToolbar({ slide, deck, updateTop }) {
         Ketuk elemen di slide untuk memilih, seret untuk menggeser, tarik kotak di sudut untuk mengubah ukuran. Kartu ikut membawa
         isinya. Perubahan tersimpan otomatis dan berlaku juga di mode presentasi dan export PPTX.
       </p>
-      {sel ? (
+      {bsel ? (
+        <div className="space-y-3 rounded-xl border border-line bg-white p-3">
+          <div>
+            <SubTitle>Terpilih</SubTitle>
+            <div className="mt-0.5 break-words text-sm font-semibold">Bubble {bsel.sales} (avatar, nama, dan teks satu paket)</div>
+          </div>
+          <div>
+            <SubTitle>Ukuran huruf bubble ini (pt)</SubTitle>
+            <div className="mt-1 grid grid-cols-[auto_1fr_auto] items-end gap-2">
+              <Button variant="outline" size="sm" onClick={() => setBubPt((bubOv ?? bsel.pt) - 1)} aria-label="Kecilkan huruf bubble">
+                A−
+              </Button>
+              <Num label="Ukuran huruf" value={r2(bubOv ?? bsel.pt)} onCommit={setBubPt} />
+              <Button variant="outline" size="sm" onClick={() => setBubPt((bubOv ?? bsel.pt) + 1)} aria-label="Besarkan huruf bubble">
+                A+
+              </Button>
+            </div>
+            <p className="mt-1 text-[11px] text-muted">
+              Avatar, nama, dan bubble ikut membesar atau mengecil bersama hurufnya; bubble lain di kolomnya bergeser menyesuaikan.
+            </p>
+          </div>
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm" onClick={() => setEdit({ selId: bsel.chatId })}>
+              Pilih kartu chat
+            </Button>
+            <Button variant="outline" size="sm" onClick={resetBub} disabled={bubOv == null}>
+              Reset bubble ini
+            </Button>
+          </div>
+        </div>
+      ) : sel ? (
         <div className="space-y-3 rounded-xl border border-line bg-white p-3">
           <div>
             <SubTitle>Terpilih</SubTitle>

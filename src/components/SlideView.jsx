@@ -356,8 +356,8 @@ function ChatEl({ e, box, cls, lite }) {
             <ChatBubble
               key={items[i].id}
               r={items[i]}
-              s={g.s}
-              av={g.av}
+              s={g.ss?.[i] ?? g.s}
+              av={g.avs?.[i] ?? g.av}
               on={instant || i < shown}
               instant={instant}
               calm={calm}

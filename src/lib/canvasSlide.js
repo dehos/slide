@@ -314,22 +314,24 @@ const PLAN_BG = 'EFEAE2'
 function planBubbles(items, grid, els, origin, pf = 'rc', avatars = {}) {
   const left0 = origin.x
   const top = origin.y
-  const s = grid.s
   grid.cols.forEach((idx, c) => {
     const cx = left0 + c * (grid.colW + grid.gap)
     let y = top
     for (const i of idx) {
       const r = items[i]
+      const s = grid.ss?.[i] ?? grid.s
+      const av = grid.avs?.[i] ?? grid.av
+      const bw = grid.bws?.[i] ?? grid.bubbleW
       const h = grid.hs[i]
-      const bx = cx + (r.noAvatar ? 0 : grid.av + 0.1)
+      const bx = cx + (r.noAvatar ? 0 : av + 0.1)
       const photo = avatars[String(r.sales || '').trim().toLowerCase()]
-      if (!r.noAvatar && photo) els.push({ type: 'photo', id: `${pf}-a${i}`, x: cx, y, w: grid.av, h: grid.av, src: photo, square: true })
-      else if (!r.noAvatar) els.push({ type: 'rect', id: `${pf}-a${i}`, x: cx, y, w: grid.av, h: grid.av, fill: chatColor(r.sales).slice(1), alpha: 1, radius: grid.av / 2 })
-      if (!r.noAvatar && !photo) els.push(text(`${pf}-ai${i}`, cx, y, grid.av, grid.av, String(r.sales).trim().charAt(0).toUpperCase(), { size: Math.max(8, Math.round(14 * s)), bold: true, color: 'FFFFFF', align: 'center', valign: 'middle' }))
-      els.push({ type: 'rect', id: `${pf}-b${i}`, x: bx, y, w: grid.bubbleW, h, fill: 'FFFFFF', alpha: 1, radius: 0.12 * s + 0.04, shadow: true })
-      if (!r.noName) els.push(text(`${pf}-n${i}`, bx + 0.2 * s, y + 0.1 * s, grid.bubbleW - 0.4 * s - 0.8, 0.23 * s, r.sales, { size: Math.max(7, Math.round(13 * s)), bold: true, color: chatColor(r.sales).slice(1) }))
-      els.push(text(`${pf}-t${i}`, bx + 0.2 * s, y + 0.1 * s + (r.noName ? 0 : 0.23 * s), grid.bubbleW - 0.4 * s, h - (r.noName ? 0.32 : 0.33) * s - 0.07 * s, r.teks, { size: Math.max(7, Math.round(16 * s)), color: r.empty ? C.muted : C.ink }))
-      els.push(text(`${pf}-h${i}`, bx + grid.bubbleW - 0.2 * s - 0.8, y + (r.noName ? h - 0.24 * s : 0.1 * s), 0.8, 0.23 * s, r.time, { size: Math.max(6, Math.round(9 * s)), color: C.muted, align: 'right' }))
+      if (!r.noAvatar && photo) els.push({ type: 'photo', id: `${pf}-a${i}`, x: cx, y, w: av, h: av, src: photo, square: true })
+      else if (!r.noAvatar) els.push({ type: 'rect', id: `${pf}-a${i}`, x: cx, y, w: av, h: av, fill: chatColor(r.sales).slice(1), alpha: 1, radius: av / 2 })
+      if (!r.noAvatar && !photo) els.push(text(`${pf}-ai${i}`, cx, y, av, av, String(r.sales).trim().charAt(0).toUpperCase(), { size: Math.max(8, Math.round(14 * s)), bold: true, color: 'FFFFFF', align: 'center', valign: 'middle' }))
+      els.push({ type: 'rect', id: `${pf}-b${i}`, x: bx, y, w: bw, h, fill: 'FFFFFF', alpha: 1, radius: 0.12 * s + 0.04, shadow: true })
+      if (!r.noName) els.push(text(`${pf}-n${i}`, bx + 0.2 * s, y + 0.1 * s, bw - 0.4 * s - 0.8, 0.23 * s, r.sales, { size: Math.max(7, Math.round(13 * s)), bold: true, color: chatColor(r.sales).slice(1) }))
+      els.push(text(`${pf}-t${i}`, bx + 0.2 * s, y + 0.1 * s + (r.noName ? 0 : 0.23 * s), bw - 0.4 * s, h - (r.noName ? 0.32 : 0.33) * s - 0.07 * s, r.teks, { size: Math.max(7, Math.round(16 * s)), color: r.empty ? C.muted : C.ink }))
+      els.push(text(`${pf}-h${i}`, bx + bw - 0.2 * s - 0.8, y + (r.noName ? h - 0.24 * s : 0.1 * s), 0.8, 0.23 * s, r.time, { size: Math.max(6, Math.round(9 * s)), color: C.muted, align: 'right' }))
       y += h + grid.rowGap
     }
   })
@@ -449,8 +451,15 @@ function planSlide(slide, deck, opts = {}) {
   const boxOf = (c) => ({ w: c.w - 0.5, h: c.h - 2.45 })
   const boxRc = boxOf(cardRc)
   const boxSa = boxOf(cardSa)
-  const sa = saranItems(deck.sales)
-  const items = planItems(deck)
+  // Ukuran huruf per gelembung yang diatur admin (Atur tampilan): deck.layoutOv[kunci slide]['b:<id pesan>'].size dalam pt.
+  const ovk = deck.layoutOv?.[deck.planOvKey || slide.key] || {}
+  const withSz = (list) =>
+    list.map((r) => {
+      const z = ovk[`b:${r.id}`]?.size
+      return typeof z === 'number' && z >= 6 && z <= 90 ? { ...r, sz: z } : r
+    })
+  const sa = withSz(saranItems(deck.sales))
+  const items = withSz(planItems(deck))
   // deck.planCols = 1 (kartu pantun di slide penutup): pesan turun ke bawah dalam satu kolom, teks memanjang ke samping.
   const fc = deck.planCols || 0
   // Slide Rencana (kartu lebar): pesan semua sales dalam 2 kolom, kiri dan kanan, tiap kolom mengalir ke bawah.

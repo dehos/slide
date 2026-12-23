@@ -114,34 +114,57 @@ export function bubbleMetrics(items, colW, s) {
   const bare = items.length > 0 && items.every((r) => r.noAvatar)
   const av = bare ? 0 : Math.max(0.3, 0.46 * s)
   const bubbleW = bare ? colW : colW - av - 0.12
-  const inner = bubbleW - 0.4 * s
-  // Lebar huruf rata-rata sekitar 0,1 inci per skala (dipakai 0,105 sebagai pengaman); baris dipotong per kata seperti di browser (bukan per huruf).
-  const cpl = Math.max(8, Math.floor(inner / (0.112 * s)))
-  const countLines = (para) => {
-    let lines = 1
-    let len = 0
-    for (const w of para.split(' ')) {
-      let wl = w.length
-      while (wl > cpl) {
-        if (len > 0) lines++
-        lines += Math.floor((wl - 1) / cpl)
-        wl = ((wl - 1) % cpl) + 1
-        len = 0
+  // Tiap gelembung boleh punya ukuran huruf sendiri (r.sz dalam pt, diatur admin lewat Atur tampilan): skala, avatar, lebar
+  // gelembung, dan tinggi dihitung per gelembung. Tanpa r.sz semuanya memakai skala umum s.
+  const ss = items.map((r) => (r.sz ? r.sz / 16 : s))
+  const avs = ss.map((si) => (bare ? 0 : Math.max(0.3, 0.46 * si)))
+  const bws = ss.map((si, i) => (bare ? colW : colW - avs[i] - 0.12))
+  // Lebar huruf rata-rata sekitar 0,1 inci per skala (dipakai 0,112 sebagai pengaman); baris dipotong per kata seperti di browser (bukan per huruf).
+  const hs = items.map((r, i) => {
+    const si = ss[i]
+    const inner = bws[i] - 0.4 * si
+    const cpl = Math.max(8, Math.floor(inner / (0.112 * si)))
+    const countLines = (para) => {
+      let lines = 1
+      let len = 0
+      for (const w of para.split(' ')) {
+        let wl = w.length
+        while (wl > cpl) {
+          if (len > 0) lines++
+          lines += Math.floor((wl - 1) / cpl)
+          wl = ((wl - 1) % cpl) + 1
+          len = 0
+        }
+        if (len === 0) len = wl
+        else if (len + 1 + wl <= cpl) len += 1 + wl
+        else {
+          lines++
+          len = wl
+        }
       }
-      if (len === 0) len = wl
-      else if (len + 1 + wl <= cpl) len += 1 + wl
-      else {
-        lines++
-        len = wl
-      }
+      return lines
     }
-    return lines
-  }
-  const hs = items.map((r) => {
-    const lines = String(r.teks).split('\n').reduce((a, l) => a + countLines(l), 0)
-    return Math.max(av, (0.17 + (r.noName ? 0.15 : 0.23)) * s + lines * 0.29 * s)
+    const lines = String(r.teks).split('\n').reduce((x, l) => x + countLines(l), 0)
+    return Math.max(avs[i], (0.17 + (r.noName ? 0.15 : 0.23)) * si + lines * 0.29 * si)
   })
-  return { s, av, bubbleW, hs, rowGap: 0.14 * s }
+  return { s, av, bubbleW, hs, ss, avs, bws, rowGap: 0.14 * s }
+}
+
+// Kotak tiap gelembung (inci) dalam sebuah elemen chat, untuk dipilih satu per satu di mode Atur tampilan.
+export function bubbleRects(e) {
+  const g = e?.grid
+  if (!g || g.scroll || !g.cols) return []
+  const out = []
+  g.cols.forEach((idx, c) => {
+    const x = e.x + c * (g.colW + g.gap)
+    let y = e.y
+    for (const i of idx) {
+      const r = e.items[i]
+      out.push({ id: r.id, i, x, y, w: g.colW, h: g.hs[i], sales: r.sales, pt: Math.round(16 * (g.ss?.[i] ?? g.s)) })
+      y += g.hs[i] + g.rowGap
+    }
+  })
+  return out
 }
 
 // Pembagian kolom dan skala huruf supaya semua gelembung muat utuh di kotak (inci). Dipakai web dan PPTX.
