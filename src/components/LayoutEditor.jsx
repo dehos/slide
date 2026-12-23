@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { H, W } from '../lib/layout'
 import { layoutSlide } from '../lib/layoutPlan'
 import { FONT_MAX, FONT_MIN, fontSize } from '../lib/fonts'
 import { bubbleRects } from '../lib/chat'
+import { GRID, alignPatches, distributePatches, sameFontPatches, sameSizePatches, snapBox, union } from '../lib/arrange'
 import {
   MIN_BOX,
   SIZE_MAX,
@@ -54,6 +55,9 @@ export function LayoutOverlay({ slide, deck, updateTop }) {
   const els = useElements(slide, deck)
   const list = useMemo(() => els.filter(isSelectable), [els])
   const sel = list.find((e) => e.id === edit.selId) || null
+  const ids = edit.selId ? [edit.selId, ...(edit.more || [])] : []
+  const selected = list.filter((e) => ids.includes(e.id))
+  const [guides, setGuides] = useState({ vx: [], hy: [] })
   const bubbles = useMemo(() => allBubbles(els), [els])
   const rootRef = useRef(null)
   const drag = useRef(null)
@@ -67,6 +71,30 @@ export function LayoutOverlay({ slide, deck, updateTop }) {
     setEdit({ selId: null })
   }, [slide.key])
   useEffect(() => () => cancelAnimationFrame(raf.current), [])
+
+  // Papan ketik: panah menggeser semua item terpilih 0,05 inci (Shift: 0,25 inci); Esc melepas pilihan.
+  const kb = useRef(null)
+  kb.current = { selected, els }
+  useEffect(() => {
+    const onKey = (ev) => {
+      const t = ev.target
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return
+      if (ev.key === 'Escape') {
+        setEdit({ selId: null })
+        return
+      }
+      const step = ev.shiftKey ? 0.25 : 0.05
+      const v = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[ev.key]
+      const { selected: sl, els: all } = kb.current
+      if (!v || !sl.length) return
+      ev.preventDefault()
+      const patches = {}
+      for (const e of sl) Object.assign(patches, movePatches(all, e, e.x + v[0], e.y + v[1]))
+      updateTop('layoutOv', mergePatches(ovRef.current, slide.key, patches))
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [slide.key])
 
   // Perubahan saat menyeret dikumpulkan per frame supaya halus, lalu disimpan lewat updateTop.
   const flush = () => {
@@ -90,8 +118,20 @@ export function LayoutOverlay({ slide, deck, updateTop }) {
     ev.preventDefault()
     ev.stopPropagation()
     ev.currentTarget.setPointerCapture?.(ev.pointerId)
-    setEdit({ selId: el.id })
-    drag.current = { mode, corner, el, snap: els, start: toUnits(ev), moved: false }
+    let group = [el]
+    if (mode === 'move') {
+      if (ev.shiftKey) {
+        // Shift + klik: tambah atau lepas dari pilihan, tanpa menyeret.
+        const rest = ids.filter((i) => i !== el.id)
+        if (ids.includes(el.id)) setEdit({ selId: rest[0] || null, more: rest.slice(1) })
+        else if (ids[0] && list.some((e) => e.id === ids[0])) setEdit({ selId: ids[0], more: [...ids.slice(1), el.id] })
+        else setEdit({ selId: el.id })
+        return
+      }
+      if (ids.includes(el.id) && selected.length > 1) group = selected
+      else setEdit({ selId: el.id })
+    } else setEdit({ selId: el.id })
+    drag.current = { mode, corner, el, group, snap: els, start: toUnits(ev), moved: false }
   }
 
   // Gelembung chat: seret menggeser seluruh paketnya (avatar, nama, teks) tanpa mengubah susunan kolom.
@@ -117,24 +157,54 @@ export function LayoutOverlay({ slide, deck, updateTop }) {
     }
     const o = d.el
     if (d.mode === 'move') {
-      commit(movePatches(d.snap, o, clamp(o.x + dx, 0.3 - o.w, W - 0.3), clamp(o.y + dy, 0.3 - o.h, H - 0.3)))
+      // Seluruh kelompok digeser bersama; kotak gabungannya menempel ke garis bantu (Alt: tanpa menempel).
+      const box = union(d.group)
+      const movedIds = new Set(d.group.flatMap((g) => [g.id, ...kidsOf(d.snap, g).map((k) => k.id)]))
+      const others = list.filter((e) => !movedIds.has(e.id))
+      const sn = ev.altKey
+        ? { dx: 0, dy: 0, vx: [], hy: [] }
+        : snapBox({ x: box.x + dx, y: box.y + dy, w: box.w, h: box.h }, others, edit.grid)
+      const fdx = clamp(dx + sn.dx, 0.3 - box.w - box.x, W - 0.3 - box.x)
+      const fdy = clamp(dy + sn.dy, 0.3 - box.h - box.y, H - 0.3 - box.y)
+      setGuides({ vx: sn.vx, hy: sn.hy })
+      const patches = {}
+      for (const g of d.group) Object.assign(patches, movePatches(d.snap, g, g.x + fdx, g.y + fdy))
+      commit(patches)
       return
     }
     const left = d.corner.includes('l')
     const top = d.corner.includes('t')
     let nw = Math.max(MIN_BOX, o.w + (left ? -dx : dx))
     let nh = Math.max(MIN_BOX, o.h + (top ? -dy : dy))
+    let nx = left ? o.x + o.w - nw : o.x
+    let ny = top ? o.y + o.h - nh : o.y
     if (o.type === 'photo') {
       const k = Math.max(MIN_BOX / o.w, nw / o.w)
       nw = o.w * k
       nh = o.h * k
+      nx = left ? o.x + o.w - nw : o.x
+      ny = top ? o.y + o.h - nh : o.y
+    } else if (!ev.altKey) {
+      // Tepi yang ditarik menempel ke garis bantu.
+      const others = list.filter((e) => e.id !== o.id && !kidsOf(d.snap, o).some((k) => k.id === e.id))
+      const sn = snapBox({ x: nx, y: ny, w: nw, h: nh }, others, edit.grid, { x: [left ? 0 : 2], y: [top ? 0 : 2] })
+      if (left) {
+        nx += sn.dx
+        nw = Math.max(MIN_BOX, nw - sn.dx)
+      } else nw = Math.max(MIN_BOX, nw + sn.dx)
+      if (top) {
+        ny += sn.dy
+        nh = Math.max(MIN_BOX, nh - sn.dy)
+      } else nh = Math.max(MIN_BOX, nh + sn.dy)
+      setGuides({ vx: sn.vx, hy: sn.hy })
     }
-    commit(resizePatches(d.snap, o, { x: left ? o.x + o.w - nw : o.x, y: top ? o.y + o.h - nh : o.y, w: nw, h: nh }))
+    commit(resizePatches(d.snap, o, { x: nx, y: ny, w: nw, h: nh }))
   }
 
   const up = () => {
     flush()
     drag.current = null
+    setGuides({ vx: [], hy: [] })
   }
 
   return (
@@ -145,8 +215,20 @@ export function LayoutOverlay({ slide, deck, updateTop }) {
       onPointerDown={() => setEdit({ selId: null })}
     >
       <style>{'.sv-edit .sv-m{transition:none!important}'}</style>
+      {edit.grid && (
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            pointerEvents: 'none',
+            backgroundImage:
+              'linear-gradient(to right, rgba(24,181,110,0.18) 1px, transparent 1px), linear-gradient(to bottom, rgba(24,181,110,0.18) 1px, transparent 1px)',
+            backgroundSize: `${pct(GRID * 5, W)} ${pct(GRID * 5, H)}`,
+          }}
+        />
+      )}
       {list.map((e) => {
-        const on = sel?.id === e.id
+        const on = ids.includes(e.id)
         return (
           <div
             key={e.id}
@@ -193,7 +275,14 @@ export function LayoutOverlay({ slide, deck, updateTop }) {
           />
         )
       })}
+      {guides.vx.map((x) => (
+        <div key={`v${x}`} style={{ position: 'absolute', left: pct(x, W), top: 0, bottom: 0, width: 0, borderLeft: `1px solid ${GREEN}`, pointerEvents: 'none' }} />
+      ))}
+      {guides.hy.map((y) => (
+        <div key={`h${y}`} style={{ position: 'absolute', top: pct(y, H), left: 0, right: 0, height: 0, borderTop: `1px solid ${GREEN}`, pointerEvents: 'none' }} />
+      ))}
       {sel &&
+        selected.length === 1 &&
         sel.type !== 'chat' &&
         CORNERS.map(([c, fx, fy]) => (
           <div
@@ -261,6 +350,10 @@ export function LayoutToolbar({ slide, deck, updateTop }) {
   const els = useElements(slide, deck)
   const sel = els.filter(isSelectable).find((e) => e.id === edit.selId) || null
   const bsel = allBubbles(els).find((b) => b.key === edit.selId) || null
+  const ids = edit.selId ? [edit.selId, ...(edit.more || [])] : []
+  const selected = els.filter(isSelectable).filter((e) => ids.includes(e.id))
+  const multi = !bsel && selected.length >= 2
+  const ref = selected.find((e) => e.id === edit.selId) || selected[0]
   const changed = Object.keys(deck.layoutOv?.[slide.key] || {}).length
   const put = (next) => updateTop('layoutOv', next)
   const apply = (patches) => put(mergePatches(deck.layoutOv, slide.key, patches))
@@ -319,6 +412,14 @@ export function LayoutToolbar({ slide, deck, updateTop }) {
   }
   const nudgeBub = (dx, dy) => bsel && apply({ [`b:${bsel.id}`]: { dx: r2(bsel.dx + dx), dy: r2(bsel.dy + dy) } })
   const resetBub = () => put(resetIds(deck.layoutOv, slide.key, [`b:${bsel.id}`]))
+  const doAlign = (how) => apply(alignPatches(els, selected, how))
+  const doDistribute = (axis) => apply(distributePatches(els, selected, axis))
+  const doSame = (what) => apply(what === 'f' ? sameFontPatches(selected, ref) : sameSizePatches(els, selected, ref, what))
+  const nudgeAll = (dx, dy) => {
+    const patches = {}
+    for (const e of selected) Object.assign(patches, movePatches(els, e, e.x + dx, e.y + dy))
+    apply(patches)
+  }
   const resetOne = () => put(resetIds(deck.layoutOv, slide.key, [sel.id, ...kidsOf(els, sel).map((k) => k.id)]))
   const resetAll = () => {
     if (window.confirm('Kembalikan semua elemen di slide ini ke tampilan otomatis?')) put(resetSlideOv(deck.layoutOv, slide.key))
@@ -330,6 +431,14 @@ export function LayoutToolbar({ slide, deck, updateTop }) {
         Ketuk elemen di slide untuk memilih, seret untuk menggeser, tarik kotak di sudut untuk mengubah ukuran. Kartu ikut membawa
         isinya. Perubahan tersimpan otomatis dan berlaku juga di mode presentasi dan export PPTX.
       </p>
+      <p className="rounded-xl bg-black/5 p-3 text-xs text-muted">
+        Penataan presisi: saat menyeret, item menempel ke tepi dan tengah slide serta item lain (garis hijau; tahan Alt untuk
+        mematikan). Shift + klik memilih beberapa item. Tombol panah di papan ketik menggeser 0,05 inci (Shift: 0,25 inci), Esc
+        melepas pilihan.
+      </p>
+      <Button variant={edit.grid ? 'default' : 'outline'} size="sm" aria-pressed={edit.grid} onClick={() => setEdit({ grid: !edit.grid })}>
+        Kisi {edit.grid ? 'menyala' : 'mati'} (menempel tiap 0,1 inci)
+      </Button>
       {bsel ? (
         <div className="space-y-3 rounded-xl border border-line bg-white p-3">
           <div>
@@ -377,6 +486,75 @@ export function LayoutToolbar({ slide, deck, updateTop }) {
               Reset ukuran dan posisi
             </Button>
           </div>
+        </div>
+      ) : multi ? (
+        <div className="space-y-3 rounded-xl border border-line bg-white p-3">
+          <div>
+            <SubTitle>Terpilih</SubTitle>
+            <div className="mt-0.5 text-sm font-semibold">{selected.length} item (acuan: yang pertama dipilih)</div>
+          </div>
+          <div>
+            <SubTitle>Rata</SubTitle>
+            <div className="mt-1 grid grid-cols-3 gap-2">
+              {[
+                ['l', 'Kiri'],
+                ['c', 'Tengah'],
+                ['r', 'Kanan'],
+                ['t', 'Atas'],
+                ['m', 'Tengah tegak'],
+                ['b', 'Bawah'],
+              ].map(([k, t]) => (
+                <Button key={k} variant="outline" size="sm" onClick={() => doAlign(k)}>
+                  {t}
+                </Button>
+              ))}
+            </div>
+          </div>
+          <div>
+            <SubTitle>Sebar jarak sama (minimal 3 item)</SubTitle>
+            <div className="mt-1 grid grid-cols-2 gap-2">
+              <Button variant="outline" size="sm" onClick={() => doDistribute('x')} disabled={selected.length < 3}>
+                Mendatar
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => doDistribute('y')} disabled={selected.length < 3}>
+                Menurun
+              </Button>
+            </div>
+          </div>
+          <div>
+            <SubTitle>Samakan dengan item acuan</SubTitle>
+            <div className="mt-1 grid grid-cols-3 gap-2">
+              <Button variant="outline" size="sm" onClick={() => doSame('w')}>
+                Lebar
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => doSame('h')}>
+                Tinggi
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => doSame('f')}>
+                Huruf
+              </Button>
+            </div>
+          </div>
+          <div>
+            <SubTitle>Geser halus semua</SubTitle>
+            <div className="mt-1 grid grid-cols-4 gap-2">
+              <Button variant="outline" size="sm" onClick={() => nudgeAll(-0.05, 0)} aria-label="Geser ke kiri">
+                ←
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => nudgeAll(0, -0.05)} aria-label="Geser ke atas">
+                ↑
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => nudgeAll(0, 0.05)} aria-label="Geser ke bawah">
+                ↓
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => nudgeAll(0.05, 0)} aria-label="Geser ke kanan">
+                →
+              </Button>
+            </div>
+          </div>
+          <Button variant="outline" size="sm" onClick={() => setEdit({ selId: ref.id })}>
+            Pilih satu saja
+          </Button>
         </div>
       ) : sel ? (
         <div className="space-y-3 rounded-xl border border-line bg-white p-3">
