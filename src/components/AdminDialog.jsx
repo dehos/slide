@@ -4,7 +4,6 @@ import { monthLabel } from '../lib/deckModel'
 import { cn } from '../lib/utils'
 import { blokirKey, fetchActivity, fetchBlocked, setSalesBlocked } from '../services/deckService'
 import { Button } from './ui/button'
-import { FontSettings } from './FontSettings'
 import { Sheet, SheetContent } from './ui/sheet'
 import { Tabs, TabsList, TabsTrigger } from './ui/tabs'
 
@@ -25,7 +24,7 @@ function formatTime(iso) {
 
 // Menu admin: progres pengisian, peringatan, riwayat aktivitas (hanya membaca),
 // dan akses sales (blokir / buka blokir, dengan konfirmasi).
-export function AdminDialog({ open, onOpenChange, deck, onGoto, onFonts }) {
+export function AdminDialog({ open, onOpenChange, deck, onGoto }) {
   const [tab, setTab] = useState('progres')
   const [acts, setActs] = useState(null)
   const [actErr, setActErr] = useState('')
@@ -94,7 +93,7 @@ export function AdminDialog({ open, onOpenChange, deck, onGoto, onFonts }) {
       <SheetContent
         side="center"
         title="Menu admin"
-        description="Progres pengisian, peringatan, riwayat aktivitas, akses sales, serta ukuran font dan kotak"
+        description="Progres pengisian, peringatan, riwayat aktivitas, akses sales"
         className="max-h-[86dvh] w-[min(94vw,52rem)] overflow-y-auto"
       >
         <div className="space-y-4">
@@ -106,7 +105,6 @@ export function AdminDialog({ open, onOpenChange, deck, onGoto, onFonts }) {
               </TabsTrigger>
               <TabsTrigger value="riwayat" className="flex-1">Riwayat</TabsTrigger>
               <TabsTrigger value="akses" className="flex-1">Akses</TabsTrigger>
-              <TabsTrigger value="font" className="flex-1">Tampilan</TabsTrigger>
             </TabsList>
           </Tabs>
 
@@ -202,8 +200,6 @@ export function AdminDialog({ open, onOpenChange, deck, onGoto, onFonts }) {
               <p className="pt-1 text-[11px] text-muted">Menampilkan 60 aktivitas terbaru.</p>
             </div>
           )}
-
-          {tab === 'font' && <FontSettings fonts={deck.fonts} boxes={deck.boxes} onSave={onFonts} />}
 
           {tab === 'akses' && (
             <div className="space-y-3">
