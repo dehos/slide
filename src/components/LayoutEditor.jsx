@@ -346,12 +346,12 @@ export function LayoutToolbar({ slide, deck, updateTop }) {
                 <Button variant="outline" size="sm" onClick={() => setChatPt(chatPt - 1)} aria-label="Kecilkan huruf bubble">
                   A−
                 </Button>
-                <Num label="Ukuran terbesar" value={r2(chatPt)} onCommit={setChatPt} />
+                <Num label="Ukuran huruf" value={r2(chatPt)} onCommit={setChatPt} />
                 <Button variant="outline" size="sm" onClick={() => setChatPt(chatPt + 1)} aria-label="Besarkan huruf bubble">
                   A+
                 </Button>
               </div>
-              <p className="mt-1 text-[11px] text-muted">Angka adalah ukuran terbesar; huruf mengecil sendiri bila bubble tidak muat di kartu.</p>
+              <p className="mt-1 text-[11px] text-muted">Bubble ikut membesar atau mengecil bersama hurufnya. Bila terlalu besar, bubble bisa keluar dari kartu; pakai "Kembalikan huruf otomatis" agar muat sendiri.</p>
               {fontSize(deck, chatKey) != null && (
                 <Button variant="outline" size="sm" className="mt-2" onClick={resetChatPt}>
                   Kembalikan huruf otomatis

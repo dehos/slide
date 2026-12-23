@@ -455,7 +455,8 @@ function planSlide(slide, deck, opts = {}) {
   const fc = deck.planCols || 0
   // Slide Rencana (kartu lebar): pesan semua sales dalam 2 kolom, kiri dan kanan, tiap kolom mengalir ke bawah.
   const fcR = narrow ? fc : 2
-  // Pengaturan font admin (deck.fonts): ukuran bubble terbesar dalam pt, 16 pt = skala 1.
+  // Pengaturan font admin (deck.fonts): ukuran huruf bubble dalam pt, 16 pt = skala 1. Bila diisi, ukuran itu dipakai persis
+  // (bubble ikut membesar atau mengecil); bila kosong, skala dihitung otomatis supaya semua pesan muat di kartu.
   const fz = (key) => {
     const n = fontSize(deck, key)
     return n ? n / 16 : null
@@ -468,7 +469,7 @@ function planSlide(slide, deck, opts = {}) {
   const sc = Math.min(gl ? gl.s : 1, gr ? gr.s : 1)
   // Terlalu kecil untuk dibaca di kisi: pakai mode gulir (web saja).
   // Kartu lebar (slide Rencana dan Masukan) tetap menampilkan semua pesan sampai skala 0,4 (ambang mode gulir hanya untuk kartu sempit).
-  const scroll = !opts.pptx && sc < (narrow ? PLAN_SCROLL.minS : 0.4)
+  const scroll = !opts.pptx && !(isSaran ? msa : mrc) && sc < (narrow ? PLAN_SCROLL.minS : 0.4)
 
   const panel = (id, x0, title, list, letter, elId, delay, extra) => {
     const card = id === 'sa' ? cardSa : cardRc
@@ -481,7 +482,7 @@ function planSlide(slide, deck, opts = {}) {
       els.push(text(`${id}-empty`, bx.x, bx.y + bx.h / 2 - 0.2, bx.w, 0.4, 'Belum ada rencana yang ditulis.', { size: 14, color: C.muted, align: 'center', valign: 'middle' }))
       return
     }
-    const g = scroll ? scrollGrid(list, bx.w) : planGrid(list, bx.w, bx.h, id === 'sa' && gl ? gl.s : mrc && gr ? gr.s : sc, id === 'sa' ? 0 : fcR)
+    const g = scroll ? scrollGrid(list, bx.w) : planGrid(list, bx.w, bx.h, id === 'sa' ? msa || (gl ? gl.s : sc) : mrc || sc, id === 'sa' ? 0 : fcR)
     if (opts.pptx) {
       planBubbles(list, g, els, { x: bx.x, y: bx.y }, id, avatars)
       // Indikator "mengetik" tidak dimasukkan ke PPTX (hanya di web).
