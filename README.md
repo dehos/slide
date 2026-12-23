@@ -11,6 +11,7 @@ Versi tampil di header aplikasi (lencana kecil di samping judul), dibaca dari `"
 
 | Versi | Tanggal | Perubahan |
 | --- | --- | --- |
+| v2.4 | 2026-12-23 | **Atur tampilan: bubble chat bisa digeser** (seret di slide atau tombol panah halus); seluruh paket avatar, nama, dan teks ikut bergeser, susunan kolom tidak berubah; berlaku di web dan PPTX; tombol Reset ukuran dan posisi |
 | v2.3 | 2026-12-23 | **Atur tampilan: bubble chat bisa dipilih satu per satu** (satu paket: avatar, nama, teks) di slide Rencana, Masukan, dan pantun; ukuran huruf tiap bubble bisa diatur sendiri (A−, A+, angka), bubble dan avatar ikut berubah, bubble lain di kolom menyesuaikan; tersimpan di `deck.layoutOv`, berlaku di web dan PPTX |
 | v2.2 | 2026-12-23 | **Ukuran huruf bubble chat (Atur tampilan) dipakai persis**: bubble di Rencana, Masukan, dan pantun ikut membesar atau mengecil sesuai angka; bila kosong tetap otomatis supaya muat |
 | v2.1 | 2026-12-23 | **Atur tampilan: ukuran huruf lebih lengkap**. Pilih kartu: tombol A− dan A+ mengubah ukuran huruf semua teks di dalamnya sekaligus. Pilih kartu chat: ukuran huruf bubble bisa diatur (ukuran terbesar, mengecil bila tidak muat). Tampil langsung di web tanpa muat ulang |
@@ -119,6 +120,7 @@ Acuan lengkap perilaku aplikasi lama ada di README repo itu. Yang belum dibuat d
 ## Jejak Agen
 Aturan: baca bagian ini sebelum mulai, lalu tinggalkan catatan (terbaru di atas) setelah selesai.
 
+- **2026-12-23 · Agen Claude** (v2.4, geser bubble): `layoutOv[kunci]['b:<id pesan>']` kini juga berisi `dx`, `dy` (inci); `ChatBubble` memakai CSS `translate`; `planBubbles` menggeser semua bagian paket; `LayoutEditor` punya seret dan tombol geser halus untuk bubble.
 - **2026-12-23 · Agen Claude** (v2.3, bubble per satu): `bubbleMetrics` menghitung skala, avatar, lebar, dan tinggi per gelembung (`r.sz`); `bubbleRects` untuk kotak pilih; `planSlide` membaca `layoutOv[kunci][b:<id pesan>].size` (`planOvKey` untuk penutup); `planBubbles` dan `ChatEl` memakai nilai per gelembung; `LayoutEditor` punya pilihan dan panel bubble.
 - **2026-12-23 · Agen Claude** (v2.2, huruf bubble persis): `planSlide` memakai `planGrid(..., forceS)` dari `deck.fonts` (`rc-bubble`/`sa-bubble`/`pt-bubble`) bukan sekadar batas atas; mode gulir dimatikan saat ukuran diatur.
 - **2026-12-23 · Agen Claude** (v2.1, huruf di Atur tampilan): `LayoutEditor.jsx` menambah `bumpKids` (huruf isi kartu) dan kontrol huruf bubble chat lewat `deck.fonts` (`rc-bubble`, `sa-bubble`, `pt-bubble`); `SlideView` memo membandingkan `deck.fonts`.

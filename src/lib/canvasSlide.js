@@ -315,10 +315,14 @@ function planBubbles(items, grid, els, origin, pf = 'rc', avatars = {}) {
   const left0 = origin.x
   const top = origin.y
   grid.cols.forEach((idx, c) => {
-    const cx = left0 + c * (grid.colW + grid.gap)
-    let y = top
+    const cx0 = left0 + c * (grid.colW + grid.gap)
+    let y0 = top
     for (const i of idx) {
       const r = items[i]
+      const ox = r.dx || 0
+      const oy = r.dy || 0
+      const cx = cx0 + ox
+      const y = y0 + oy
       const s = grid.ss?.[i] ?? grid.s
       const av = grid.avs?.[i] ?? grid.av
       const bw = grid.bws?.[i] ?? grid.bubbleW
@@ -332,7 +336,7 @@ function planBubbles(items, grid, els, origin, pf = 'rc', avatars = {}) {
       if (!r.noName) els.push(text(`${pf}-n${i}`, bx + 0.2 * s, y + 0.1 * s, bw - 0.4 * s - 0.8, 0.23 * s, r.sales, { size: Math.max(7, Math.round(13 * s)), bold: true, color: chatColor(r.sales).slice(1) }))
       els.push(text(`${pf}-t${i}`, bx + 0.2 * s, y + 0.1 * s + (r.noName ? 0 : 0.23 * s), bw - 0.4 * s, h - (r.noName ? 0.32 : 0.33) * s - 0.07 * s, r.teks, { size: Math.max(7, Math.round(16 * s)), color: r.empty ? C.muted : C.ink }))
       els.push(text(`${pf}-h${i}`, bx + bw - 0.2 * s - 0.8, y + (r.noName ? h - 0.24 * s : 0.1 * s), 0.8, 0.23 * s, r.time, { size: Math.max(6, Math.round(9 * s)), color: C.muted, align: 'right' }))
-      y += h + grid.rowGap
+      y0 += h + grid.rowGap
     }
   })
 }
@@ -455,8 +459,13 @@ function planSlide(slide, deck, opts = {}) {
   const ovk = deck.layoutOv?.[deck.planOvKey || slide.key] || {}
   const withSz = (list) =>
     list.map((r) => {
-      const z = ovk[`b:${r.id}`]?.size
-      return typeof z === 'number' && z >= 6 && z <= 90 ? { ...r, sz: z } : r
+      const o = ovk[`b:${r.id}`]
+      if (!o) return r
+      const n = { ...r }
+      if (typeof o.size === 'number' && o.size >= 6 && o.size <= 90) n.sz = o.size
+      if (typeof o.dx === 'number' && Number.isFinite(o.dx)) n.dx = o.dx
+      if (typeof o.dy === 'number' && Number.isFinite(o.dy)) n.dy = o.dy
+      return n
     })
   const sa = withSz(saranItems(deck.sales))
   const items = withSz(planItems(deck))

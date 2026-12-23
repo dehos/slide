@@ -94,6 +94,15 @@ export function LayoutOverlay({ slide, deck, updateTop }) {
     drag.current = { mode, corner, el, snap: els, start: toUnits(ev), moved: false }
   }
 
+  // Gelembung chat: seret menggeser seluruh paketnya (avatar, nama, teks) tanpa mengubah susunan kolom.
+  const downBub = (ev, b) => {
+    ev.preventDefault()
+    ev.stopPropagation()
+    ev.currentTarget.setPointerCapture?.(ev.pointerId)
+    setEdit({ selId: b.key })
+    drag.current = { mode: 'bub', b, start: toUnits(ev), moved: false }
+  }
+
   const move = (ev) => {
     const d = drag.current
     if (!d) return
@@ -102,6 +111,10 @@ export function LayoutOverlay({ slide, deck, updateTop }) {
     const dy = p.py - d.start.py
     if (!d.moved && Math.hypot(dx, dy) < 0.05) return
     d.moved = true
+    if (d.mode === 'bub') {
+      commit({ [`b:${d.b.id}`]: { dx: r2(d.b.dx + dx), dy: r2(d.b.dy + dy) } })
+      return
+    }
     const o = d.el
     if (d.mode === 'move') {
       commit(movePatches(d.snap, o, clamp(o.x + dx, 0.3 - o.w, W - 0.3), clamp(o.y + dy, 0.3 - o.h, H - 0.3)))
@@ -161,11 +174,10 @@ export function LayoutOverlay({ slide, deck, updateTop }) {
         return (
           <div
             key={b.key}
-            onPointerDown={(ev) => {
-              ev.preventDefault()
-              ev.stopPropagation()
-              setEdit({ selId: b.key })
-            }}
+            onPointerDown={(ev) => downBub(ev, b)}
+            onPointerMove={move}
+            onPointerUp={up}
+            onPointerCancel={up}
             style={{
               position: 'absolute',
               left: pct(b.x, W),
@@ -175,7 +187,7 @@ export function LayoutOverlay({ slide, deck, updateTop }) {
               boxSizing: 'border-box',
               border: on ? `2px solid ${GREEN}` : '1px dashed rgba(24,181,110,0.4)',
               background: on ? 'rgba(24,181,110,0.12)' : 'transparent',
-              cursor: 'pointer',
+              cursor: 'move',
               touchAction: 'none',
             }}
           />
@@ -305,6 +317,7 @@ export function LayoutToolbar({ slide, deck, updateTop }) {
     if (n == null || !bsel) return
     apply({ [`b:${bsel.id}`]: { size: clamp(Math.round(n * 2) / 2, SIZE_MIN, SIZE_MAX) } })
   }
+  const nudgeBub = (dx, dy) => bsel && apply({ [`b:${bsel.id}`]: { dx: r2(bsel.dx + dx), dy: r2(bsel.dy + dy) } })
   const resetBub = () => put(resetIds(deck.layoutOv, slide.key, [`b:${bsel.id}`]))
   const resetOne = () => put(resetIds(deck.layoutOv, slide.key, [sel.id, ...kidsOf(els, sel).map((k) => k.id)]))
   const resetAll = () => {
@@ -335,15 +348,33 @@ export function LayoutToolbar({ slide, deck, updateTop }) {
               </Button>
             </div>
             <p className="mt-1 text-[11px] text-muted">
-              Avatar, nama, dan bubble ikut membesar atau mengecil bersama hurufnya; bubble lain di kolomnya bergeser menyesuaikan.
+              Avatar, nama, dan bubble ikut membesar atau mengecil bersama hurufnya; bubble lain di kolomnya bergeser menyesuaikan. Geseran hanya mengubah posisi tampilan bubble ini, bubble lain tidak ikut.
             </p>
+          </div>
+          <div>
+            <SubTitle>Geser bubble</SubTitle>
+            <p className="mt-0.5 text-[11px] text-muted">Seret bubble di slide, atau pakai tombol untuk geser halus.</p>
+            <div className="mt-1 grid grid-cols-4 gap-2">
+              <Button variant="outline" size="sm" onClick={() => nudgeBub(-0.05, 0)} aria-label="Geser bubble ke kiri">
+                ←
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => nudgeBub(0, -0.05)} aria-label="Geser bubble ke atas">
+                ↑
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => nudgeBub(0, 0.05)} aria-label="Geser bubble ke bawah">
+                ↓
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => nudgeBub(0.05, 0)} aria-label="Geser bubble ke kanan">
+                →
+              </Button>
+            </div>
           </div>
           <div className="flex gap-2">
             <Button variant="outline" size="sm" onClick={() => setEdit({ selId: bsel.chatId })}>
               Pilih kartu chat
             </Button>
-            <Button variant="outline" size="sm" onClick={resetBub} disabled={bubOv == null}>
-              Reset bubble ini
+            <Button variant="outline" size="sm" onClick={resetBub} disabled={!deck.layoutOv?.[slide.key]?.[`b:${bsel.id}`]}>
+              Reset ukuran dan posisi
             </Button>
           </div>
         </div>

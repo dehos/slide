@@ -161,6 +161,8 @@ function ChatBubble({ r, s, av, on: onProp, instant, calm, avatar }) {
         display: 'flex',
         alignItems: 'flex-start',
         flex: 'none',
+        // Geseran per gelembung dari admin (Atur tampilan): memakai properti translate agar tidak bentrok dengan animasi.
+        translate: r.dx || r.dy ? `${(((r.dx || 0) / W) * 100)}cqw ${(((r.dy || 0) / W) * 100)}cqw` : undefined,
         opacity: on ? 1 : 0,
         // Tempat gelembung sudah disediakan sejak awal (tidak melompat); calm = "kurangi animasi": hanya memudar.
         transform: on || calm || instant ? 'none' : `translateY(${cw(0.12)})`,

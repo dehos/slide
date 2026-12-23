@@ -160,7 +160,7 @@ export function bubbleRects(e) {
     let y = e.y
     for (const i of idx) {
       const r = e.items[i]
-      out.push({ id: r.id, i, x, y, w: g.colW, h: g.hs[i], sales: r.sales, pt: Math.round(16 * (g.ss?.[i] ?? g.s)) })
+      out.push({ id: r.id, i, x: x + (r.dx || 0), y: y + (r.dy || 0), w: g.colW, h: g.hs[i], dx: r.dx || 0, dy: r.dy || 0, sales: r.sales, pt: Math.round(16 * (g.ss?.[i] ?? g.s)) })
       y += g.hs[i] + g.rowGap
     }
   })
