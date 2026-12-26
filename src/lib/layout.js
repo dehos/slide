@@ -94,7 +94,7 @@ function pctFill() {
 function pctPill(p) {
   if (isOver(p)) return { fill: hslHex(160, 45, 92), ink: hslHex(160, 70, 20) }
   const h = clamp01(p) * 120
-  return { fill: hslHex(h, 65, 93), ink: hslHex(h, 75, 24) }
+  return { fill: hslHex(h, 65, 93), ink: hslHex(h, 80, 17) }
 }
 
 const shortMonth = (key) => monthLabel(key).split(' ')[0]
@@ -337,12 +337,22 @@ function sales(slide, deck) {
     els.push(text('chart-empty', areaX, 3.4, areaW, 0.4, 'Belum ada brand', { size: 12, color: C.muted, align: 'center', valign: 'middle' }))
   }
 
+  // Ukuran angka omzet/target di bawah batang: sama untuk semua brand di slide ini, sebesar mungkin (7,5-11 pt) tanpa saling bersentuhan.
+  const fitLine = Math.min(
+    11,
+    ...brands.map((b, i) => {
+      const act = months.map((_, j) => j).filter((j) => !brandOff(b, months[j]))
+      const chars = Math.max(3, ...act.flatMap((j) => [compact(per[j].cells[i].t).length, per[j].cells[i].g > 0 ? compact(per[j].cells[i].g).length : 0]))
+      return ((cw - 0.5) / Math.max(act.length, 1) - 0.05) / (chars * 0.0075)
+    }),
+  )
+  const lineSize = Math.max(7.5, Math.floor(fitLine * 2) / 2)
   brands.forEach((b, i) => {
     const cx0 = areaX + offX + i * (cw + gapC)
     const innerX = cx0 + 0.25
     const innerW = cw - 0.5
     els.push(glass(`card-${i}`, cx0, cardY, cw, cardH, 0.25))
-    els.push(text(`bn-${i}`, innerX, 1.95, innerW, 0.3, b.name, { size: 13, bold: true, color: C.green }))
+    els.push(text(`bn-${i}`, innerX, 1.95, innerW, 0.3, b.name, { size: 14, bold: true, color: C.green }))
 
     // Bulan tempat brand ini dinonaktifkan admin tidak punya kolom.
     const act = months.map((_, j) => j).filter((j) => !brandOff(b, months[j]))
@@ -353,16 +363,15 @@ function sales(slide, deck) {
     }
     const gw = innerW / Math.max(act.length, 1)
     const bw = Math.max(0.14, gw) // batang selebar kolom: antar bulan menempel tanpa celah
-    const pillSize = 9
-    const pillH = 0.22
-    const lineSize = gw < 0.5 ? 7.5 : 9
+    const pillSize = 10
+    const pillH = 0.24
     // Bila pil (kira-kira selebar "100%") hampir selebar jarak antar bulan, pil bulan ganjil dinaikkan satu baris.
     const stagger = 4 * pillSize * 0.0078 + 0.2 > gw * 0.92
     const yOf = (v) => base - (maxV > 0 ? (v / maxV) * plotH : 0)
     cells.forEach((c, j) => {
       const x0 = innerX + gw * j
       const bx = x0 + (gw - bw) / 2
-      els.push(text(`mo-${i}-${j}`, x0, base + 0.1, gw, 0.22, shortMonth(months[act[j]]), { size: 9, bold: true, color: C.ink, align: 'center' }))
+      els.push(text(`mo-${i}-${j}`, x0, base + 0.1, gw, 0.22, shortMonth(months[act[j]]), { size: 10, bold: true, color: '3F4650', align: 'center' }))
 
       if (c.t == null) {
         els.push(text(`lb-${i}-${j}`, x0, base - 0.26, gw, pillH, '—', { size: pillSize, color: C.muted, align: 'center', valign: 'middle' }))
@@ -386,8 +395,8 @@ function sales(slide, deck) {
       els.push(rect(`pl-${i}-${j}`, x0 + gw / 2 - pw / 2, py, pw, pillH, { fill: look.fill, radius: pillH / 2 }))
       els.push(text(`lb-${i}-${j}`, x0 + gw / 2 - pw / 2, py, pw, pillH, txt, { size: pillSize, color: look.ink, align: 'center', valign: 'middle' }))
 
-      els.push(text(`om-${i}-${j}`, x0, base + 0.36, gw, 0.2, compact(c.t), { size: lineSize, bold: true, color: C.ink, align: 'center' }))
-      if (c.g > 0) els.push(text(`ts-${i}-${j}`, x0, base + 0.57, gw, 0.2, compact(c.g), { size: lineSize, color: C.muted, align: 'center' }))
+      els.push(text(`om-${i}-${j}`, x0, base + 0.38, gw, 0.22, compact(c.t), { size: lineSize, bold: true, color: C.ink, align: 'center' }))
+      if (c.g > 0) els.push(text(`ts-${i}-${j}`, x0, base + 0.6, gw, 0.22, compact(c.g), { size: lineSize, color: '5B636D', align: 'center' }))
     })
   })
 
