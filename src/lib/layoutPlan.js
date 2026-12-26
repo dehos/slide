@@ -5,10 +5,10 @@
 // Paling akhir, hasil layout ditimpa pengaturan admin: ukuran huruf per jenis teks (applyFonts) lalu posisi, ukuran, dan
 // ukuran huruf per elemen yang diatur langsung di slide (applyLayoutOv), jadi web, presentasi, dan PPTX sama.
 import { W, layoutSlide as baseLayout } from './canvasSlide'
-import { monthLabel as monthLabelY, monthsInRange } from './deckModel'
+import { monthLabel as monthLabelY, monthsInRange, buildSlides } from './deckModel'
 import { planMessages } from './chat'
 import { applyFonts, chatCard } from './fonts'
-import { applyLayoutOv } from './layoutOv'
+import { applyLayoutOv, kidsOf } from './layoutOv'
 // Slide tidak menampilkan tahun pada label bulan.
 const monthLabel = (key) => monthLabelY(key, false)
 
@@ -107,10 +107,36 @@ function rapikanTeks(base) {
   return changed ? { ...base, elements } : base
 }
 
+// Item yang dipindahkan admin dari slide lain (deck.moved = [{from, to, id}]): ditempel di atas slide tujuan, lengkap dengan
+// isinya bila kartu. Tata letak asal dihitung penuh (termasuk atur tampilan di sana) dengan item itu ditampilkan kembali.
+export const MV = 'mv|'
+export const mvId = (from, id) => `${MV}${from}|${id}`
+function pullMoved(layout, slide, deck, opts) {
+  const recs = (deck.moved || []).filter((m) => m && m.to === slide.key && m.from !== slide.key)
+  if (!recs.length || opts?._noPull) return layout
+  const all = buildSlides(deck)
+  const extra = []
+  for (const [from, list] of Object.entries(recs.reduce((a, m) => ((a[m.from] ||= []).push(m), a), {}))) {
+    const src = all.find((x) => x.key === from)
+    if (!src) continue
+    const ov = { ...(deck.layoutOv?.[from] || {}) }
+    for (const m of list) ov[m.id] = { ...(ov[m.id] || {}), hidden: false }
+    const els = layoutSlide(src, { ...deck, layoutOv: { ...deck.layoutOv, [from]: ov } }, { ...opts, _noPull: true }).elements
+    for (const m of list) {
+      const el = els.find((e) => e.id === m.id)
+      if (!el || el.type === 'chat') continue
+      for (const e of [el, ...kidsOf(els, el)]) if (e.type !== 'chat') extra.push({ ...e, id: mvId(from, e.id) })
+    }
+  }
+  return extra.length ? { ...layout, elements: [...layout.elements, ...extra] } : layout
+}
+
 export function layoutSlide(slide, deck, opts) {
-  if (slide.kind === 'closing') return applyLayoutOv(applyFonts(closingChat(slide, deck, opts), slide, deck), slide, deck)
+  if (slide.kind === 'closing')
+    return applyLayoutOv(pullMoved(applyFonts(closingChat(slide, deck, opts), slide, deck), slide, deck, opts), slide, deck)
   const out = baseLayout(slide, slide.kind === 'plan' ? { ...deck, rencana: planMessages(deck), planExpanded: true } : deck, opts)
   // Slide Masukan (saran) memakai aturan font yang sama dengan slide Rencana (peran font 'sa-*' terdaftar untuk jenis 'plan').
   const fontSlide = slide.kind === 'saran' ? { ...slide, kind: 'plan' } : slide
-  return applyLayoutOv(applyFonts(rapikanTeks(slide.kind === 'cover' ? fillCover(out, deck) : out), fontSlide, deck), slide, deck)
+  const fonted = applyFonts(rapikanTeks(slide.kind === 'cover' ? fillCover(out, deck) : out), fontSlide, deck)
+  return applyLayoutOv(pullMoved(fonted, slide, deck, opts), slide, deck)
 }

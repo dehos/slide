@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { H, W } from '../lib/layout'
-import { layoutSlide } from '../lib/layoutPlan'
+import { layoutSlide, mvId } from '../lib/layoutPlan'
 import { FONT_MAX, FONT_MIN, fontSize } from '../lib/fonts'
 import { bubbleRects } from '../lib/chat'
 import { GRID, alignPatches, distributePatches, sameFontPatches, sameSizePatches, snapBox, union } from '../lib/arrange'
@@ -345,7 +345,16 @@ function Num({ label, value, onCommit, disabled }) {
   )
 }
 
-export function LayoutToolbar({ slide, deck, updateTop }) {
+const KIND_NAME = { cover: 'Sampul', overview: 'Capaian semua sales', summary: 'Ringkasan', canvas: 'Canvasing', plan: 'Rencana', saran: 'Masukan', closing: 'Penutup' }
+function slideName(sl, deck) {
+  let n = KIND_NAME[sl.kind]
+  if (sl.kind === 'sales') n = `Sales ${(deck.sales || []).find((x) => x.id === sl.salesId)?.name || ''}`.trim()
+  if (sl.kind === 'summary') n = `Kesimpulan ${(deck.sales || []).find((x) => x.id === sl.salesId)?.name || ''}`.trim()
+  if (sl.kind === 'canvas' && sl.pages > 1) n = `Canvasing ${sl.page + 1}`
+  return `${sl.no ? `${sl.no}. ` : ''}${n || sl.key}${sl.copyOf ? ' (salinan)' : ''}`
+}
+
+export function LayoutToolbar({ slide, slides = [], deck, updateTop }) {
   const edit = useLayoutEdit()
   const els = useElements(slide, deck)
   const sel = els.filter(isSelectable).find((e) => e.id === edit.selId) || null
@@ -414,12 +423,13 @@ export function LayoutToolbar({ slide, deck, updateTop }) {
   const resetBub = () => put(resetIds(deck.layoutOv, slide.key, [`b:${bsel.id}`]))
   // Sembunyikan dan tampilkan lagi item. Daftar item tersembunyi dibaca dari layout tanpa penyembunyian supaya bisa diberi nama.
   const slideOv = deck.layoutOv?.[slide.key] || {}
-  const hiddenIds = Object.keys(slideOv).filter((id) => slideOv[id]?.hidden === true)
+  const movedOut = (deck.moved || []).filter((m) => m.from === slide.key)
+  const hiddenIds = Object.keys(slideOv).filter((id) => slideOv[id]?.hidden === true && !movedOut.some((m) => m.id === id))
   const fullEls = useMemo(() => {
-    if (!hiddenIds.length) return els
+    if (!Object.values(slideOv).some((v) => v?.hidden === true)) return els
     const shown = Object.fromEntries(Object.entries(slideOv).map(([k, v]) => [k, { ...v, hidden: false }]))
     return layoutSlide(slide, { ...deck, layoutOv: { ...deck.layoutOv, [slide.key]: shown } }).elements
-  }, [els, hiddenIds.length, slide, deck])
+  }, [els, hiddenIds.length, movedOut.length, slide, deck])
   const hiddenLabel = (id) => {
     if (id.startsWith('b:')) {
       const b = allBubbles(fullEls).find((x) => x.id === id.slice(2))
@@ -449,8 +459,52 @@ export function LayoutToolbar({ slide, deck, updateTop }) {
   const delCopy = () => {
     if (!slide.copyOf || !window.confirm('Hapus salinan slide ini beserta tata letaknya? Slide asli tidak terpengaruh.')) return
     updateTop('extraSlides', (deck.extraSlides || []).filter((x) => x.key !== slide.key))
+    updateTop('moved', (deck.moved || []).filter((m) => m.from !== slide.key && m.to !== slide.key))
     updateTop('layoutOv', resetSlideOv(deck.layoutOv, slide.key))
     setEdit({ goto: slide.copyOf, selId: null })
+  }
+  // Pindah item ke slide lain: di slide asal disembunyikan, di slide tujuan muncul pada posisi yang sama (data tetap tersambung).
+  const movable = multi ? selected : sel ? [sel] : []
+  const pickMovable = () => {
+    const tops = movable.filter((e) => e.type !== 'chat')
+    return tops.filter((e) => !tops.some((o) => o !== e && o.type === 'rect' && kidsOf(els, o).some((k) => k.id === e.id)))
+  }
+  const moveTo = (toKey) => {
+    if (!toKey) return
+    const items = pickMovable()
+    if (!items.length) return
+    let moved = [...(deck.moved || [])]
+    const hideP = {}
+    for (const e of items) {
+      if (e.id.startsWith('mv|')) {
+        const m = moved.find((x) => x.to === slide.key && mvId(x.from, x.id) === e.id)
+        if (m) moved = moved.filter((x) => x !== m).concat(m.from === toKey ? [] : [{ ...m, to: toKey }])
+        if (m && m.from === toKey) updateTop('layoutOv', mergePatches(deck.layoutOv, m.from, { [m.id]: { hidden: false } }))
+      } else {
+        moved.push({ from: slide.key, to: toKey, id: e.id })
+        hideP[e.id] = { hidden: true }
+      }
+    }
+    updateTop('moved', moved)
+    if (Object.keys(hideP).length) apply(hideP)
+    setEdit({ goto: toKey, selId: null })
+  }
+  const moveBack = () => {
+    const items = movable.filter((e) => e.id.startsWith('mv|'))
+    let moved = [...(deck.moved || [])]
+    let ov = deck.layoutOv
+    let back = null
+    for (const e of items) {
+      const m = moved.find((x) => x.to === slide.key && mvId(x.from, x.id) === e.id)
+      if (!m) continue
+      moved = moved.filter((x) => x !== m)
+      ov = mergePatches(ov, m.from, { [m.id]: { hidden: false } })
+      back = m.from
+    }
+    if (!back) return
+    updateTop('moved', moved)
+    updateTop('layoutOv', ov)
+    setEdit({ goto: back, selId: null })
   }
   const doAlign = (how) => apply(alignPatches(els, selected, how))
   const doDistribute = (axis) => apply(distributePatches(els, selected, axis))
@@ -697,6 +751,51 @@ export function LayoutToolbar({ slide, deck, updateTop }) {
         </div>
       ) : (
         <p className="text-xs text-muted">Belum ada elemen yang dipilih.</p>
+      )}
+      {!bsel && movable.length > 0 && (
+        <div className="space-y-2 rounded-xl border border-line bg-white p-3">
+          <SubTitle>Pindah ke slide lain</SubTitle>
+          <select
+            className="h-9 w-full rounded-md border border-line bg-white px-2 text-sm"
+            value=""
+            onChange={(ev) => moveTo(ev.target.value)}
+          >
+            <option value="">Pilih slide tujuan…</option>
+            {slides.filter((x) => x.key !== slide.key).map((x) => (
+              <option key={x.key} value={x.key}>
+                {slideName(x, deck)}
+              </option>
+            ))}
+          </select>
+          {movable.some((e) => e.id.startsWith('mv|')) && (
+            <Button variant="outline" size="sm" onClick={moveBack}>
+              Kembalikan ke slide asal
+            </Button>
+          )}
+          <p className="text-[11px] text-muted">Item disembunyikan di slide asal dan muncul di slide tujuan pada posisi yang sama. Kartu chat tidak bisa dipindah.</p>
+        </div>
+      )}
+      {movedOut.length > 0 && (
+        <div className="space-y-1 rounded-xl border border-line bg-white p-3">
+          <SubTitle>Dipindah dari slide ini ({movedOut.length})</SubTitle>
+          {movedOut.map((m) => (
+            <div key={m.id + m.to} className="flex items-center justify-between gap-2 text-sm">
+              <span className="min-w-0 flex-1 truncate">
+                {hiddenLabel(m.id)} → {slideName(slides.find((x) => x.key === m.to) || { key: m.to }, deck)}
+              </span>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  updateTop('moved', (deck.moved || []).filter((x) => x !== m))
+                  apply({ [m.id]: { hidden: false } })
+                }}
+              >
+                Kembalikan
+              </Button>
+            </div>
+          ))}
+        </div>
       )}
       {hiddenIds.length > 0 && (
         <div className="space-y-2 rounded-xl border border-line bg-white p-3">

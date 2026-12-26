@@ -544,6 +544,9 @@ export const SlideView = memo(
     (a.slide.kind !== 'canvas' || a.deck.canvas === b.deck.canvas) &&
     // tata letak yang diatur admin langsung di slide (Atur tampilan): hanya slide yang diubah yang digambar ulang
     a.deck.layoutOv?.[a.slide.key] === b.deck.layoutOv?.[b.slide.key] &&
+    // item yang dipindah dari slide lain: tampilan tujuan bergantung pada tata letak slide asal
+    a.deck.moved === b.deck.moved &&
+    (!a.deck.moved?.some((m) => m.to === a.slide.key) || a.deck.layoutOv === b.deck.layoutOv) &&
     // ukuran huruf bubble chat yang diatur admin (Atur tampilan) langsung menggambar ulang slide
     a.deck.fonts === b.deck.fonts &&
     a.deck.cover === b.deck.cover &&

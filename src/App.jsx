@@ -186,7 +186,7 @@ export default function App() {
     />
   )
   // Saat "Atur tampilan" menyala, panel di samping slide berisi pengaturan tata letak, bukan isian data.
-  const side = editing ? <LayoutToolbar slide={slide} deck={deck} updateTop={updateTop} /> : panel
+  const side = editing ? <LayoutToolbar slide={slide} slides={slides} deck={deck} updateTop={updateTop} /> : panel
 
   const header = (
     <header className="flex items-center gap-2 border-b border-line bg-ivory px-3 py-2">
