@@ -3,7 +3,7 @@ import { H, W } from '../lib/layout'
 import { layoutSlide, mvId } from '../lib/layoutPlan'
 import { FONT_MAX, FONT_MIN, fontSize } from '../lib/fonts'
 import { bubbleRects } from '../lib/chat'
-import { GRID, alignPatches, distributePatches, sameFontPatches, sameSizePatches, snapBox, union } from '../lib/arrange'
+import { GRID, gapHelp, alignPatches, distributePatches, sameFontPatches, sameSizePatches, snapBox, union } from '../lib/arrange'
 import {
   MIN_BOX,
   SIZE_MAX,
@@ -166,7 +166,26 @@ export function LayoutOverlay({ slide, deck, updateTop }) {
     if (!d.moved && Math.hypot(dx, dy) < 0.05) return
     d.moved = true
     if (d.mode === 'bub') {
-      commit({ [`b:${d.b.id}`]: { dx: r2(d.b.dx + dx), dy: r2(d.b.dy + dy) } })
+      // Bantuan posisi: menempel ke tepi/tengah bubble lain dan kartu chatnya, menyamakan jarak antar bubble, dan
+      // menampilkan jarak ke tetangga (Alt: tanpa bantuan).
+      let fx = dx
+      let fy = dy
+      if (ev.altKey) setGuides({ vx: [], hy: [], gaps: [] })
+      else {
+        const others = bubbles.filter((o) => o.key !== d.b.key && o.chatId === d.b.chatId)
+        const card = els.find((e) => e.id === d.b.chatId)
+        const base = { x: d.b.x + dx, y: d.b.y + dy, w: d.b.w, h: d.b.h }
+        const sn = snapBox(base, [...others, ...(card ? [card] : [])], edit.grid)
+        const moved = { ...base, x: base.x + sn.dx, y: base.y + sn.dy }
+        const gp = gapHelp(moved, others)
+        const useGx = sn.vx.length === 0
+        const useGy = sn.hy.length === 0
+        fx = dx + sn.dx + (useGx ? gp.dx : 0)
+        fy = dy + sn.dy + (useGy ? gp.dy : 0)
+        const fin = { ...base, x: d.b.x + fx, y: d.b.y + fy }
+        setGuides({ vx: sn.vx, hy: sn.hy, gaps: gapHelp(fin, others).lines })
+      }
+      commit({ [`b:${d.b.id}`]: { dx: r2(d.b.dx + fx), dy: r2(d.b.dy + fy) } })
       return
     }
     const o = d.el
@@ -291,6 +310,39 @@ export function LayoutOverlay({ slide, deck, updateTop }) {
       })}
       {guides.vx.map((x) => (
         <div key={`v${x}`} style={{ position: 'absolute', left: pct(x, W), top: 0, bottom: 0, width: 0, borderLeft: `1px solid ${GREEN}`, pointerEvents: 'none' }} />
+      ))}
+      {(guides.gaps || []).map((g, i) => (
+        <div
+          key={`g${i}`}
+          style={{
+            position: 'absolute',
+            left: pct(Math.min(g.x1, g.x2), W),
+            top: pct(Math.min(g.y1, g.y2), H),
+            width: g.x1 === g.x2 ? 0 : pct(Math.abs(g.x2 - g.x1), W),
+            height: g.y1 === g.y2 ? 0 : pct(Math.abs(g.y2 - g.y1), H),
+            borderLeft: g.x1 === g.x2 ? '1px solid #f59e0b' : 'none',
+            borderTop: g.y1 === g.y2 ? '1px solid #f59e0b' : 'none',
+            pointerEvents: 'none',
+          }}
+        >
+          <span
+            style={{
+              position: 'absolute',
+              left: '50%',
+              top: '50%',
+              transform: 'translate(-50%,-50%)',
+              background: '#f59e0b',
+              color: '#fff',
+              fontSize: 10,
+              lineHeight: '14px',
+              padding: '0 4px',
+              borderRadius: 4,
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {g.t}
+          </span>
+        </div>
       ))}
       {guides.hy.map((y) => (
         <div key={`h${y}`} style={{ position: 'absolute', top: pct(y, H), left: 0, right: 0, height: 0, borderTop: `1px solid ${GREEN}`, pointerEvents: 'none' }} />

@@ -113,3 +113,79 @@ export function sameFontPatches(targets, ref) {
   for (const t of targets) if (t.id !== ref.id && t.type === 'text') out[t.id] = { size: ref.size }
   return out
 }
+
+// Bantuan jarak untuk bubble: mencari tetangga terdekat di atas, bawah, kiri, dan kanan (yang bertampalan sejajar), lalu
+// menempelkan jarak ke jarak yang sudah dipakai bubble lain (mis. jarak standar antar bubble) atau menyamakan jarak kedua sisi.
+// Mengembalikan geseran tambahan (dx, dy) dan daftar garis jarak { x1, y1, x2, y2, t } untuk digambar di slide.
+const overlap = (a0, a1, b0, b1) => Math.min(a1, b1) - Math.max(a0, b0)
+function neighbours(box, others) {
+  const n = { up: null, down: null, left: null, right: null }
+  for (const o of others) {
+    if (overlap(box.x, box.x + box.w, o.x, o.x + o.w) > 0.02) {
+      const gu = box.y - (o.y + o.h)
+      const gd = o.y - (box.y + box.h)
+      if (gu >= -0.001 && (!n.up || gu < n.up.g)) n.up = { g: gu, o }
+      if (gd >= -0.001 && (!n.down || gd < n.down.g)) n.down = { g: gd, o }
+    }
+    if (overlap(box.y, box.y + box.h, o.y, o.y + o.h) > 0.02) {
+      const gl = box.x - (o.x + o.w)
+      const gr = o.x - (box.x + box.w)
+      if (gl >= -0.001 && (!n.left || gl < n.left.g)) n.left = { g: gl, o }
+      if (gr >= -0.001 && (!n.right || gr < n.right.g)) n.right = { g: gr, o }
+    }
+  }
+  return n
+}
+const gapSet = (others, axis) => {
+  const out = []
+  for (const a of others) for (const b of others) {
+    if (a === b) continue
+    const g = axis === 'y' ? b.y - (a.y + a.h) : b.x - (a.x + a.w)
+    const ov = axis === 'y' ? overlap(a.x, a.x + a.w, b.x, b.x + b.w) : overlap(a.y, a.y + a.h, b.y, b.y + b.h)
+    if (g >= 0.02 && g < 1.5 && ov > 0.02) out.push(g)
+  }
+  return out
+}
+export function gapHelp(box, others) {
+  if (!others.length) return { dx: 0, dy: 0, lines: [] }
+  const pick = (n1, n2, set) => {
+    if (n1 && n2) {
+      const d = (n2.g - n1.g) / 2
+      if (Math.abs(d) <= SNAP) return d
+    }
+    let best = null
+    for (const n of [n1, n2]) {
+      if (!n) continue
+      const sign = n === n1 ? 1 : -1
+      for (const g of set) {
+        const d = (g - n.g) * sign
+        if (Math.abs(d) <= SNAP && (best === null || Math.abs(d) < Math.abs(best))) best = d
+      }
+    }
+    return best
+  }
+  let n = neighbours(box, others)
+  const dy = pick(n.up, n.down, gapSet(others, 'y')) || 0
+  const dx = pick(n.left, n.right, gapSet(others, 'x')) || 0
+  const b = { x: box.x + dx, y: box.y + dy, w: box.w, h: box.h }
+  n = neighbours(b, others)
+  const lines = []
+  const fmt = (g) => g.toFixed(2).replace('.', ',')
+  if (n.up && n.up.g < 2) {
+    const x = Math.max(b.x, n.up.o.x) + overlap(b.x, b.x + b.w, n.up.o.x, n.up.o.x + n.up.o.w) / 2
+    lines.push({ x1: x, y1: n.up.o.y + n.up.o.h, x2: x, y2: b.y, t: fmt(n.up.g) })
+  }
+  if (n.down && n.down.g < 2) {
+    const x = Math.max(b.x, n.down.o.x) + overlap(b.x, b.x + b.w, n.down.o.x, n.down.o.x + n.down.o.w) / 2
+    lines.push({ x1: x, y1: b.y + b.h, x2: x, y2: n.down.o.y, t: fmt(n.down.g) })
+  }
+  if (n.left && n.left.g < 2) {
+    const y = Math.max(b.y, n.left.o.y) + overlap(b.y, b.y + b.h, n.left.o.y, n.left.o.y + n.left.o.h) / 2
+    lines.push({ x1: n.left.o.x + n.left.o.w, y1: y, x2: b.x, y2: y, t: fmt(n.left.g) })
+  }
+  if (n.right && n.right.g < 2) {
+    const y = Math.max(b.y, n.right.o.y) + overlap(b.y, b.y + b.h, n.right.o.y, n.right.o.y + n.right.o.h) / 2
+    lines.push({ x1: b.x + b.w, y1: y, x2: n.right.o.x, y2: y, t: fmt(n.right.g) })
+  }
+  return { dx, dy, lines }
+}

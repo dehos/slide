@@ -11,6 +11,7 @@ Versi tampil di header aplikasi (lencana kecil di samping judul), dibaca dari `"
 
 | Versi | Tanggal | Perubahan |
 | --- | --- | --- |
+| v2.9 | 2026-12-26 | Atur tampilan: bantuan posisi saat menyeret bubble (menempel ke tepi/tengah bubble lain, jarak standar disamakan, label jarak ke tetangga) |
 | v2.8 | 2026-12-26 | Atur tampilan: tombol Delete/Backspace di keyboard menghapus item terpilih (disembunyikan, bisa ditampilkan lagi) |
 | v2.7 | 2026-12-26 | Atur tampilan: pindah item (kartu, teks, foto) ke slide lain; di slide asal disembunyikan, di tujuan muncul di posisi sama, data tetap tersambung; bisa dikembalikan |
 | v2.6 | 2026-12-26 | **Atur tampilan (tahap b)**: sembunyikan item atau bubble (kartu membawa isinya) dan tampilkan lagi lewat daftar Item tersembunyi; **Duplikat slide** (salinan tepat setelah slide asal, data sama dan tersambung, tata letak terpisah, ikut tampil di web, presentasi, dan PPTX); Hapus salinan ini |
@@ -124,6 +125,7 @@ Acuan lengkap perilaku aplikasi lama ada di README repo itu. Yang belum dibuat d
 ## Jejak Agen
 Aturan: baca bagian ini sebelum mulai, lalu tinggalkan catatan (terbaru di atas) setelah selesai.
 
+- **2026-12-26 · Agen Claude** (v2.9, `gapHelp` di arrange.js: bantuan jarak dan garis bantu saat seret bubble)
 - **2026-12-26 · Agen Claude** (v2.8, tombol Delete di keyboard untuk item terpilih, memakai mekanisme sembunyikan)
 - **2026-12-26 · Agen Claude** (v2.7, pindah item ke slide lain: `deck.moved`, `pullMoved` di layoutPlan.js, panel 'Pindah ke slide lain' di LayoutEditor)
 - **2026-12-26 · Agen Claude** (v2.6, sembunyikan dan duplikat): `deck.extraSlides = [{key, from}]` dibaca `buildSlides` (salinan bertanda `copyOf`); `layoutOv[kunci][id].hidden` dipakai `applyLayoutOv` dan `planSlide` (bubble); `layoutEdit.goto` membuka slide baru lewat `App.jsx`; panel Slide ini dan Item tersembunyi di `LayoutEditor`.
