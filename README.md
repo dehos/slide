@@ -11,6 +11,7 @@ Versi tampil di header aplikasi (lencana kecil di samping judul), dibaca dari `"
 
 | Versi | Tanggal | Perubahan |
 | --- | --- | --- |
+| v2.21 | 2026-12-27 | Slide Sales: kolom foto + kartu persen digeser mepet kiri atas dan dipersempit (3,18 jadi 2,4 in), grafik melebar ke kiri (8,6 jadi 9,58 in). PERBAIKAN: fonts.js sempat terkosongkan di v2.20, dipulihkan |
 | v2.20 | 2026-12-26 | Foto dan lingkaran persen diperkecil hanya di slide Sales; slide Kesimpulan dan Ringkasan kembali ke ukuran lama |
 | v2.19 | 2026-12-26 | Foto sales diperkecil (tinggi 3,3 jadi 2,8 in, slide Sales, Kesimpulan, Ringkasan) dan lingkaran persen diperkecil (1,45 jadi 1,2 in, angka 28 jadi 24 pt) |
 | v2.18 | 2026-12-26 | Keterbacaan slide Sales: angka omzet/target di bawah grafik otomatis sebesar mungkin (7,5-11 pt, seragam per slide), warna target dan bulan lebih kontras, persen lebih gelap dan 10 pt, nama brand 14 pt, jarak antar teks dilonggarkan |
@@ -134,6 +135,7 @@ Acuan lengkap perilaku aplikasi lama ada di README repo itu. Yang belum dibuat d
 ## Jejak Agen
 Aturan: baca bagian ini sebelum mulai, lalu tinggalkan catatan (terbaru di atas) setelah selesai.
 
+- **2026-12-27 · Agen Claude** (v2.21, tata letak kolom kiri slide Sales; memulihkan src/lib/fonts.js yang kosong di v2.20 akibat salah tulis file)
 - **2026-12-26 · Agen Claude** (v2.20, pengecilan foto/lingkaran dibatasi slide Sales sesuai pilihan user)
 - **2026-12-26 · Agen Claude** (v2.19, foto sales ph 2.8, ring d 1.2)
 - **2026-12-26 · Agen Claude** (v2.18, layout.js `fitLine`: ukuran angka dihitung dari lebar kolom; warna/ukuran teks grafik)

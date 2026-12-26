@@ -215,9 +215,9 @@ function notePill(s) {
 // Foto digambar sebelum kartu (kartu dipush pemanggil setelah ini), 30% tinggi foto berada di bawah tepi atas kartu
 // sehingga badan tampak tenggelam di balik kaca tembus pandang. Isi kartu mulai di bawah foto (contentY).
 // Tanpa foto, kartu setinggi grafik dan isi (setinggi contentH) di tengah.
-function photoColumn(els, deck, s, contentH, phMax = 3.3) {
+function photoColumn(els, deck, s, contentH, phMax = 3.3, colWOverride) {
   const colX = 9.65
-  const colW = W - 0.5 - colX
+  const colW = colWOverride || W - 0.5 - colX
   const src = deck.photos?.[s.id]
   if (!(typeof src === 'string' && src.startsWith('data:image/'))) {
     return { colX, colW, cardY: 1.75, cardH: 4.45, contentY: 1.75 + (4.45 - contentH) / 2 }
@@ -318,7 +318,7 @@ function sales(slide, deck) {
 
   // ===== Satu kartu per brand =====
   const areaX = 0.8
-  const areaW = 8.6
+  const areaW = 9.58 // grafik melebar ke kiri (kolom foto dipersempit); tepi kanan tetap sama setelah digeser di canvasSlide
   const gapC = 0.15
   const cardY = 1.75
   const cardH = 4.45
@@ -458,7 +458,7 @@ function sales(slide, deck) {
   }
 
   // ===== Kolom kanan: foto + kartu target =====
-  const col = photoColumn(els, deck, s, 1.8, 2.8) // slide Sales: foto diperkecil dari 3,3
+  const col = photoColumn(els, deck, s, 1.8, 2.8, 2.4) // slide Sales: foto diperkecil dari 3,3, kolom kiri dipersempit jadi 2,4 in
   els.push(glass('target-c', col.colX, col.cardY, col.colW, col.cardH, 0.25))
   const tx = col.colX + 0.3
   const tw = col.colW - 0.6

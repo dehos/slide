@@ -137,9 +137,11 @@ function personSlide(slide, deck) {
     const m = /^t-(?:m|v|g|tr|bar|p|c)-(\d+)$/.exec(id)
     return m ? (n - 1 - 2 * Number(m[1])) * rh : 0
   }
-  const colX = 0.5
-  const colW = 3.18
-  const dx = 3.13
+  // Slide Sales: kolom foto + kartu persen mepet kiri atas dan dipersempit supaya grafik lebih lebar; Kesimpulan tetap.
+  const sl = slide.kind === 'sales'
+  const colX = sl ? 0.3 : 0.5
+  const colW = sl ? 2.4 : 3.18
+  const dx = sl ? 2.15 : 3.13
   const old = base.elements.find((e) => e.id === 'photo')
   // Catatan Kesimpulan (ringkasan brand) disusun di layout.js (summary), jadi tidak ditimpa di sini.
   const note = null
@@ -163,10 +165,10 @@ function personSlide(slide, deck) {
     const label = names ? `Omzet tanpa target (${names})` : 'Omzet bulan tanpa target'
     els.push(text('nt-note', 4.23, ext ? 6.55 : 5.95, 8.0, 0.28, `${cut(label, 70)}: ${rupiah(extra)} · tidak ikut hitungan capaian`, { size: 10, color: BLUE.ink }))
   }
-  const cardY = old ? 3.15 : 1.75
-  if (old) els.push({ ...old, x: old.x - 9.65 + colX })
+  const cardY = old ? (sl ? 2.6 : 3.15) : 1.75
+  if (old) els.push({ ...old, x: old.x - 9.65 + colX, y: old.y - (sl ? 0.55 : 0) })
   els.push(glass('target-c', colX, cardY, colW, (ext ? 6.9 : 6.2) - cardY))
-  const top = old ? 4.2 : 3.0
+  const top = old ? (sl ? 3.9 : 4.2) : 3.0
   const small = slide.kind === 'sales' // hanya slide Sales yang diperkecil; Kesimpulan tetap ukuran lama
   const d = small ? 1.2 : 1.45
   const vy = small ? 1.3 : 1.5
