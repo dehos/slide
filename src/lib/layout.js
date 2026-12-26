@@ -501,7 +501,7 @@ function sales(slide, deck) {
     els.push(text('target-d', tx, y0 + 1.56, tw, 0.22, `${up ? '▲' : '▼'} ${Math.abs(Math.round(change * 100))}% dibanding bulan sebelumnya`, { size: 9, bold: true, color: up ? C.green : C.bad }))
   }
 
-  els.push(...notePill(s))
+  if (slide.merged) els.push(...notePill(s)) // catatan sales hanya di slide Kesimpulan (gabungan 1-2 brand atau slide Kesimpulan tersendiri)
   return { bg: C.bg, elements: els }
 }
 
