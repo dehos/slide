@@ -9,6 +9,7 @@ import {
   SIZE_MAX,
   SIZE_MIN,
   isSelectable,
+  isTextEditable,
   kidsOf,
   mergePatches,
   movePatches,
@@ -58,6 +59,8 @@ export function LayoutOverlay({ slide, deck, updateTop }) {
   const ids = edit.selId ? [edit.selId, ...(edit.more || [])] : []
   const selected = list.filter((e) => ids.includes(e.id))
   const [guides, setGuides] = useState({ vx: [], hy: [] })
+  const [lock, setLock] = useState(false)
+  const lockT = useRef(0)
   const [txt, setTxt] = useState(null) // { id, value }: sedang mengetik langsung di slide
   const bubbles = useMemo(() => allBubbles(els), [els])
   const rootRef = useRef(null)
@@ -273,6 +276,12 @@ export function LayoutOverlay({ slide, deck, updateTop }) {
             onPointerCancel={up}
             onDoubleClick={() => {
               if (e.type !== 'text') return
+              if (!isTextEditable(e, slide)) {
+                setLock(true)
+                clearTimeout(lockT.current)
+                lockT.current = setTimeout(() => setLock(false), 4500)
+                return
+              }
               setEdit({ selId: e.id, more: [] })
               setTxt({ id: e.id, value: e.runs ? e.runs.map((r) => r.text).join('') : String(e.text || '') })
             }}
@@ -291,6 +300,14 @@ export function LayoutOverlay({ slide, deck, updateTop }) {
           />
         )
       })}
+      {lock && (
+        <div
+          style={{ position: 'absolute', left: '50%', top: 8, transform: 'translateX(-50%)', zIndex: 6, maxWidth: '90%', pointerEvents: 'none' }}
+          className="rounded-lg bg-black/80 px-3 py-2 text-center text-xs text-white"
+        >
+          Teks ini berasal dari data (isian sales/admin atau hitungan otomatis), jadi tidak bisa diubah di slide. Ubah lewat datanya.
+        </div>
+      )}
       {txt &&
         (() => {
           const e = list.find((x) => x.id === txt.id)
@@ -786,6 +803,11 @@ export function LayoutToolbar({ slide, slides = [], deck, updateTop }) {
           <div>
             <SubTitle>Terpilih</SubTitle>
             <div className="mt-0.5 break-words text-sm font-semibold">{labelOf(sel)}</div>
+            {sel.type === 'text' && (
+              <p className="mt-0.5 text-[11px] text-muted">
+                {isTextEditable(sel, slide) ? 'Klik dua kali teks di slide untuk mengubah isinya.' : 'Teks dari data sales/admin atau hitungan otomatis: tidak bisa diedit di sini.'}
+              </p>
+            )}
           </div>
           {parent && (
             <Button variant="outline" size="sm" onClick={() => setEdit({ selId: parent.id })}>

@@ -15,6 +15,18 @@ export const r2 = (v) => Math.round(v * 100) / 100
 const CHROME = /^(orb-|!!no|!!logo)/
 const inside = (k, e, t = 0.03) => k.x >= e.x - t && k.y >= e.y - t && k.x + k.w <= e.x + e.w + t && k.y + k.h <= e.y + e.h + t
 
+// Teks yang boleh diganti admin langsung di slide: hanya label tetap (judul bagian, kepala tabel, keterangan statis).
+// Teks yang berasal dari isian sales/admin (nama, angka, catatan, canvasing, pesan chat, judul dan pantun penutup, sampul)
+// atau dihitung otomatis (persen, omzet, target, kesimpulan, bulan) TIDAK boleh diganti supaya tidak berbeda dari datanya.
+const STATIC_TEXT = /^(stat-l|stat-pl|note-chip-t|kc-t|h-[mvgpc]|(rc|sa|pt)-h-t|(rc|sa|pt)-w-in-t)$/
+export function isTextEditable(e, slide) {
+  if (!e || e.type !== 'text') return false
+  const id = String(e.id)
+  if (id.startsWith('mv|')) return STATIC_TEXT.test(id.slice(id.lastIndexOf('|') + 1))
+  if (id === '!!title') return slide?.kind === 'overview' || slide?.kind === 'canvas'
+  return STATIC_TEXT.test(id)
+}
+
 // Menimpa hasil layout dengan angka dari admin. Dua tahap:
 // 1) elemen yang punya catatan sendiri memakai angkanya (chat hanya bergeser, ukurannya dihitung layout);
 // 2) elemen di dalam kartu yang digeser tetapi tidak punya catatan sendiri (mis. gelembung chat di PPTX atau pesan baru)
@@ -43,7 +55,7 @@ export function applyLayoutOv(layout, slide, deck) {
     }
     if (e.type === 'text' && fin(o.size) && o.size >= SIZE_MIN && o.size <= SIZE_MAX) n.size = o.size
     // Teks yang diganti admin (klik dua kali di slide); gaya baris pertama dipertahankan bila teks aslinya berwarna-warni.
-    if (e.type === 'text' && typeof o.text === 'string' && o.text.trim() !== '') {
+    if (isTextEditable(e, slide) && typeof o.text === 'string' && o.text.trim() !== '') {
       n.text = o.text
       if (e.runs?.length) n.runs = [{ ...e.runs[0], text: o.text, br: false }]
     }

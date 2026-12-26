@@ -11,6 +11,7 @@ Versi tampil di header aplikasi (lencana kecil di samping judul), dibaca dari `"
 
 | Versi | Tanggal | Perubahan |
 | --- | --- | --- |
+| v2.11 | 2026-12-26 | Edit teks di slide dibatasi: hanya label tetap yang bisa diubah; teks dari data sales/admin atau hitungan otomatis dikunci (dengan pesan penjelasan) |
 | v2.10 | 2026-12-26 | Atur tampilan: klik dua kali teks di slide untuk mengubah isinya langsung (Enter/Ctrl+Enter simpan, Esc batal) |
 | v2.9 | 2026-12-26 | Atur tampilan: bantuan posisi saat menyeret bubble (menempel ke tepi/tengah bubble lain, jarak standar disamakan, label jarak ke tetangga) |
 | v2.8 | 2026-12-26 | Atur tampilan: tombol Delete/Backspace di keyboard menghapus item terpilih (disembunyikan, bisa ditampilkan lagi) |
@@ -126,6 +127,7 @@ Acuan lengkap perilaku aplikasi lama ada di README repo itu. Yang belum dibuat d
 ## Jejak Agen
 Aturan: baca bagian ini sebelum mulai, lalu tinggalkan catatan (terbaru di atas) setelah selesai.
 
+- **2026-12-26 · Agen Claude** (v2.11, `isTextEditable` di layoutOv.js: daftar label tetap; override teks lain diabaikan)
 - **2026-12-26 · Agen Claude** (v2.10, edit teks langsung di slide lewat klik dua kali: `layoutOv[key][id].text`)
 - **2026-12-26 · Agen Claude** (v2.9, `gapHelp` di arrange.js: bantuan jarak dan garis bantu saat seret bubble)
 - **2026-12-26 · Agen Claude** (v2.8, tombol Delete di keyboard untuk item terpilih, memakai mekanisme sembunyikan)
