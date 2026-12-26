@@ -58,7 +58,7 @@ export default function App() {
       return null
     }
   })
-  const { deck, loadError, status, updateSales, updateTop, saveNow, reload, refreshRencana } = useDeck(session)
+  const { deck, loadError, status, updateSales, addSales, updateTop, saveNow, reload, refreshRencana } = useDeck(session)
   const isDesktop = useIsDesktop()
   const edit = useLayoutEdit() // mode "Atur tampilan" (admin): geser, ubah ukuran, dan ukuran huruf langsung di slide
   const [index, setIndex] = useState(0)
@@ -272,7 +272,7 @@ export default function App() {
     <>
       <LoginDialog open={loginOpen} onOpenChange={setLoginOpen} onSession={onSession} />
       {session?.role === 'admin' && (
-        <AdminDialog open={adminOpen} onOpenChange={setAdminOpen} deck={deck} onGoto={gotoSales} />
+        <AdminDialog open={adminOpen} onOpenChange={setAdminOpen} deck={deck} onGoto={gotoSales} updateSales={updateSales} addSales={addSales} />
       )}
       {presenting && (
         <PresentMode slides={slides} deck={deck} index={safeIndex} onIndex={setIndex} onClose={() => setPresenting(false)} />

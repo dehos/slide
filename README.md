@@ -11,6 +11,7 @@ Versi tampil di header aplikasi (lencana kecil di samping judul), dibaca dari `"
 
 | Versi | Tanggal | Perubahan |
 | --- | --- | --- |
+| v2.15 | 2026-12-26 | Menu Admin tab Kelola: tambah sales baru (nama, brand awal; sandi mengikuti aturan lama), tambah/ganti nama/hapus brand, nonaktifkan brand per bulan (mulai bulan N atau hanya bulan N: kolom hilang dari grafik, tidak ikut total/persen/peringatan) |
 | v2.14 | 2026-12-26 | Centang "Tanpa target" per brand dihapus (mengubah grafik slide); kembali seperti v2.12 |
 | v2.11 | 2026-12-26 | Edit teks di slide dibatasi: hanya label tetap yang bisa diubah; teks dari data sales/admin atau hitungan otomatis dikunci (dengan pesan penjelasan) |
 | v2.10 | 2026-12-26 | Atur tampilan: klik dua kali teks di slide untuk mengubah isinya langsung (Enter/Ctrl+Enter simpan, Esc batal) |
@@ -128,6 +129,7 @@ Acuan lengkap perilaku aplikasi lama ada di README repo itu. Yang belum dibuat d
 ## Jejak Agen
 Aturan: baca bagian ini sebelum mulai, lalu tinggalkan catatan (terbaru di atas) setelah selesai.
 
+- **2026-12-26 · Agen Claude** (v2.15, `ManagePanel.jsx`; `brand.off = {from, only[]}` dibaca `cell()`/`brandOff()` di deckModel.js; `saveAsAdmin` menambahkan sales baru di akhir daftar; `addSales` di useDeck.js)
 - **2026-12-26 · Agen Claude** (v2.14, fitur centang Tanpa target dibatalkan atas permintaan user karena mengubah grafik)
 - **2026-12-26 · Agen Claude** (v2.11, `isTextEditable` di layoutOv.js: daftar label tetap; override teks lain diabaikan)
 - **2026-12-26 · Agen Claude** (v2.10, edit teks langsung di slide lewat klik dua kali: `layoutOv[key][id].text`)

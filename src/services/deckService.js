@@ -78,6 +78,8 @@ export async function saveAsAdmin({ sales, top }) {
   if (error) throw error
   const d = { ...row.data }
   d.sales = (d.sales || []).map((s) => sales.find((x) => x.id === s.id) || s)
+  // Sales baru (dibuat admin di aplikasi ini) ditambahkan di akhir daftar.
+  for (const x of sales) if (!d.sales.some((s) => s.id === x.id)) d.sales.push(x)
   Object.assign(d, top)
   const { error: e2 } = await supabase
     .from('lp_deck')

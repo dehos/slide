@@ -4,6 +4,7 @@ import { monthLabel } from '../lib/deckModel'
 import { cn } from '../lib/utils'
 import { blokirKey, fetchActivity, fetchBlocked, setSalesBlocked } from '../services/deckService'
 import { Button } from './ui/button'
+import { ManagePanel } from './ManagePanel'
 import { Sheet, SheetContent } from './ui/sheet'
 import { Tabs, TabsList, TabsTrigger } from './ui/tabs'
 
@@ -24,7 +25,7 @@ function formatTime(iso) {
 
 // Menu admin: progres pengisian, peringatan, riwayat aktivitas (hanya membaca),
 // dan akses sales (blokir / buka blokir, dengan konfirmasi).
-export function AdminDialog({ open, onOpenChange, deck, onGoto }) {
+export function AdminDialog({ open, onOpenChange, deck, onGoto, updateSales, addSales }) {
   const [tab, setTab] = useState('progres')
   const [acts, setActs] = useState(null)
   const [actErr, setActErr] = useState('')
@@ -105,6 +106,7 @@ export function AdminDialog({ open, onOpenChange, deck, onGoto }) {
               </TabsTrigger>
               <TabsTrigger value="riwayat" className="flex-1">Riwayat</TabsTrigger>
               <TabsTrigger value="akses" className="flex-1">Akses</TabsTrigger>
+              <TabsTrigger value="kelola" className="flex-1">Kelola</TabsTrigger>
             </TabsList>
           </Tabs>
 
@@ -200,6 +202,8 @@ export function AdminDialog({ open, onOpenChange, deck, onGoto }) {
               <p className="pt-1 text-[11px] text-muted">Menampilkan 60 aktivitas terbaru.</p>
             </div>
           )}
+
+          {tab === 'kelola' && <ManagePanel deck={deck} updateSales={updateSales} addSales={addSales} onGoto={jump} />}
 
           {tab === 'akses' && (
             <div className="space-y-3">

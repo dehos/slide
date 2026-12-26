@@ -1,4 +1,4 @@
-import { cell, monthLabel as monthLabelY, monthsInRange, overall, rupiah, summarize, toNum } from './deckModel'
+import { brandOff, cell, monthLabel as monthLabelY, monthsInRange, overall, rupiah, summarize, toNum } from './deckModel'
 import { KREDIT, kreditIcon } from './kreditLogo'
 import { BAR_BLUE } from './bar3d'
 // Slide tidak menampilkan tahun pada label bulan.
@@ -324,7 +324,6 @@ function sales(slide, deck) {
   const cardH = 4.45
   const base = 5.1
   const plotH = 2.2
-  const m = Math.max(months.length, 1)
   // Satu brand: kartunya selebar satu kartu pada tampilan 3 brand dan diletakkan di tengah area (bukan melebar penuh).
   // Slide gabungan (1-2 brand): kartu brand + kartu Kesimpulan berjajar dengan lebar yang sama seperti tampilan 3 brand.
   // Kartu Kesimpulan sengaja lebih lebar daripada kartu brand supaya kalimatnya lega dan hurufnya besar.
@@ -345,12 +344,14 @@ function sales(slide, deck) {
     els.push(glass(`card-${i}`, cx0, cardY, cw, cardH, 0.25))
     els.push(text(`bn-${i}`, innerX, 1.95, innerW, 0.3, b.name, { size: 13, bold: true, color: C.green }))
 
-    const cells = per.map((pm) => pm.cells[i])
+    // Bulan tempat brand ini dinonaktifkan admin tidak punya kolom.
+    const act = months.map((_, j) => j).filter((j) => !brandOff(b, months[j]))
+    const cells = act.map((j) => per[j].cells[i])
     const maxV = Math.max(0, ...cells.map((c) => Math.max(c.t || 0, c.g || 0)))
     if (!cells.some((c) => c.t != null)) {
       els.push(text(`empty-${i}`, innerX, 3.6, innerW, 0.3, 'Belum ada omzet', { size: 10, color: C.muted, align: 'center', valign: 'middle' }))
     }
-    const gw = innerW / m
+    const gw = innerW / Math.max(act.length, 1)
     const bw = Math.max(0.14, gw) // batang selebar kolom: antar bulan menempel tanpa celah
     const pillSize = 9
     const pillH = 0.22
@@ -361,7 +362,7 @@ function sales(slide, deck) {
     cells.forEach((c, j) => {
       const x0 = innerX + gw * j
       const bx = x0 + (gw - bw) / 2
-      els.push(text(`mo-${i}-${j}`, x0, base + 0.1, gw, 0.22, shortMonth(months[j]), { size: 9, bold: true, color: C.ink, align: 'center' }))
+      els.push(text(`mo-${i}-${j}`, x0, base + 0.1, gw, 0.22, shortMonth(months[act[j]]), { size: 9, bold: true, color: C.ink, align: 'center' }))
 
       if (c.t == null) {
         els.push(text(`lb-${i}-${j}`, x0, base - 0.26, gw, pillH, '—', { size: pillSize, color: C.muted, align: 'center', valign: 'middle' }))
@@ -572,7 +573,7 @@ function summary(slide, deck) {
       ? `Total ${rangeLabel(deck.range)}: ${rupiah(st.total)} dari target ${rupiah(st.target)}${st.pct != null ? ` (${Math.round(st.pct * 100)}%)` : ''}.`
       : 'Belum ada omzet yang terisi untuk sales ini.'
   // Ringkasan brand (bertarget maupun tidak): jumlah brand, omzet terbesar/terkecil, capaian tertinggi/terendah, yang di atas 75%.
-  const brandRows = (s.brands || []).map((b) => {
+  const brandRows = (s.brands || []).filter((b) => !months.length || months.some((mk) => !brandOff(b, mk))).map((b) => {
     let omzet = 0
     let any = false
     for (const mk of months) {

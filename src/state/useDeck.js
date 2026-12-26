@@ -144,6 +144,16 @@ export function useDeck(session) {
     [apply, schedule],
   )
 
+  // Admin: tambah sales baru (disimpan ke deck bersama lewat saveAsAdmin).
+  const addSales = useCallback(
+    (item) => {
+      apply((d) => ({ ...d, sales: [...(d.sales || []), item] }))
+      dirty.current.sales.add(item.id)
+      schedule(300)
+    },
+    [apply, schedule],
+  )
+
   const updateTop = useCallback(
     (key, value) => {
       // Rentang bulan diperluas: target bulan baru disalin dari bulan sebelumnya untuk semua sales (lihat fillMonths.js).
@@ -169,5 +179,5 @@ export function useDeck(session) {
     return () => window.removeEventListener('beforeunload', warn)
   }, [status])
 
-  return { deck, loadError, status, updateSales, updateTop, saveNow, reload: load, refreshRencana }
+  return { deck, loadError, status, updateSales, addSales, updateTop, saveNow, reload: load, refreshRencana }
 }

@@ -43,7 +43,12 @@ export function rupiah(n) {
   return n == null ? '—' : `Rp ${dots(n)}`
 }
 
+// Brand dinonaktifkan admin: brand.off = { from: 'YYYY-MM' (nonaktif mulai bulan itu), only: ['YYYY-MM', ...] (hanya bulan itu) }.
+// Di bulan nonaktif brand dianggap tidak ada: kolom grafiknya hilang, tidak ikut total dan persen, tidak memicu peringatan.
+// Angka yang sudah diisi tetap tersimpan di data.
+export const brandOff = (b, mk) => !!b?.off && ((!!b.off.from && mk >= b.off.from) || (b.off.only || []).includes(mk))
 export function cell(sales, monthKey, brandId) {
+  if (sales?.brands?.some((b) => b.id === brandId && brandOff(b, monthKey))) return { skip: true }
   return sales?.data?.[monthKey]?.[brandId] || {}
 }
 
@@ -172,7 +177,9 @@ export function buildSlides(deck) {
   const out = [{ key: 'cover', kind: 'cover' }]
   if ((deck.sales || []).length) out.push({ key: 'overview', kind: 'overview' })
   for (const s of deck.sales || []) {
-    const brands = s.brands || []
+    // Brand yang nonaktif di seluruh rentang bulan tidak punya kartu grafik.
+    const rangeMonths = monthsInRange(deck.range?.from, deck.range?.to)
+    const brands = (s.brands || []).filter((b) => !rangeMonths.length || rangeMonths.some((mk) => !brandOff(b, mk)))
     if (brands.length < 3) {
       out.push({ key: `s:${s.id}:0`, kind: 'sales', salesId: s.id, brands, page: 0, pages: 1, merged: true })
       continue

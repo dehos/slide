@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { dots, monthLabel, monthsInRange, pctOf, toNum } from '../lib/deckModel'
+import { brandOff, dots, monthLabel, monthsInRange, pctOf, toNum } from '../lib/deckModel'
 import { cn } from '../lib/utils'
 import { chatTime } from '../lib/chat'
 import { RENCANA_MAX, removeRencana, saveRencanaToni, sendRencana } from '../services/deckService'
@@ -71,8 +71,10 @@ function pctColor(p) {
 // Kartu putih di atas pembungkus abu-abu (latar sama dengan tab bulan), jadi kolom angka tetap jelas.
 // Kotak centang "Lewati bulan ini" sudah dihapus. Data lama yang masih bertanda lewati tetap dihitung seperti sebelumnya
 // (tidak ikut persen) dan diberi catatan; mengisi omzet atau target di kartunya mengaktifkannya lagi (lihat setCell).
-function BrandRow({ b, c, month, canEdit, setCell, onTargetBlur }) {
-  const p = c.skip ? null : pctOf(c)
+function BrandRow({ b, c, month, canEdit: canEditRaw, setCell, onTargetBlur }) {
+  const off = brandOff(b, month) // dinonaktifkan admin di bulan ini
+  const canEdit = canEditRaw && !off
+  const p = c.skip || off ? null : pctOf(c)
   return (
     <div className="rounded-xl border border-line bg-white p-2.5">
       <div className="mb-2 flex items-start justify-between gap-3">
@@ -104,7 +106,8 @@ function BrandRow({ b, c, month, canEdit, setCell, onTargetBlur }) {
           />
         </div>
       </div>
-      {c.skip && (
+      {off && <p className="mt-2 text-[11px] text-amber-700">Brand ini dinonaktifkan admin di bulan ini, jadi tidak perlu diisi.</p>}
+      {c.skip && !off && (
         <p className="mt-2 text-[11px] text-muted">Bulan ini dilewati (data lama). Isi omzet atau target untuk mengaktifkannya lagi.</p>
       )}
     </div>
