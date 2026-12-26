@@ -62,7 +62,7 @@ export function warnings(deck) {
         const t = toNum(c.total)
         const g = toNum(c.target)
         if (t == null && due.includes(mk)) kosong.push(b.name)
-        if (t != null && !g && !b.noTarget) tanpaTarget.push(b.name)
+        if (t != null && !g) tanpaTarget.push(b.name)
       }
       if (kosong.length) out.push({ ...base, level: 'warn', text: `Omzet ${monthLabel(mk)} belum diisi: ${kosong.join(', ')}.` })
       if (tanpaTarget.length) {

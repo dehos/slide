@@ -43,12 +43,8 @@ export function rupiah(n) {
   return n == null ? '—' : `Rp ${dots(n)}`
 }
 
-// Brand yang ditandai "Tanpa target" (brand.noTarget) selalu dianggap tidak punya target: angka target yang pernah diisi
-// tetap tersimpan di data tetapi diabaikan semua hitungan dan tampilan.
-export const isNoTarget = (sales, brandId) => !!sales?.brands?.some((b) => b.id === brandId && b.noTarget)
 export function cell(sales, monthKey, brandId) {
-  const c = sales?.data?.[monthKey]?.[brandId] || {}
-  return c.target != null && c.target !== '' && isNoTarget(sales, brandId) ? { ...c, target: '' } : c
+  return sales?.data?.[monthKey]?.[brandId] || {}
 }
 
 // Target hanya dihitung bila omzet bulan itu sudah diisi (aturan aplikasi lama).
@@ -64,7 +60,6 @@ export function pctOf(c) {
 // Brand ini ditampilkan BIRU di grafik dan tidak ikut hitungan persen.
 export function noTargetBrands(s, months) {
   return (s.brands || []).filter((b) => {
-    if (b.noTarget) return true
     let any = false
     for (const mk of months) {
       const c = cell(s, mk, b.id)

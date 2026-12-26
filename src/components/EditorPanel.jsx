@@ -71,14 +71,14 @@ function pctColor(p) {
 // Kartu putih di atas pembungkus abu-abu (latar sama dengan tab bulan), jadi kolom angka tetap jelas.
 // Kotak centang "Lewati bulan ini" sudah dihapus. Data lama yang masih bertanda lewati tetap dihitung seperti sebelumnya
 // (tidak ikut persen) dan diberi catatan; mengisi omzet atau target di kartunya mengaktifkannya lagi (lihat setCell).
-function BrandRow({ b, c, month, canEdit, setCell, setNoTarget, onTargetBlur }) {
-  const p = c.skip || b.noTarget ? null : pctOf(c)
+function BrandRow({ b, c, month, canEdit, setCell, onTargetBlur }) {
+  const p = c.skip ? null : pctOf(c)
   return (
     <div className="rounded-xl border border-line bg-white p-2.5">
       <div className="mb-2 flex items-start justify-between gap-3">
         <div className={cn('min-w-0 break-words text-sm font-semibold leading-snug', c.skip ? 'text-muted line-through' : 'text-brand')}>{b.name}</div>
         <div className="shrink-0 text-sm font-bold tabular-nums" style={p == null ? undefined : { color: pctColor(p) }}>
-          {p != null ? `${Math.round(p * 100)}%` : b.noTarget ? <span className="text-[11px] font-medium text-muted">Tanpa target</span> : noTarget(c) ? <BlueDot /> : <span className="font-normal text-muted">—</span>}
+          {p != null ? `${Math.round(p * 100)}%` : noTarget(c) ? <BlueDot /> : <span className="font-normal text-muted">—</span>}
         </div>
       </div>
       <div className="grid grid-cols-2 gap-2">
@@ -97,26 +97,13 @@ function BrandRow({ b, c, month, canEdit, setCell, setNoTarget, onTargetBlur }) 
           <MoneyInput
             id={`${b.id}-${month}-target`}
             label={`Target ${b.name}`}
-            value={b.noTarget ? '' : c.target}
-            disabled={!canEdit || !!b.noTarget}
+            value={c.target}
+            disabled={!canEdit}
             onChange={(v) => setCell(b.id, 'target', v)}
             onBlur={onTargetBlur}
           />
         </div>
       </div>
-      <label className="mt-2 flex cursor-pointer items-center gap-2 text-xs text-muted">
-        <input
-          type="checkbox"
-          className="size-4 accent-brand"
-          checked={!!b.noTarget}
-          disabled={!canEdit}
-          onChange={(e) => setNoTarget(b.id, e.target.checked)}
-        />
-        Tanpa target (semua bulan)
-      </label>
-      {b.noTarget && (
-        <p className="mt-1 text-[11px] text-muted">Hanya omzet yang tampil di slide; tidak ikut total omzet dan persen capaian.</p>
-      )}
       {c.skip && (
         <p className="mt-2 text-[11px] text-muted">Bulan ini dilewati (data lama). Isi omzet atau target untuk mengaktifkannya lagi.</p>
       )}
@@ -191,22 +178,10 @@ function SalesPanel({ slide, deck, canEdit, updateSales }) {
       return { ...s, data: { ...data, [month]: { ...m, [brandId]: { ...rest, [field]: value } } } }
     })
 
-  // Tanda "Tanpa target" per brand (berlaku semua bulan). Angka target lama tetap tersimpan, hanya diabaikan.
-  const setNoTarget = (brandId, on) =>
-    updateSales(sales.id, (s) => ({
-      ...s,
-      brands: (s.brands || []).map((b) => {
-        if (b.id !== brandId) return b
-        const { noTarget: _n, ...rest } = b
-        return on ? { ...rest, noTarget: true } : rest
-      }),
-    }))
-
   // Target pertama kali: begitu target sebuah brand diisi (saat kolom ditinggalkan), bulan lain di rentang yang
   // targetnya masih kosong ikut diisi nilai yang sama. Bulan yang sudah punya target tidak disentuh, jadi setelah itu
   // tiap bulan bebas diubah sendiri-sendiri.
   const spreadTarget = (brandId) => {
-    if (brands.find((b) => b.id === brandId)?.noTarget) return
     const emptyOthers = (data) => months.filter((mk) => mk !== month && !toNum(data?.[mk]?.[brandId]?.target))
     if (!toNum(sales.data?.[month]?.[brandId]?.target) || !emptyOthers(sales.data).length) return
     updateSales(sales.id, (s) => {
@@ -223,7 +198,7 @@ function SalesPanel({ slide, deck, canEdit, updateSales }) {
 
   // Salin target bulan sebelumnya untuk brand yang targetnya bulan ini masih kosong.
   const copyable = prevMonth
-    ? brands.filter((b) => !b.noTarget && toNum(sales.data?.[prevMonth]?.[b.id]?.target) && !toNum(sales.data?.[month]?.[b.id]?.target))
+    ? brands.filter((b) => toNum(sales.data?.[prevMonth]?.[b.id]?.target) && !toNum(sales.data?.[month]?.[b.id]?.target))
     : []
   const copyPrev = () =>
     updateSales(sales.id, (s) => {
@@ -243,7 +218,7 @@ function SalesPanel({ slide, deck, canEdit, updateSales }) {
     else e.target.blur()
   }
 
-  const anyNoTarget = brands.some((b) => !b.noTarget && noTarget(sales.data?.[month]?.[b.id] || {}))
+  const anyNoTarget = brands.some((b) => noTarget(sales.data?.[month]?.[b.id] || {}))
 
   return (
     <div ref={ref} onKeyDown={onKeyDown} className="space-y-5">
@@ -278,7 +253,6 @@ function SalesPanel({ slide, deck, canEdit, updateSales }) {
                 month={month}
                 canEdit={canEdit}
                 setCell={setCell}
-                setNoTarget={setNoTarget}
                 onTargetBlur={() => spreadTarget(b.id)}
               />
             ))}
