@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { fetchRencana, saveAsAdmin, saveAsSales } from '../services/deckService'
 import { fetchDeckLight, loadAssets } from '../services/lightDeck'
 import { supabase } from '../lib/supabase'
+import { fillNewMonths } from '../lib/fillMonths'
 
 // Catatan canvasing (hanya baca). Gagal memuatnya tidak boleh menghalangi presentasi.
 const fetchCanvas = () => supabase.rpc('lp_canvas_publik').then(({ data }) => data || [], () => [])
@@ -145,7 +146,10 @@ export function useDeck(session) {
 
   const updateTop = useCallback(
     (key, value) => {
-      apply((d) => ({ ...d, [key]: value }))
+      // Rentang bulan diperluas: target bulan baru disalin dari bulan sebelumnya untuk semua sales (lihat fillMonths.js).
+      const patch = key === 'range' && deckRef.current ? fillNewMonths(deckRef.current, value) : null
+      apply((d) => ({ ...d, [key]: value, ...(patch ? { sales: patch.sales } : {}) }))
+      if (patch) patch.ids.forEach((id) => dirty.current.sales.add(id))
       dirty.current.top.add(key)
       schedule()
     },
