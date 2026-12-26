@@ -58,6 +58,7 @@ export function LayoutOverlay({ slide, deck, updateTop }) {
   const ids = edit.selId ? [edit.selId, ...(edit.more || [])] : []
   const selected = list.filter((e) => ids.includes(e.id))
   const [guides, setGuides] = useState({ vx: [], hy: [] })
+  const [txt, setTxt] = useState(null) // { id, value }: sedang mengetik langsung di slide
   const bubbles = useMemo(() => allBubbles(els), [els])
   const rootRef = useRef(null)
   const drag = useRef(null)
@@ -68,6 +69,7 @@ export function LayoutOverlay({ slide, deck, updateTop }) {
 
   // Pindah slide: pilihan dilepas.
   useEffect(() => {
+    setTxt(null)
     setEdit({ selId: null })
   }, [slide.key])
   useEffect(() => () => cancelAnimationFrame(raf.current), [])
@@ -269,6 +271,11 @@ export function LayoutOverlay({ slide, deck, updateTop }) {
             onPointerMove={move}
             onPointerUp={up}
             onPointerCancel={up}
+            onDoubleClick={() => {
+              if (e.type !== 'text') return
+              setEdit({ selId: e.id, more: [] })
+              setTxt({ id: e.id, value: e.runs ? e.runs.map((r) => r.text).join('') : String(e.text || '') })
+            }}
             style={{
               position: 'absolute',
               left: pct(e.x, W),
@@ -284,6 +291,56 @@ export function LayoutOverlay({ slide, deck, updateTop }) {
           />
         )
       })}
+      {txt &&
+        (() => {
+          const e = list.find((x) => x.id === txt.id)
+          if (!e) return null
+          const rootW = rootRef.current?.getBoundingClientRect().width || 960
+          const done = (save) => {
+            const v = txt.value
+            setTxt(null)
+            const orig = e.runs ? e.runs.map((r) => r.text).join('') : String(e.text || '')
+            if (save && v.trim() !== '' && v !== orig) updateTop('layoutOv', mergePatches(ovRef.current, slide.key, { [e.id]: { text: v } }))
+          }
+          return (
+            <textarea
+              autoFocus
+              value={txt.value}
+              onChange={(ev) => setTxt({ ...txt, value: ev.target.value })}
+              onPointerDown={(ev) => ev.stopPropagation()}
+              onDoubleClick={(ev) => ev.stopPropagation()}
+              onBlur={() => done(true)}
+              onFocus={(ev) => ev.target.select()}
+              onKeyDown={(ev) => {
+                ev.stopPropagation()
+                if (ev.key === 'Escape') done(false)
+                else if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey || e.h < 0.9)) {
+                  ev.preventDefault()
+                  done(true)
+                }
+              }}
+              style={{
+                position: 'absolute',
+                left: pct(e.x, W),
+                top: pct(e.y, H),
+                width: pct(Math.max(e.w, 1.2), W),
+                minHeight: pct(e.h, H),
+                boxSizing: 'border-box',
+                fontSize: Math.max(10, ((e.size || 12) / 960) * rootW),
+                lineHeight: 1.2,
+                fontFamily: 'inherit',
+                textAlign: e.align || 'left',
+                background: 'rgba(255,255,255,0.97)',
+                color: '#111',
+                border: `2px solid ${GREEN}`,
+                borderRadius: 4,
+                padding: 2,
+                resize: 'none',
+                zIndex: 5,
+              }}
+            />
+          )
+        })()}
       {bubbles.map((b) => {
         const on = edit.selId === b.key
         return (

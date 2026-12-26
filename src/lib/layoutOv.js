@@ -42,6 +42,11 @@ export function applyLayoutOv(layout, slide, deck) {
       if (fin(o.h) && o.h > 0) n.h = o.h
     }
     if (e.type === 'text' && fin(o.size) && o.size >= SIZE_MIN && o.size <= SIZE_MAX) n.size = o.size
+    // Teks yang diganti admin (klik dua kali di slide); gaya baris pertama dipertahankan bila teks aslinya berwarna-warni.
+    if (e.type === 'text' && typeof o.text === 'string' && o.text.trim() !== '') {
+      n.text = o.text
+      if (e.runs?.length) n.runs = [{ ...e.runs[0], text: o.text, br: false }]
+    }
     return n
   })
 

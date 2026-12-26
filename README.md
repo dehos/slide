@@ -11,6 +11,7 @@ Versi tampil di header aplikasi (lencana kecil di samping judul), dibaca dari `"
 
 | Versi | Tanggal | Perubahan |
 | --- | --- | --- |
+| v2.10 | 2026-12-26 | Atur tampilan: klik dua kali teks di slide untuk mengubah isinya langsung (Enter/Ctrl+Enter simpan, Esc batal) |
 | v2.9 | 2026-12-26 | Atur tampilan: bantuan posisi saat menyeret bubble (menempel ke tepi/tengah bubble lain, jarak standar disamakan, label jarak ke tetangga) |
 | v2.8 | 2026-12-26 | Atur tampilan: tombol Delete/Backspace di keyboard menghapus item terpilih (disembunyikan, bisa ditampilkan lagi) |
 | v2.7 | 2026-12-26 | Atur tampilan: pindah item (kartu, teks, foto) ke slide lain; di slide asal disembunyikan, di tujuan muncul di posisi sama, data tetap tersambung; bisa dikembalikan |
@@ -125,6 +126,7 @@ Acuan lengkap perilaku aplikasi lama ada di README repo itu. Yang belum dibuat d
 ## Jejak Agen
 Aturan: baca bagian ini sebelum mulai, lalu tinggalkan catatan (terbaru di atas) setelah selesai.
 
+- **2026-12-26 · Agen Claude** (v2.10, edit teks langsung di slide lewat klik dua kali: `layoutOv[key][id].text`)
 - **2026-12-26 · Agen Claude** (v2.9, `gapHelp` di arrange.js: bantuan jarak dan garis bantu saat seret bubble)
 - **2026-12-26 · Agen Claude** (v2.8, tombol Delete di keyboard untuk item terpilih, memakai mekanisme sembunyikan)
 - **2026-12-26 · Agen Claude** (v2.7, pindah item ke slide lain: `deck.moved`, `pullMoved` di layoutPlan.js, panel 'Pindah ke slide lain' di LayoutEditor)
