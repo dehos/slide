@@ -137,12 +137,14 @@ function personSlide(slide, deck) {
     const m = /^t-(?:m|v|g|tr|bar|p|c)-(\d+)$/.exec(id)
     return m ? (n - 1 - 2 * Number(m[1])) * rh : 0
   }
-  // Slide Sales: kolom foto + kartu persen mepet kiri atas dan dipersempit supaya grafik lebih lebar; Kesimpulan tetap.
+  // Slide Sales: foto + kartu persen di strip atas, grafik selebar slide; Kesimpulan tetap memakai kolom kiri.
   const sl = slide.kind === 'sales'
-  const colX = sl ? 0.3 : 0.5
-  const colW = sl ? 2.4 : 3.18
-  const dx = sl ? 2.15 : 3.13
   const old = base.elements.find((e) => e.id === 'photo')
+  const colX = 0.5
+  const colW = 3.18
+  const dx = sl ? -0.4 : 3.13 // Sales: grafik selebar slide (mulai x 0,4), kartu digeser turun 0,4 untuk memberi tempat strip atas
+  const dy = sl ? 0.4 : 0
+  const titleX = sl ? 0.45 + (old ? old.w + 0.15 : 0) + 3.95 + 0.35 : 0
   // Catatan Kesimpulan (ringkasan brand) disusun di layout.js (summary), jadi tidak ditimpa di sini.
   const note = null
   const els = base.elements
@@ -150,7 +152,8 @@ function personSlide(slide, deck) {
     .map((e) => {
       if (e.id === 'note' && note) return { ...e, text: note }
       if (/^(orb-|!!no|note)/.test(e.id)) return e
-      const moved = { ...e, x: e.x + dx }
+      if (sl && /^(!!title|sub)$/.test(e.id)) return { ...e, x: titleX, w: Math.min(e.w, 12.93 - titleX) }
+      const moved = { ...e, x: e.x + dx, y: e.y + dy }
       if (slide.kind === 'summary') return { ...moved, y: e.y + rowShift(e.id) }
       if (slide.kind !== 'sales' || !isBlue(e.id)) return moved
       if (e.id.startsWith('bar-') && e.kind === 'flat') return { ...moved, color: BLUE.bar }
@@ -165,16 +168,36 @@ function personSlide(slide, deck) {
     const label = names ? `Omzet tanpa target (${names})` : 'Omzet bulan tanpa target'
     els.push(text('nt-note', 4.23, ext ? 6.55 : 5.95, 8.0, 0.28, `${cut(label, 70)}: ${rupiah(extra)} · tidak ikut hitungan capaian`, { size: 10, color: BLUE.ink }))
   }
-  const cardY = old ? (sl ? 2.6 : 3.15) : 1.75
-  if (old) els.push({ ...old, x: old.x - 9.65 + colX, y: old.y - (sl ? 0.55 : 0) })
+  if (sl) {
+    // Strip atas kiri: foto (sebagian badan tenggelam di balik kartu grafik pertama) + kartu persen berisi lingkaran, omzet, dan target.
+    if (old) {
+      const at = els.findIndex((e) => /^(card-|chart-empty)/.test(e.id))
+      els.splice(at < 0 ? els.length : at, 0, { ...old, x: 0.45, y: 0.25 })
+    }
+    const cx = 0.45 + (old ? old.w + 0.15 : 0)
+    const cy = 0.5
+    const cw = 3.95
+    const d = 1.1
+    const rx = cx + 0.2
+    const ry = cy + 0.2
+    const tx = rx + d + 0.2
+    const tw = cw - (d + 0.6)
+    els.push(glass('target-c', cx, cy, cw, 1.5))
+    els.push({ type: 'photo', id: 'ring', x: rx, y: ry, w: d, h: d, src: ringImage(st.pct) })
+    els.push(text('target-p', rx, ry, d, d, st.pct == null ? '—' : `${Math.round(st.pct * 100)}%`, { size: 22, bold: true, color: st.pct == null ? C.muted : tone(st.pct), align: 'center', valign: 'middle' }))
+    els.push(text('target-v', tx, cy + 0.42, tw, 0.28, st.target ? rupiah(st.totalT) : 'Belum ada target', { size: 13, bold: true, color: C.ink }))
+    if (st.target) els.push(text('target-t', tx, cy + 0.74, tw, 0.24, `dari target ${rupiah(st.target)}`, { size: 9, color: C.muted }))
+    return { bg: base.bg, elements: els }
+  }
+  const cardY = old ? 3.15 : 1.75
+  if (old) els.push({ ...old, x: old.x - 9.65 + colX, y: old.y })
   els.push(glass('target-c', colX, cardY, colW, (ext ? 6.9 : 6.2) - cardY))
-  const top = old ? (sl ? 3.9 : 4.2) : 3.0
-  const small = slide.kind === 'sales' // hanya slide Sales yang diperkecil; Kesimpulan tetap ukuran lama
-  const d = small ? 1.2 : 1.45
-  const vy = small ? 1.3 : 1.5
+  const top = old ? 4.2 : 3.0
+  const d = 1.45
+  const vy = 1.5
   const rx = colX + (colW - d) / 2
   els.push({ type: 'photo', id: 'ring', x: rx, y: top, w: d, h: d, src: ringImage(st.pct) })
-  els.push(text('target-p', rx, top, d, d, st.pct == null ? '—' : `${Math.round(st.pct * 100)}%`, { size: small ? 24 : 28, bold: true, color: st.pct == null ? C.muted : tone(st.pct), align: 'center', valign: 'middle' }))
+  els.push(text('target-p', rx, top, d, d, st.pct == null ? '—' : `${Math.round(st.pct * 100)}%`, { size: 28, bold: true, color: st.pct == null ? C.muted : tone(st.pct), align: 'center', valign: 'middle' }))
   els.push(text('target-v', colX + 0.1, top + vy, colW - 0.2, 0.22, st.target ? rupiah(st.totalT) : 'Belum ada target', { size: 11, bold: true, color: C.ink, align: 'center' }))
   if (st.target) {
     els.push(text('target-t', colX + 0.1, top + vy + 0.23, colW - 0.2, 0.2, `dari target ${rupiah(st.target)}`, { size: 9, color: C.muted, align: 'center' }))

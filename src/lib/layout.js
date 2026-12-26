@@ -318,7 +318,7 @@ function sales(slide, deck) {
 
   // ===== Satu kartu per brand =====
   const areaX = 0.8
-  const areaW = 9.58 // grafik melebar ke kiri (kolom foto dipersempit); tepi kanan tetap sama setelah digeser di canvasSlide
+  const areaW = 12.53 // grafik selebar slide (x 0,4 sampai 12,93 setelah digeser di canvasSlide); foto dan kartu persen di strip atas
   const gapC = 0.15
   const cardY = 1.75
   const cardH = 4.45
@@ -458,7 +458,7 @@ function sales(slide, deck) {
   }
 
   // ===== Kolom kanan: foto + kartu target =====
-  const col = photoColumn(els, deck, s, 1.8, 2.8, 2.4) // slide Sales: foto diperkecil dari 3,3, kolom kiri dipersempit jadi 2,4 in
+  const col = photoColumn(els, deck, s, 1.8, 2.2, 3.0) // slide Sales: foto di strip atas, tinggi 2,2 in
   els.push(glass('target-c', col.colX, col.cardY, col.colW, col.cardH, 0.25))
   const tx = col.colX + 0.3
   const tw = col.colW - 0.6
