@@ -74,12 +74,26 @@ export function LayoutOverlay({ slide, deck, updateTop }) {
 
   // Papan ketik: panah menggeser semua item terpilih 0,05 inci (Shift: 0,25 inci); Esc melepas pilihan.
   const kb = useRef(null)
-  kb.current = { selected, els }
+  kb.current = { selected, els, bubbles, selId: edit.selId }
   useEffect(() => {
     const onKey = (ev) => {
       const t = ev.target
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return
       if (ev.key === 'Escape') {
+        setEdit({ selId: null })
+        return
+      }
+      // Delete / Backspace seperti di PowerPoint: item terpilih dihapus dari slide. Datanya tidak hilang; item hanya
+      // disembunyikan dan bisa dikembalikan lewat daftar "Item tersembunyi".
+      if (ev.key === 'Delete' || ev.key === 'Backspace') {
+        const { selected: ds, bubbles: bl, selId } = kb.current
+        const bub = bl.find((b) => b.key === selId)
+        const patches = {}
+        if (bub) patches[`b:${bub.id}`] = { hidden: true }
+        else for (const e of ds) patches[e.id] = { hidden: true }
+        if (!Object.keys(patches).length) return
+        ev.preventDefault()
+        updateTop('layoutOv', mergePatches(ovRef.current, slide.key, patches))
         setEdit({ selId: null })
         return
       }
