@@ -11,6 +11,7 @@ Versi tampil di header aplikasi (lencana kecil di samping judul), dibaca dari `"
 
 | Versi | Tanggal | Perubahan |
 | --- | --- | --- |
+| v2.23 | 2026-12-27 | Slide Sales dengan 1 brand: kartu persen tepat di bawah foto (kolom kiri 2,4 in), kartu brand + Kesimpulan di kanan |
 | v2.22 | 2026-12-27 | Slide Sales: foto + kartu persen (lingkaran, omzet, target) di strip atas kiri, judul di sebelahnya, kartu grafik selebar slide (x 0,4 sampai 12,93) |
 | v2.21 | 2026-12-27 | Slide Sales: kolom foto + kartu persen digeser mepet kiri atas dan dipersempit (3,18 jadi 2,4 in), grafik melebar ke kiri (8,6 jadi 9,58 in). PERBAIKAN: fonts.js sempat terkosongkan di v2.20, dipulihkan |
 | v2.20 | 2026-12-26 | Foto dan lingkaran persen diperkecil hanya di slide Sales; slide Kesimpulan dan Ringkasan kembali ke ukuran lama |
@@ -136,6 +137,7 @@ Acuan lengkap perilaku aplikasi lama ada di README repo itu. Yang belum dibuat d
 ## Jejak Agen
 Aturan: baca bagian ini sebelum mulai, lalu tinggalkan catatan (terbaru di atas) setelah selesai.
 
+- **2026-12-27 · Agen Claude** (v2.23, cabang `one` untuk sales 1 brand di canvasSlide.js personSlide)
 - **2026-12-27 · Agen Claude** (v2.22, tata letak strip atas slide Sales di canvasSlide.js `personSlide` (`sl`), `areaW` 12,53 di layout.js)
 - **2026-12-27 · Agen Claude** (v2.21, tata letak kolom kiri slide Sales; memulihkan src/lib/fonts.js yang kosong di v2.20 akibat salah tulis file)
 - **2026-12-26 · Agen Claude** (v2.20, pengecilan foto/lingkaran dibatasi slide Sales sesuai pilihan user)
