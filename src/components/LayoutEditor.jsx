@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { H, W } from '../lib/layout'
 import { layoutSlide, mvId } from '../lib/layoutPlan'
-import { FONT_MAX, FONT_MIN, fontSize } from '../lib/fonts'
+import { FONT_MAX, FONT_MIN, fontSize, roleOf } from '../lib/fonts'
 import { bubbleRects } from '../lib/chat'
 import { GRID, gapHelp, alignPatches, distributePatches, sameFontPatches, sameSizePatches, snapBox, union } from '../lib/arrange'
 import {
@@ -533,6 +533,22 @@ export function LayoutToolbar({ slide, slides = [], deck, updateTop }) {
     if (n == null || !sel) return
     apply({ [sel.id]: { size: clamp(Math.round(n * 2) / 2, SIZE_MIN, SIZE_MAX) } })
   }
+  // Satu angka untuk semua teks sejenis (mis. target di bawah grafik) di semua slide dan semua sales, lewat deck.fonts.
+  const role = sel && sel.type === 'text' ? roleOf(slide, sel.id) : null
+  const roleOn = role ? fontSize(deck, role.key) : null
+  const applyRole = () => {
+    const n = clamp(Math.round(sel.size * 2) / 2, FONT_MIN, FONT_MAX)
+    updateTop('fonts', { ...(deck.fonts || {}), [role.key]: n })
+    const mine = deck.layoutOv?.[slide.key]?.[sel.id]
+    if (mine && 'size' in mine) {
+      const { size: _s, ...rest } = mine
+      updateTop('layoutOv', { ...deck.layoutOv, [slide.key]: { ...deck.layoutOv[slide.key], [sel.id]: rest } })
+    }
+  }
+  const resetRole = () => {
+    const { [role.key]: _r, ...rest } = deck.fonts || {}
+    updateTop('fonts', rest)
+  }
   // Kartu dipilih: ukuran huruf semua teks di dalamnya naik atau turun bersama.
   const kidTexts = sel && sel.type === 'rect' ? kidsOf(els, sel).filter((k) => k.type === 'text' && typeof k.size === 'number') : []
   const bumpKids = (d) => {
@@ -849,6 +865,25 @@ export function LayoutToolbar({ slide, slides = [], deck, updateTop }) {
                   A+
                 </Button>
               </div>
+            </div>
+          )}
+          {role && (
+            <div className="space-y-1.5 rounded-lg bg-black/5 p-2">
+              <div className="text-[11px] text-muted">
+                Jenis teks: <b>{role.label}</b>
+                {roleOn ? ` (semua ${roleOn} pt)` : ` (bawaan ${role.def} pt)`}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button variant="outline" size="sm" onClick={applyRole}>
+                  Terapkan {r2(sel.size)} pt ke semua teks sejenis
+                </Button>
+                {roleOn != null && (
+                  <Button variant="ghost" size="sm" onClick={resetRole}>
+                    Kembali ke bawaan
+                  </Button>
+                )}
+              </div>
+              <p className="text-[11px] text-muted">Berlaku di semua slide dan semua sales. Teks yang ukurannya diatur sendiri tetap memakai angkanya.</p>
             </div>
           )}
           {kidTexts.length > 0 && (

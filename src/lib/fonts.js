@@ -170,6 +170,12 @@ export function chatCard(deck, key) {
 export const FONT_ROLES = FONT_GROUPS.flatMap((g) => g.roles)
 const TEXT_ROLES = FONT_ROLES.filter((r) => !r.chat)
 
+// Peran font sebuah teks (untuk tombol "terapkan ke semua teks sejenis" di Atur tampilan), atau null bila tidak punya.
+export function roleOf(slide, id) {
+  const kind = slide?.kind === 'saran' ? 'plan' : slide?.kind
+  return TEXT_ROLES.find((x) => x.kinds.includes(kind) && x.re.test(String(id))) || null
+}
+
 // Angka yang sah untuk satu kunci (8-60 pt) atau null bila kosong atau tidak sah.
 export function fontSize(deck, key) {
   const n = Number(deck?.fonts?.[key])
