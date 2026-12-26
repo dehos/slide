@@ -458,7 +458,7 @@ function planSlide(slide, deck, opts = {}) {
   // Ukuran huruf per gelembung yang diatur admin (Atur tampilan): deck.layoutOv[kunci slide]['b:<id pesan>'].size dalam pt.
   const ovk = deck.layoutOv?.[deck.planOvKey || slide.key] || {}
   const withSz = (list) =>
-    list.map((r) => {
+    list.filter((r) => ovk[`b:${r.id}`]?.hidden !== true).map((r) => {
       const o = ovk[`b:${r.id}`]
       if (!o) return r
       const n = { ...r }

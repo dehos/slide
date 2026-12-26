@@ -201,6 +201,15 @@ export function buildSlides(deck) {
   out.push({ key: 'plan', kind: 'plan' })
   out.push({ key: 'saran', kind: 'saran' })
   out.push({ key: 'closing', kind: 'closing' })
+  // Salinan slide buatan admin (Atur tampilan > Duplikat slide): deck.extraSlides = [{ key, from }]. Salinan memakai data yang
+  // sama dengan slide asalnya dan diletakkan tepat setelahnya (setelah salinan lain dari slide yang sama).
+  for (const x of deck.extraSlides || []) {
+    const i = out.findIndex((s) => s.key === x.from)
+    if (i < 0) continue
+    let j = i
+    while (out[j + 1] && out[j + 1].copyOf === x.from) j++
+    out.splice(j + 1, 0, { ...out[i], key: x.key, copyOf: x.from })
+  }
   out.forEach((s, i) => {
     s.no = i + 1 // nomor halaman; juga dipakai memilih variasi posisi bola hijau
   })

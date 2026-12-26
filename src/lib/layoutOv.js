@@ -23,6 +23,14 @@ export function applyLayoutOv(layout, slide, deck) {
   const ov = deck?.layoutOv?.[slide?.key]
   if (!ov || typeof ov !== 'object' || !Object.keys(ov).length) return layout
   const src = layout.elements
+  // Item yang disembunyikan admin (hidden: true) tidak digambar; bila kartu, seluruh isinya ikut tersembunyi.
+  const drop = new Set()
+  for (const e of src) {
+    if (ov[e.id]?.hidden === true) {
+      drop.add(e.id)
+      for (const k of kidsOf(src, e)) drop.add(k.id)
+    }
+  }
   const out = src.map((e) => {
     const o = ov[e.id]
     if (!o) return e
@@ -60,7 +68,7 @@ export function applyLayoutOv(layout, slide, deck) {
       ? { ...n, typing: { ...n.typing, x: src[i].typing.x + (n.x - src[i].x), y: src[i].typing.y + (n.y - src[i].y) } }
       : n,
   )
-  return { ...layout, elements }
+  return { ...layout, elements: drop.size ? elements.filter((e) => !drop.has(e.id)) : elements }
 }
 
 // ===== Pembantu untuk lapisan edit =====

@@ -412,6 +412,46 @@ export function LayoutToolbar({ slide, deck, updateTop }) {
   }
   const nudgeBub = (dx, dy) => bsel && apply({ [`b:${bsel.id}`]: { dx: r2(bsel.dx + dx), dy: r2(bsel.dy + dy) } })
   const resetBub = () => put(resetIds(deck.layoutOv, slide.key, [`b:${bsel.id}`]))
+  // Sembunyikan dan tampilkan lagi item. Daftar item tersembunyi dibaca dari layout tanpa penyembunyian supaya bisa diberi nama.
+  const slideOv = deck.layoutOv?.[slide.key] || {}
+  const hiddenIds = Object.keys(slideOv).filter((id) => slideOv[id]?.hidden === true)
+  const fullEls = useMemo(() => {
+    if (!hiddenIds.length) return els
+    const shown = Object.fromEntries(Object.entries(slideOv).map(([k, v]) => [k, { ...v, hidden: false }]))
+    return layoutSlide(slide, { ...deck, layoutOv: { ...deck.layoutOv, [slide.key]: shown } }).elements
+  }, [els, hiddenIds.length, slide, deck])
+  const hiddenLabel = (id) => {
+    if (id.startsWith('b:')) {
+      const b = allBubbles(fullEls).find((x) => x.id === id.slice(2))
+      return b ? `Bubble ${b.sales}` : 'Bubble chat'
+    }
+    const e = fullEls.find((x) => x.id === id)
+    return e ? labelOf(e) : id
+  }
+  const hide = (idList) => {
+    const patches = {}
+    for (const id of idList) patches[id] = { hidden: true }
+    apply(patches)
+    setEdit({ selId: null })
+  }
+  const showIds = (idList) => {
+    const patches = {}
+    for (const id of idList) patches[id] = { hidden: false }
+    apply(patches)
+  }
+  // Duplikat slide: salinan memakai data yang sama dan mewarisi tata letak slide ini; hanya tata letaknya yang terpisah.
+  const dupSlide = () => {
+    const key = `dup-${Date.now().toString(36)}`
+    updateTop('extraSlides', [...(deck.extraSlides || []), { key, from: slide.copyOf || slide.key }])
+    if (deck.layoutOv?.[slide.key]) updateTop('layoutOv', { ...deck.layoutOv, [key]: deck.layoutOv[slide.key] })
+    setEdit({ goto: key, selId: null })
+  }
+  const delCopy = () => {
+    if (!slide.copyOf || !window.confirm('Hapus salinan slide ini beserta tata letaknya? Slide asli tidak terpengaruh.')) return
+    updateTop('extraSlides', (deck.extraSlides || []).filter((x) => x.key !== slide.key))
+    updateTop('layoutOv', resetSlideOv(deck.layoutOv, slide.key))
+    setEdit({ goto: slide.copyOf, selId: null })
+  }
   const doAlign = (how) => apply(alignPatches(els, selected, how))
   const doDistribute = (axis) => apply(distributePatches(els, selected, axis))
   const doSame = (what) => apply(what === 'f' ? sameFontPatches(selected, ref) : sameSizePatches(els, selected, ref, what))
@@ -478,7 +518,10 @@ export function LayoutToolbar({ slide, deck, updateTop }) {
               </Button>
             </div>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" size="sm" onClick={() => hide([`b:${bsel.id}`])}>
+              Sembunyikan bubble
+            </Button>
             <Button variant="outline" size="sm" onClick={() => setEdit({ selId: bsel.chatId })}>
               Pilih kartu chat
             </Button>
@@ -552,9 +595,14 @@ export function LayoutToolbar({ slide, deck, updateTop }) {
               </Button>
             </div>
           </div>
-          <Button variant="outline" size="sm" onClick={() => setEdit({ selId: ref.id })}>
-            Pilih satu saja
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" size="sm" onClick={() => hide(selected.map((e) => e.id))}>
+              Sembunyikan semua
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => setEdit({ selId: ref.id })}>
+              Pilih satu saja
+            </Button>
+          </div>
         </div>
       ) : sel ? (
         <div className="space-y-3 rounded-xl border border-line bg-white p-3">
@@ -638,13 +686,54 @@ export function LayoutToolbar({ slide, deck, updateTop }) {
               )}
             </div>
           )}
-          <Button variant="outline" size="sm" onClick={resetOne}>
-            Reset elemen ini
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" size="sm" onClick={resetOne}>
+              Reset elemen ini
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => hide([sel.id])}>
+              Sembunyikan
+            </Button>
+          </div>
         </div>
       ) : (
         <p className="text-xs text-muted">Belum ada elemen yang dipilih.</p>
       )}
+      {hiddenIds.length > 0 && (
+        <div className="space-y-2 rounded-xl border border-line bg-white p-3">
+          <SubTitle>Item tersembunyi ({hiddenIds.length})</SubTitle>
+          {hiddenIds.map((id) => (
+            <div key={id} className="flex items-center justify-between gap-2 text-sm">
+              <span className="min-w-0 flex-1 truncate">{hiddenLabel(id)}</span>
+              <Button variant="outline" size="sm" onClick={() => showIds([id])}>
+                Tampilkan
+              </Button>
+            </div>
+          ))}
+          {hiddenIds.length > 1 && (
+            <Button variant="outline" size="sm" onClick={() => showIds(hiddenIds)}>
+              Tampilkan semua
+            </Button>
+          )}
+        </div>
+      )}
+      <div className="space-y-2 rounded-xl border border-line bg-white p-3">
+        <SubTitle>Slide ini</SubTitle>
+        <p className="text-[11px] text-muted">
+          {slide.copyOf
+            ? 'Ini salinan slide. Datanya sama dengan slide asal, tata letaknya terpisah.'
+            : 'Duplikat membuat salinan tepat setelah slide ini. Datanya sama dan tetap tersambung, tata letaknya bisa diubah sendiri.'}
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" size="sm" onClick={dupSlide}>
+            Duplikat slide
+          </Button>
+          {slide.copyOf && (
+            <Button variant="outline" size="sm" onClick={delCopy}>
+              Hapus salinan ini
+            </Button>
+          )}
+        </div>
+      </div>
       <div className="flex gap-2">
         <Button variant="outline" size="sm" onClick={resetAll} disabled={!changed}>
           Reset slide

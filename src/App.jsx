@@ -77,6 +77,15 @@ export default function App() {
   const safeIndex = Math.min(index, Math.max(slides.length - 1, 0))
   const slide = slides[safeIndex]
   const editing = edit.on && session?.role === 'admin'
+  // Duplikat atau hapus salinan slide: buka slide yang diminta setelah daftar slide diperbarui.
+  useEffect(() => {
+    if (!edit.goto) return
+    const i = slides.findIndex((x) => x.key === edit.goto)
+    if (i >= 0) {
+      setIndex(i)
+      setEdit({ goto: null })
+    }
+  }, [edit.goto, slides])
 
   // Editor hanya ada di slide yang boleh diedit pengguna: admin di semua slide, sales hanya di slide brand miliknya
   // dan di slide Rencana (tempat semua sales menulis).
