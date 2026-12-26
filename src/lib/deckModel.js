@@ -170,7 +170,7 @@ function chunkEven(list, max) {
 // - Slide Ringkasan (overview) tepat setelah sampul: foto dan persen capaian semua sales dalam satu strip yang bergerak
 // - sales dengan 1 atau 2 brand: satu slide saja (kesimpulan digabung di slide itu, merged: true)
 // - sales dengan 3 brand atau lebih: slide brand (maks. MAX_BRANDS_PER_SLIDE brand per slide, dibagi rata)
-//   lalu satu slide Kesimpulan; bila halaman brand terakhir hanya berisi 2 brand, halaman itu digabung dengan Kesimpulan
+//   lalu satu slide Kesimpulan; sales dengan lebih dari 2 brand selalu punya slide Kesimpulan tersendiri (tidak lagi digabung dengan halaman brand terakhir)
 // - Canvasing semua sales digabung sebelum Penutup, 4 kartu per halaman (seperti aplikasi lama)
 // - Slide Rencana (plan) dan Masukan dan saran (saran) tepat sebelum Penutup: masing-masing satu kartu chat WhatsApp penuh
 export function buildSlides(deck) {
@@ -187,7 +187,8 @@ export function buildSlides(deck) {
     const pages = chunkEven(brands, MAX_BRANDS_PER_SLIDE)
     // Halaman brand terakhir yang hanya berisi 2 brand digabung dengan Kesimpulan (slide gabungan, merged: true),
     // seperti sales yang brand-nya 1 atau 2. Tidak ada slide Kesimpulan terpisah untuk sales itu.
-    const mergeLast = pages.length > 1 && pages[pages.length - 1].length === 2
+    // Sales dengan lebih dari 2 brand: Kesimpulan selalu di slide tersendiri (tidak digabung dengan halaman brand terakhir).
+    const mergeLast = false
     pages.forEach((pageBrands, i) =>
       out.push({
         key: `s:${s.id}:${i}`,

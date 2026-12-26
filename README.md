@@ -11,6 +11,7 @@ Versi tampil di header aplikasi (lencana kecil di samping judul), dibaca dari `"
 
 | Versi | Tanggal | Perubahan |
 | --- | --- | --- |
+| v2.17 | 2026-12-26 | Sales dengan lebih dari 2 brand: Kesimpulan selalu di slide tersendiri (tidak digabung dengan halaman brand terakhir) |
 | v2.16 | 2026-12-26 | Atur tampilan: tombol "Terapkan ... pt ke semua teks sejenis" (satu angka untuk semua sales dan slide, mis. target di bawah grafik) |
 | v2.15 | 2026-12-26 | Menu Admin tab Kelola: tambah sales baru (nama, brand awal; sandi mengikuti aturan lama), tambah/ganti nama/hapus brand, nonaktifkan brand per bulan (mulai bulan N atau hanya bulan N: kolom hilang dari grafik, tidak ikut total/persen/peringatan) |
 | v2.14 | 2026-12-26 | Centang "Tanpa target" per brand dihapus (mengubah grafik slide); kembali seperti v2.12 |
@@ -130,6 +131,7 @@ Acuan lengkap perilaku aplikasi lama ada di README repo itu. Yang belum dibuat d
 ## Jejak Agen
 Aturan: baca bagian ini sebelum mulai, lalu tinggalkan catatan (terbaru di atas) setelah selesai.
 
+- **2026-12-26 · Agen Claude** (v2.17, `buildSlides`: `mergeLast = false`, Kesimpulan terpisah untuk sales >2 brand)
 - **2026-12-26 · Agen Claude** (v2.16, `roleOf` di fonts.js + panel jenis teks di LayoutEditor: menulis `deck.fonts[peran]`)
 - **2026-12-26 · Agen Claude** (v2.15, `ManagePanel.jsx`; `brand.off = {from, only[]}` dibaca `cell()`/`brandOff()` di deckModel.js; `saveAsAdmin` menambahkan sales baru di akhir daftar; `addSales` di useDeck.js)
 - **2026-12-26 · Agen Claude** (v2.14, fitur centang Tanpa target dibatalkan atas permintaan user karena mengubah grafik)
