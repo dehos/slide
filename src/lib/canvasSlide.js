@@ -167,13 +167,13 @@ function personSlide(slide, deck) {
   if (old) els.push({ ...old, x: old.x - 9.65 + colX })
   els.push(glass('target-c', colX, cardY, colW, (ext ? 6.9 : 6.2) - cardY))
   const top = old ? 4.2 : 3.0
-  const d = 1.45
+  const d = 1.2 // lingkaran persen diperkecil dari 1.45
   const rx = colX + (colW - d) / 2
   els.push({ type: 'photo', id: 'ring', x: rx, y: top, w: d, h: d, src: ringImage(st.pct) })
-  els.push(text('target-p', rx, top, d, d, st.pct == null ? '—' : `${Math.round(st.pct * 100)}%`, { size: 28, bold: true, color: st.pct == null ? C.muted : tone(st.pct), align: 'center', valign: 'middle' }))
-  els.push(text('target-v', colX + 0.1, top + 1.5, colW - 0.2, 0.22, st.target ? rupiah(st.totalT) : 'Belum ada target', { size: 11, bold: true, color: C.ink, align: 'center' }))
+  els.push(text('target-p', rx, top, d, d, st.pct == null ? '—' : `${Math.round(st.pct * 100)}%`, { size: 24, bold: true, color: st.pct == null ? C.muted : tone(st.pct), align: 'center', valign: 'middle' }))
+  els.push(text('target-v', colX + 0.1, top + 1.3, colW - 0.2, 0.22, st.target ? rupiah(st.totalT) : 'Belum ada target', { size: 11, bold: true, color: C.ink, align: 'center' }))
   if (st.target) {
-    els.push(text('target-t', colX + 0.1, top + 1.73, colW - 0.2, 0.2, `dari target ${rupiah(st.target)}`, { size: 9, color: C.muted, align: 'center' }))
+    els.push(text('target-t', colX + 0.1, top + 1.53, colW - 0.2, 0.2, `dari target ${rupiah(st.target)}`, { size: 9, color: C.muted, align: 'center' }))
   }
   return { bg: base.bg, elements: els }
 }
@@ -183,7 +183,7 @@ function personSlide(slide, deck) {
 // capaian akumulasi semua bulan dari brand yang punya target (sama dengan lingkaran persen di slide sales).
 // Elemen strip bertanda `marq` (= panjang satu putaran, inci); SlideView menggambarnya di dalam wadah yang
 // digeser dengan animasi CSS. Strip diulang beberapa kali agar putarannya mulus tanpa celah.
-const OV = { cw: 3.183, gap: 0.3, x0: 0.8, cardY: 4.15, cardH: 2.2, ph: 3.3 }
+const OV = { cw: 3.183, gap: 0.3, x0: 0.8, cardY: 4.15, cardH: 2.2, ph: 2.8 }
 
 const ratios = new Map()
 function photoRatio(src) {

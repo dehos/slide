@@ -77,7 +77,7 @@ export const FONT_GROUPS = [
     id: 'kartu',
     title: 'Kartu target dan catatan (Sales dan Kesimpulan)',
     roles: [
-      role('kartu-persen', 'Persen capaian (lingkaran)', 28, ['sales', 'summary'], /^target-p$/),
+      role('kartu-persen', 'Persen capaian (lingkaran)', 24, ['sales', 'summary'], /^target-p$/),
       role('kartu-target', 'Target di bawah lingkaran', 11, ['sales', 'summary'], /^target-v$/),
       role('kartu-dari', 'Keterangan "dari target"', 9, ['sales', 'summary'], /^target-t$/),
       role('catatan-label', 'Label "Catatan"', 10, ['sales', 'summary'], /^note-chip-t$/),

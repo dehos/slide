@@ -223,7 +223,7 @@ function photoColumn(els, deck, s, contentH) {
     return { colX, colW, cardY: 1.75, cardH: 4.45, contentY: 1.75 + (4.45 - contentH) / 2 }
   }
   const ar = imageAspect(src)
-  let ph = 3.3
+  let ph = 2.8 // diperkecil dari 3.3 (foto sales)
   let pw = ph * ar
   if (pw > colW - 0.3) {
     pw = colW - 0.3
