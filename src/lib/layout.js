@@ -215,7 +215,7 @@ function notePill(s) {
 // Foto digambar sebelum kartu (kartu dipush pemanggil setelah ini), 30% tinggi foto berada di bawah tepi atas kartu
 // sehingga badan tampak tenggelam di balik kaca tembus pandang. Isi kartu mulai di bawah foto (contentY).
 // Tanpa foto, kartu setinggi grafik dan isi (setinggi contentH) di tengah.
-function photoColumn(els, deck, s, contentH) {
+function photoColumn(els, deck, s, contentH, phMax = 3.3) {
   const colX = 9.65
   const colW = W - 0.5 - colX
   const src = deck.photos?.[s.id]
@@ -223,7 +223,7 @@ function photoColumn(els, deck, s, contentH) {
     return { colX, colW, cardY: 1.75, cardH: 4.45, contentY: 1.75 + (4.45 - contentH) / 2 }
   }
   const ar = imageAspect(src)
-  let ph = 2.8 // diperkecil dari 3.3 (foto sales)
+  let ph = phMax
   let pw = ph * ar
   if (pw > colW - 0.3) {
     pw = colW - 0.3
@@ -458,7 +458,7 @@ function sales(slide, deck) {
   }
 
   // ===== Kolom kanan: foto + kartu target =====
-  const col = photoColumn(els, deck, s, 1.8)
+  const col = photoColumn(els, deck, s, 1.8, 2.8) // slide Sales: foto diperkecil dari 3,3
   els.push(glass('target-c', col.colX, col.cardY, col.colW, col.cardH, 0.25))
   const tx = col.colX + 0.3
   const tw = col.colW - 0.6
