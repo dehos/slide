@@ -346,6 +346,7 @@ function sales(slide, deck) {
     els.push(text(`bn-${i}`, innerX, 1.95, innerW, 0.3, b.name, { size: 13, bold: true, color: C.green }))
 
     const cells = per.map((pm) => pm.cells[i])
+    const omzetOnly = !!(s.brands || []).find((x) => x.id === b.id)?.noTarget // ditandai "Tanpa target": hanya angka omzet
     const maxV = Math.max(0, ...cells.map((c) => Math.max(c.t || 0, c.g || 0)))
     if (!cells.some((c) => c.t != null)) {
       els.push(text(`empty-${i}`, innerX, 3.6, innerW, 0.3, 'Belum ada omzet', { size: 10, color: C.muted, align: 'center', valign: 'middle' }))
@@ -365,6 +366,10 @@ function sales(slide, deck) {
 
       if (c.t == null) {
         els.push(text(`lb-${i}-${j}`, x0, base - 0.26, gw, pillH, '—', { size: pillSize, color: C.muted, align: 'center', valign: 'middle' }))
+        return
+      }
+      if (omzetOnly) {
+        els.push(text(`om-${i}-${j}`, x0, base + 0.36, gw, 0.2, compact(c.t), { size: lineSize, bold: true, color: C.ink, align: 'center' }))
         return
       }
       const hT = Math.max(base - yOf(c.t), 0.03)
