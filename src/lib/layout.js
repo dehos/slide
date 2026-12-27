@@ -318,7 +318,7 @@ function sales(slide, deck) {
 
   // ===== Satu kartu per brand =====
   const areaX = 0.8
-  const areaW = nb === 1 ? 9.58 : 12.53 // 1 brand: kolom foto + kartu persen di kiri (2,4 in); lainnya: grafik selebar slide (x 0,4 sampai 12,93 setelah digeser di canvasSlide); foto dan kartu persen di strip atas
+  const areaW = nb === 1 ? 8.6 : 12.53 // 1 brand: ukuran foto/kartu persen sama dengan slide Kesimpulan (kolom kiri 3,18 in); 1 brand: kolom foto + kartu persen di kiri (2,4 in); lainnya: grafik selebar slide (x 0,4 sampai 12,93 setelah digeser di canvasSlide); foto dan kartu persen di strip atas
   const gapC = 0.15
   const cardY = 1.75
   const cardH = 4.45
@@ -458,7 +458,7 @@ function sales(slide, deck) {
   }
 
   // ===== Kolom kanan: foto + kartu target =====
-  const col = nb === 1 ? photoColumn(els, deck, s, 1.8, 2.8, 2.4) : photoColumn(els, deck, s, 1.8, 2.2, 3.0) // 1 brand: kolom kiri; lainnya: foto di strip atas
+  const col = nb === 1 ? photoColumn(els, deck, s, 1.8) : photoColumn(els, deck, s, 1.8, 2.2, 3.0) // 1 brand: kolom kiri; lainnya: foto di strip atas
   els.push(glass('target-c', col.colX, col.cardY, col.colW, col.cardH, 0.25))
   const tx = col.colX + 0.3
   const tw = col.colW - 0.6

@@ -138,12 +138,12 @@ function personSlide(slide, deck) {
     return m ? (n - 1 - 2 * Number(m[1])) * rh : 0
   }
   // Slide Sales: foto + kartu persen di strip atas, grafik selebar slide; Kesimpulan tetap memakai kolom kiri.
-  const one = slide.kind === 'sales' && (slide.brands || []).length === 1 // 1 brand: foto di atas, kartu persen tepat di bawahnya (kolom kiri)
+  const one = slide.kind === 'sales' && (slide.brands || []).length === 1 // 1 brand: foto dan kartu persen sama dengan slide Kesimpulan (kolom kiri 3,18 in, foto 3,3 in)
   const sl = slide.kind === 'sales' && !one
   const old = base.elements.find((e) => e.id === 'photo')
   const colX = 0.5
   const colW = 3.18
-  const dx = sl ? -0.4 : one ? 2.15 : 3.13 // Sales: grafik selebar slide (mulai x 0,4), kartu digeser turun 0,4 untuk memberi tempat strip atas
+  const dx = sl ? -0.4 : 3.13 // Sales: grafik selebar slide (mulai x 0,4), kartu digeser turun 0,4 untuk memberi tempat strip atas
   const dy = sl ? 0.4 : 0
   const titleX = sl ? 0.45 + (old ? old.w + 0.15 : 0) + 3.95 + 0.35 : 0
   // Catatan Kesimpulan (ringkasan brand) disusun di layout.js (summary), jadi tidak ditimpa di sini.
@@ -168,19 +168,6 @@ function personSlide(slide, deck) {
     const names = noTarget.map((b) => String(b.name).trim()).join(', ')
     const label = names ? `Omzet tanpa target (${names})` : 'Omzet bulan tanpa target'
     els.push(text('nt-note', 4.23, ext ? 6.55 : 5.95, 8.0, 0.28, `${cut(label, 70)}: ${rupiah(extra)} · tidak ikut hitungan capaian`, { size: 10, color: BLUE.ink }))
-  }
-  if (one) {
-    const cardY1 = old ? 2.6 : 1.75
-    const top1 = old ? 3.9 : 3.0
-    const d1 = 1.2
-    const rx1 = 0.3 + (2.4 - d1) / 2
-    if (old) els.push({ ...old, x: old.x - 9.65 + 0.3, y: old.y - 0.55 })
-    els.push(glass('target-c', 0.3, cardY1, 2.4, 6.2 - cardY1))
-    els.push({ type: 'photo', id: 'ring', x: rx1, y: top1, w: d1, h: d1, src: ringImage(st.pct) })
-    els.push(text('target-p', rx1, top1, d1, d1, st.pct == null ? '—' : `${Math.round(st.pct * 100)}%`, { size: 24, bold: true, color: st.pct == null ? C.muted : tone(st.pct), align: 'center', valign: 'middle' }))
-    els.push(text('target-v', 0.4, top1 + 1.3, 2.2, 0.22, st.target ? rupiah(st.totalT) : 'Belum ada target', { size: 11, bold: true, color: C.ink, align: 'center' }))
-    if (st.target) els.push(text('target-t', 0.4, top1 + 1.53, 2.2, 0.2, `dari target ${rupiah(st.target)}`, { size: 9, color: C.muted, align: 'center' }))
-    return { bg: base.bg, elements: els }
   }
   if (sl) {
     // Strip atas kiri: foto (sebagian badan tenggelam di balik kartu grafik pertama) + kartu persen berisi lingkaran, omzet, dan target.

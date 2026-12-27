@@ -11,6 +11,7 @@ Versi tampil di header aplikasi (lencana kecil di samping judul), dibaca dari `"
 
 | Versi | Tanggal | Perubahan |
 | --- | --- | --- |
+| v2.25 | 2026-12-27 | Sales 1 brand: foto dan kartu persen disamakan dengan slide Kesimpulan (foto 3,3 in, lingkaran 1,45 in, kolom kiri 3,18 in) |
 | v2.24 | 2026-12-27 | Catatan sales hanya tampil di slide Kesimpulan (slide brand sales >2 brand tidak lagi menampilkan catatan) |
 | v2.23 | 2026-12-27 | Slide Sales dengan 1 brand: kartu persen tepat di bawah foto (kolom kiri 2,4 in), kartu brand + Kesimpulan di kanan |
 | v2.22 | 2026-12-27 | Slide Sales: foto + kartu persen (lingkaran, omzet, target) di strip atas kiri, judul di sebelahnya, kartu grafik selebar slide (x 0,4 sampai 12,93) |
@@ -138,6 +139,7 @@ Acuan lengkap perilaku aplikasi lama ada di README repo itu. Yang belum dibuat d
 ## Jejak Agen
 Aturan: baca bagian ini sebelum mulai, lalu tinggalkan catatan (terbaru di atas) setelah selesai.
 
+- **2026-12-27 · Agen Claude** (v2.25, sales 1 brand memakai geometri kolom kiri yang sama dengan slide Kesimpulan)
 - **2026-12-27 · Agen Claude** (v2.24, `notePill` di sales() hanya bila slide.merged)
 - **2026-12-27 · Agen Claude** (v2.23, cabang `one` untuk sales 1 brand di canvasSlide.js personSlide)
 - **2026-12-27 · Agen Claude** (v2.22, tata letak strip atas slide Sales di canvasSlide.js `personSlide` (`sl`), `areaW` 12,53 di layout.js)
