@@ -11,6 +11,7 @@ Versi tampil di header aplikasi (lencana kecil di samping judul), dibaca dari `"
 
 | Versi | Tanggal | Perubahan |
 | --- | --- | --- |
+| v2.30 | 2026-12-27 | Menu Admin tab Kelola: ganti nama sales (dengan konfirmasi password baru); pesan Rencana, canvasing, dan status blokir ikut pindah. Toni tidak bisa diganti |
 | v2.29 | 2026-12-27 | Foto sales yang diunggah disamakan dengan foto lama (ruang kosong dipotong, tinggi 440 px, bagian bawah memudar); tombol "Samakan semua foto" untuk foto yang sudah terlanjur diunggah |
 | v2.28 | 2026-12-27 | Menu Admin tab Kelola: unggah/ganti, cermin, dan hapus foto sales (wajib PNG berlatar transparan, dikecilkan maks. 700 px) |
 | v2.27 | 2026-12-27 | PERBAIKAN slide Sales (2 brand atau lebih): foto tidak lagi menimpa nama brand; kotak Catatan tidak lagi menimpa angka target (sales 2 brand) |
@@ -143,6 +144,7 @@ Acuan lengkap perilaku aplikasi lama ada di README repo itu. Yang belum dibuat d
 ## Jejak Agen
 Aturan: baca bagian ini sebelum mulai, lalu tinggalkan catatan (terbaru di atas) setelah selesai.
 
+- **2026-12-27 · Agen Claude** (v2.30, migrasi Supabase `lp_admin_rename_sales` (khusus admin); `renameSales` di useDeck.js; `RenameItem` di ManagePanel)
 - **2026-12-27 · Agen Claude** (v2.29, `tidyPhoto`/`needsTidy` di salesPhoto.js)
 - **2026-12-27 · Agen Claude** (v2.28, `src/lib/salesPhoto.js`; `setSalesPhoto` di useDeck.js; `saveAsAdmin` mengubah `data.photos` per sales)
 - **2026-12-27 · Agen Claude** (v2.27, pengecekan visual: posisi foto strip atas dan kotak catatan di canvasSlide.js)

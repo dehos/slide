@@ -167,7 +167,68 @@ function PhotoItem({ name, src, onSet }) {
   )
 }
 
-function SalesBlock({ s, photo, months, updateSales, setSalesPhoto, onGoto }) {
+function RenameItem({ current, onRename }) {
+  const [name, setName] = useState(current)
+  const [ask, setAsk] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState(null) // { ok, text }
+  const next = clean(name)
+  const run = async () => {
+    setBusy(true)
+    setMsg(null)
+    try {
+      await onRename(next)
+      setMsg({ ok: true, text: `Tersimpan. Login: ${next}, password: ${salesPass(next)}` })
+      setAsk(false)
+    } catch (e) {
+      setMsg({ ok: false, text: e.message || 'Gagal mengganti nama.' })
+    } finally {
+      setBusy(false)
+    }
+  }
+  if (current.trim().toLowerCase() === 'toni')
+    return <p className="text-[11px] text-muted">Nama Toni dipakai khusus untuk pesan admin, jadi tidak bisa diganti.</p>
+  return (
+    <div className="space-y-1.5 rounded-xl border border-line bg-white p-2.5">
+      <div className="text-xs font-medium">Nama sales</div>
+      <div className="flex items-center gap-2">
+        <Input
+          value={name}
+          maxLength={40}
+          aria-label={`Nama sales ${current}`}
+          onChange={(e) => {
+            setName(e.target.value)
+            setAsk(false)
+            setMsg(null)
+          }}
+        />
+        <Button size="sm" variant="outline" disabled={busy || !next || next === current} onClick={() => setAsk(true)}>
+          Ganti nama
+        </Button>
+      </div>
+      {ask && (
+        <div className="space-y-1.5 rounded-lg bg-amber-50 p-2 text-xs text-amber-900">
+          <p>
+            Login jadi: <b>{next}</b>
+            <br />
+            Password baru: <b>{salesPass(next)}</b>
+          </p>
+          <div className="flex gap-2">
+            <Button size="sm" disabled={busy} onClick={run}>
+              {busy ? 'Menyimpan…' : 'Ya, ganti'}
+            </Button>
+            <Button size="sm" variant="ghost" disabled={busy} onClick={() => setAsk(false)}>
+              Batal
+            </Button>
+          </div>
+        </div>
+      )}
+      {msg && <p className={`text-[11px] ${msg.ok ? 'text-brand' : 'text-red-600'}`}>{msg.text}</p>}
+    </div>
+  )
+}
+
+function SalesBlock({ s, photo, months, updateSales, setSalesPhoto, renameSales, onGoto }) {
   const [newBrand, setNewBrand] = useState('')
   const setBrands = (fn) => updateSales(s.id, (x) => ({ ...x, brands: fn(x.brands || []) }))
   const addBrand = () => {
@@ -198,6 +259,7 @@ function SalesBlock({ s, photo, months, updateSales, setSalesPhoto, onGoto }) {
         {s.name} <span className="font-normal text-muted">· {(s.brands || []).length} brand</span>
       </summary>
       <div className="mt-3 space-y-2">
+        <RenameItem current={s.name} onRename={(n) => renameSales(s.id, n)} />
         <PhotoItem name={s.name} src={photo} onSet={(src) => setSalesPhoto(s.id, src)} />
         {(s.brands || []).map((b) => (
           <BrandItem
@@ -257,7 +319,7 @@ function TidyAll({ deck, setSalesPhoto }) {
   )
 }
 
-export function ManagePanel({ deck, updateSales, addSales, setSalesPhoto, onGoto }) {
+export function ManagePanel({ deck, updateSales, addSales, setSalesPhoto, renameSales, onGoto }) {
   const months = monthsInRange(deck.range?.from, deck.range?.to)
   const [name, setName] = useState('')
   const [brands, setBrands] = useState('')
@@ -307,6 +369,7 @@ export function ManagePanel({ deck, updateSales, addSales, setSalesPhoto, onGoto
             months={months}
             updateSales={updateSales}
             setSalesPhoto={setSalesPhoto}
+            renameSales={renameSales}
             onGoto={onGoto}
           />
         ))}

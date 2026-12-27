@@ -172,3 +172,18 @@ export async function saveRencanaToni(teks) {
   if (error) throw new Error('Pesan belum tersimpan. Periksa koneksi lalu coba lagi.')
   if (!data?.ok) throw new Error(RENCANA_ALASAN[data?.alasan] || 'Pesan belum tersimpan.')
 }
+
+// Ganti nama sales (admin): database memindahkan nama di deck, pesan Rencana, canvasing, dan status blokir sekaligus.
+const RENAME_ALASAN = {
+  izin: 'Sesi admin berakhir. Coba masuk lagi sebagai admin.',
+  nama: 'Nama harus 1 sampai 40 huruf.',
+  dipakai: 'Nama itu sudah dipakai sales atau admin lain.',
+  toni: 'Nama Toni dipakai khusus untuk pesan admin, jadi tidak bisa diganti atau dipakai.',
+  pesan_bentrok: 'Masih ada pesan Rencana lama atas nama itu. Hapus pesan tersebut dulu.',
+  tidak_ada: 'Sales ini belum tersimpan. Tunggu sebentar lalu coba lagi.',
+}
+export async function renameSalesDb(id, name) {
+  const { data, error } = await supabase.rpc('lp_admin_rename_sales', { p_id: id, p_name: name })
+  if (error) throw new Error('Gagal mengganti nama. Periksa koneksi lalu coba lagi.')
+  if (data !== 'ok') throw new Error(RENAME_ALASAN[data] || 'Gagal mengganti nama.')
+}

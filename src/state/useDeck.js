@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { fetchRencana, saveAsAdmin, saveAsSales } from '../services/deckService'
+import { fetchRencana, renameSalesDb, saveAsAdmin, saveAsSales } from '../services/deckService'
 import { fetchDeckLight, loadAssets } from '../services/lightDeck'
 import { supabase } from '../lib/supabase'
 import { fillNewMonths } from '../lib/fillMonths'
@@ -179,6 +179,18 @@ export function useDeck(session) {
     [apply, schedule],
   )
 
+  // Admin: ganti nama sales. Ditolak selama masih ada perubahan yang belum tersimpan, supaya nama lama tidak tertulis lagi.
+  const renameSales = useCallback(
+    async (id, name) => {
+      const q = dirty.current
+      if (saving.current || q.sales.size || q.top.size || q.photos.size) throw new Error('Perubahan lain masih disimpan. Tunggu sebentar lalu coba lagi.')
+      await renameSalesDb(id, name)
+      apply((d) => ({ ...d, sales: d.sales.map((s) => (s.id === id ? { ...s, name } : s)) }))
+      load()
+    },
+    [apply, load],
+  )
+
   const updateTop = useCallback(
     (key, value) => {
       // Rentang bulan diperluas: target bulan baru disalin dari bulan sebelumnya untuk semua sales (lihat fillMonths.js).
@@ -204,5 +216,5 @@ export function useDeck(session) {
     return () => window.removeEventListener('beforeunload', warn)
   }, [status])
 
-  return { deck, loadError, status, updateSales, addSales, setSalesPhoto, updateTop, saveNow, reload: load, refreshRencana }
+  return { deck, loadError, status, updateSales, addSales, setSalesPhoto, renameSales, updateTop, saveNow, reload: load, refreshRencana }
 }
