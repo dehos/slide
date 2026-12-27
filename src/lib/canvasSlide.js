@@ -173,7 +173,7 @@ function personSlide(slide, deck) {
     // Strip atas kiri: foto (sebagian badan tenggelam di balik kartu grafik pertama) + kartu persen berisi lingkaran, omzet, dan target.
     if (old) {
       const at = els.findIndex((e) => /^(card-|chart-empty)/.test(e.id))
-      els.splice(at < 0 ? els.length : at, 0, { ...old, x: 0.45, y: 0.25 })
+      els.splice(at < 0 ? els.length : at, 0, { ...old, x: 0.45, y: 0.1 }) // bawah foto 2,3: tidak menimpa nama brand (mulai 2,35)
     }
     const cx = 0.45 + (old ? old.w + 0.15 : 0)
     const cy = 0.5
@@ -188,7 +188,9 @@ function personSlide(slide, deck) {
     els.push(text('target-p', rx, ry, d, d, st.pct == null ? '—' : `${Math.round(st.pct * 100)}%`, { size: 22, bold: true, color: st.pct == null ? C.muted : tone(st.pct), align: 'center', valign: 'middle' }))
     els.push(text('target-v', tx, cy + 0.42, tw, 0.28, st.target ? rupiah(st.totalT) : 'Belum ada target', { size: 13, bold: true, color: C.ink }))
     if (st.target) els.push(text('target-t', tx, cy + 0.74, tw, 0.24, `dari target ${rupiah(st.target)}`, { size: 9, color: C.muted }))
-    return { bg: base.bg, elements: els }
+    // Catatan (sales 2 brand): kartu grafik turun sampai 6,6, jadi kotak catatan digeser ke bawahnya dan dipipihkan.
+    const noteBox = { 'note-c': [6.68, 0.74], 'note-chip': [6.88, 0.34], 'note-chip-t': [6.88, 0.34], note: [6.68, 0.74] }
+    return { bg: base.bg, elements: els.map((e) => (noteBox[e.id] ? { ...e, y: noteBox[e.id][0], h: noteBox[e.id][1] } : e)) }
   }
   const cardY = old ? 3.15 : 1.75
   if (old) els.push({ ...old, x: old.x - 9.65 + colX, y: old.y })
