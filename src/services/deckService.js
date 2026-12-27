@@ -73,7 +73,7 @@ export async function saveAsSales(name, pass, item) {
 
 // Admin: ambil data terbaru, ganti hanya bagian yang diubah, lalu tulis kembali
 // (supaya perubahan orang lain, foto, logo, dan field lain tidak tertimpa).
-export async function saveAsAdmin({ sales, top }) {
+export async function saveAsAdmin({ sales, top, photos = {} }) {
   const { data: row, error } = await supabase.from('lp_deck').select('data').eq('id', 'utama').single()
   if (error) throw error
   const d = { ...row.data }
@@ -81,6 +81,14 @@ export async function saveAsAdmin({ sales, top }) {
   // Sales baru (dibuat admin di aplikasi ini) ditambahkan di akhir daftar.
   for (const x of sales) if (!d.sales.some((s) => s.id === x.id)) d.sales.push(x)
   Object.assign(d, top)
+  // Foto diubah per sales (null = dihapus); foto sales lain tidak tersentuh.
+  if (Object.keys(photos).length) {
+    d.photos = { ...(d.photos || {}) }
+    for (const [id, src] of Object.entries(photos)) {
+      if (src) d.photos[id] = src
+      else delete d.photos[id]
+    }
+  }
   const { error: e2 } = await supabase
     .from('lp_deck')
     .update({ data: d, updated_at: new Date().toISOString() })

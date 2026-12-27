@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { brandOff, monthLabel, monthsInRange } from '../lib/deckModel'
+import { mirrorPhoto, readPhotoFile } from '../lib/salesPhoto'
 import { Button } from './ui/button'
 import { Input } from './ui/input'
 
@@ -91,7 +92,82 @@ function BrandItem({ b, months, onRename, onRemove, onOff }) {
   )
 }
 
-function SalesBlock({ s, months, updateSales, onGoto }) {
+function PhotoItem({ name, src, onSet }) {
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  const [ask, setAsk] = useState(false)
+  const run = async (job) => {
+    setBusy(true)
+    setErr('')
+    try {
+      const out = await job()
+      if (out) onSet(out)
+    } catch (e) {
+      setErr(e.message || 'Foto gagal diproses.')
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <div className="flex items-start gap-3 rounded-xl border border-line bg-white p-2.5">
+      <div
+        className="flex size-20 shrink-0 items-end justify-center overflow-hidden rounded-lg"
+        style={{ background: 'repeating-conic-gradient(#e5e7eb 0 25%, #fff 0 50%) 0 0 / 14px 14px' }}
+      >
+        {src ? <img src={src} alt={`Foto ${name}`} className="max-h-full max-w-full" /> : <span className="self-center text-[11px] text-muted">Belum ada</span>}
+      </div>
+      <div className="min-w-0 space-y-1.5">
+        <div className="flex flex-wrap gap-2">
+          <label className={`inline-flex h-8 cursor-pointer items-center rounded-md border border-line bg-white px-3 text-xs font-medium ${busy ? 'pointer-events-none opacity-50' : ''}`}>
+            {src ? 'Ganti foto' : 'Pilih foto'}
+            <input
+              type="file"
+              accept="image/png"
+              className="sr-only"
+              onChange={(e) => {
+                const file = e.target.files?.[0]
+                e.target.value = ''
+                if (file) run(() => readPhotoFile(file))
+              }}
+            />
+          </label>
+          {src && (
+            <Button size="sm" variant="outline" disabled={busy} onClick={() => run(() => mirrorPhoto(src))}>
+              Cermin
+            </Button>
+          )}
+          {src && !ask && (
+            <Button size="sm" variant="outline" disabled={busy} onClick={() => setAsk(true)}>
+              Hapus foto
+            </Button>
+          )}
+          {src && ask && (
+            <>
+              <Button
+                size="sm"
+                variant="outline"
+                className="border-red-300 text-red-700 hover:bg-red-50"
+                onClick={() => {
+                  setAsk(false)
+                  onSet(null)
+                }}
+              >
+                Ya, hapus
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => setAsk(false)}>
+                Batal
+              </Button>
+            </>
+          )}
+        </div>
+        <p className="text-[11px] text-muted">{busy ? 'Memproses foto…' : 'PNG berlatar transparan.'}</p>
+        {err && <p className="text-[11px] text-red-600">{err}</p>}
+      </div>
+    </div>
+  )
+}
+
+function SalesBlock({ s, photo, months, updateSales, setSalesPhoto, onGoto }) {
   const [newBrand, setNewBrand] = useState('')
   const setBrands = (fn) => updateSales(s.id, (x) => ({ ...x, brands: fn(x.brands || []) }))
   const addBrand = () => {
@@ -122,6 +198,7 @@ function SalesBlock({ s, months, updateSales, onGoto }) {
         {s.name} <span className="font-normal text-muted">· {(s.brands || []).length} brand</span>
       </summary>
       <div className="mt-3 space-y-2">
+        <PhotoItem name={s.name} src={photo} onSet={(src) => setSalesPhoto(s.id, src)} />
         {(s.brands || []).map((b) => (
           <BrandItem
             key={b.id}
@@ -146,7 +223,7 @@ function SalesBlock({ s, months, updateSales, onGoto }) {
   )
 }
 
-export function ManagePanel({ deck, updateSales, addSales, onGoto }) {
+export function ManagePanel({ deck, updateSales, addSales, setSalesPhoto, onGoto }) {
   const months = monthsInRange(deck.range?.from, deck.range?.to)
   const [name, setName] = useState('')
   const [brands, setBrands] = useState('')
@@ -188,7 +265,15 @@ export function ManagePanel({ deck, updateSales, addSales, onGoto }) {
       </p>
       <div className="space-y-2">
         {(deck.sales || []).map((s) => (
-          <SalesBlock key={s.id} s={s} months={months} updateSales={updateSales} onGoto={onGoto} />
+          <SalesBlock
+            key={s.id}
+            s={s}
+            photo={deck.photos?.[s.id]}
+            months={months}
+            updateSales={updateSales}
+            setSalesPhoto={setSalesPhoto}
+            onGoto={onGoto}
+          />
         ))}
       </div>
     </div>

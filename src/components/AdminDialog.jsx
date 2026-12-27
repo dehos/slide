@@ -25,7 +25,7 @@ function formatTime(iso) {
 
 // Menu admin: progres pengisian, peringatan, riwayat aktivitas (hanya membaca),
 // dan akses sales (blokir / buka blokir, dengan konfirmasi).
-export function AdminDialog({ open, onOpenChange, deck, onGoto, updateSales, addSales }) {
+export function AdminDialog({ open, onOpenChange, deck, onGoto, updateSales, addSales, setSalesPhoto }) {
   const [tab, setTab] = useState('progres')
   const [acts, setActs] = useState(null)
   const [actErr, setActErr] = useState('')
@@ -203,7 +203,7 @@ export function AdminDialog({ open, onOpenChange, deck, onGoto, updateSales, add
             </div>
           )}
 
-          {tab === 'kelola' && <ManagePanel deck={deck} updateSales={updateSales} addSales={addSales} onGoto={jump} />}
+          {tab === 'kelola' && <ManagePanel deck={deck} updateSales={updateSales} addSales={addSales} setSalesPhoto={setSalesPhoto} onGoto={jump} />}
 
           {tab === 'akses' && (
             <div className="space-y-3">

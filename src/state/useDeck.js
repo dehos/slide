@@ -11,6 +11,15 @@ const fetchCanvas = () => supabase.rpc('lp_canvas_publik').then(({ data }) => da
 const fetchCanvasOrNull = () =>
   supabase.rpc('lp_canvas_publik').then(({ data, error }) => (error || !Array.isArray(data) ? null : data), () => null)
 
+const withPhotos = (photos, edits) => {
+  const out = { ...(photos || {}) }
+  for (const [id, src] of edits) {
+    if (src) out[id] = src
+    else delete out[id]
+  }
+  return out
+}
+
 // Satu sumber data deck untuk editor, preview, mode presentasi, dan export.
 // Pembaruan hanya menyalin bagian yang berubah (deck bisa beberapa MB karena logo/foto).
 // Pemuatan dua tahap: deck ringan lebih dulu, foto dan logo menyusul (lihat services/lightDeck.js).
@@ -21,7 +30,8 @@ export function useDeck(session) {
   const [status, setStatus] = useState('idle') // idle | dirty | saving | saved | error
   const deckRef = useRef(null)
   const sessionRef = useRef(session)
-  const dirty = useRef({ sales: new Set(), top: new Set() })
+  const dirty = useRef({ sales: new Set(), top: new Set(), photos: new Map() })
+  const photoEdits = useRef(new Map()) // foto yang diubah di sesi ini (id -> dataURL atau null), menimpa foto yang datang menyusul
   const timer = useRef(null)
   const saving = useRef(false)
   const flushRef = useRef(() => {})
@@ -37,6 +47,7 @@ export function useDeck(session) {
     Promise.all([fetchDeckLight(), fetchCanvas(), fetchRencana()])
       .then(([data, canvas, rencana]) => {
         if (id !== loadId.current) return
+        photoEdits.current = new Map(dirty.current.photos)
         const d = { ...data, canvas, rencana: rencana || [] }
         deckRef.current = d
         setDeck(d)
@@ -46,7 +57,7 @@ export function useDeck(session) {
             if (id !== loadId.current) return
             setDeck((prev) => {
               if (!prev) return prev
-              const next = { ...prev, photos: a.photos || {}, logos: a.logos || {}, logosMono: a.logosMono || {} }
+              const next = { ...prev, photos: withPhotos(a.photos, photoEdits.current), logos: a.logos || {}, logosMono: a.logosMono || {} }
               deckRef.current = next
               return next
             })
@@ -100,8 +111,9 @@ export function useDeck(session) {
     const d = deckRef.current
     const salesIds = [...dirty.current.sales]
     const topKeys = [...dirty.current.top]
-    if (!d || (!salesIds.length && !topKeys.length)) return
-    dirty.current = { sales: new Set(), top: new Set() }
+    const photos = [...dirty.current.photos]
+    if (!d || (!salesIds.length && !topKeys.length && !photos.length)) return
+    dirty.current = { sales: new Set(), top: new Set(), photos: new Map() }
     saving.current = true
     setStatus('saving')
     try {
@@ -109,6 +121,7 @@ export function useDeck(session) {
         await saveAsAdmin({
           sales: salesIds.map((id) => d.sales.find((s) => s.id === id)).filter(Boolean),
           top: Object.fromEntries(topKeys.map((k) => [k, d[k]])),
+          photos: Object.fromEntries(photos),
         })
       } else {
         for (const id of salesIds) {
@@ -116,10 +129,11 @@ export function useDeck(session) {
           if (item) await saveAsSales(sess.name, sess.pass, item)
         }
       }
-      setStatus(dirty.current.sales.size || dirty.current.top.size ? 'dirty' : 'saved')
+      setStatus(dirty.current.sales.size || dirty.current.top.size || dirty.current.photos.size ? 'dirty' : 'saved')
     } catch {
       salesIds.forEach((i) => dirty.current.sales.add(i))
       topKeys.forEach((k) => dirty.current.top.add(k))
+      photos.forEach(([k, v]) => !dirty.current.photos.has(k) && dirty.current.photos.set(k, v))
       setStatus('error')
       schedule(6000)
     } finally {
@@ -154,6 +168,17 @@ export function useDeck(session) {
     [apply, schedule],
   )
 
+  // Admin: ganti atau hapus (src = null) foto satu sales.
+  const setSalesPhoto = useCallback(
+    (id, src) => {
+      photoEdits.current.set(id, src)
+      dirty.current.photos.set(id, src)
+      apply((d) => ({ ...d, photos: withPhotos(d.photos, [[id, src]]) }))
+      schedule(300)
+    },
+    [apply, schedule],
+  )
+
   const updateTop = useCallback(
     (key, value) => {
       // Rentang bulan diperluas: target bulan baru disalin dari bulan sebelumnya untuk semua sales (lihat fillMonths.js).
@@ -179,5 +204,5 @@ export function useDeck(session) {
     return () => window.removeEventListener('beforeunload', warn)
   }, [status])
 
-  return { deck, loadError, status, updateSales, addSales, updateTop, saveNow, reload: load, refreshRencana }
+  return { deck, loadError, status, updateSales, addSales, setSalesPhoto, updateTop, saveNow, reload: load, refreshRencana }
 }
