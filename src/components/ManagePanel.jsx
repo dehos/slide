@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { brandOff, monthLabel, monthsInRange } from '../lib/deckModel'
 import { mirrorPhoto, needsTidy, readPhotoFile, tidyPhoto } from '../lib/salesPhoto'
+import { cn } from '../lib/utils'
 import { Button } from './ui/button'
 import { Input } from './ui/input'
 
@@ -11,21 +12,23 @@ const clean = (v) => String(v || '').replace(/\s+/g, ' ').trim()
 // Aturan sandi di database (lp_sales_ok): nama huruf kecil tanpa spasi + "123".
 export const salesPass = (name) => `${String(name || '').trim().toLowerCase().replace(/\s/g, '')}123`
 
-function offText(b) {
+// Tanda di bawah nama brand: "mulai bulan", dan bulan tunggal di luar rentang (yang di dalam rentang terlihat di daftar centang).
+function offText(b, months) {
   const o = b.off
   if (!o) return []
   const out = []
   if (o.from) out.push({ k: 'from', label: `Nonaktif mulai ${monthLabel(o.from)}` })
-  for (const m of o.only || []) out.push({ k: m, label: `Nonaktif hanya ${monthLabel(m)}` })
+  for (const m of o.only || []) if (!months.includes(m)) out.push({ k: m, label: `Nonaktif hanya ${monthLabel(m)}` })
   return out
 }
 
 function BrandItem({ b, months, onRename, onRemove, onOff }) {
   const [name, setName] = useState(b.name)
-  const [mode, setMode] = useState('from')
   const [month, setMonth] = useState(months[months.length - 1] || '')
   const [ask, setAsk] = useState(false)
-  const items = offText(b)
+  const items = offText(b, months)
+  const only = b.off?.only || []
+  const from = b.off?.from || ''
   return (
     <div className="space-y-2 rounded-xl border border-line bg-white p-2.5">
       <div className="flex items-center gap-2">
@@ -71,22 +74,51 @@ function BrandItem({ b, months, onRename, onRemove, onOff }) {
         </div>
       )}
       {months.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <select className="h-8 rounded-md border border-line bg-white px-2" value={mode} onChange={(e) => setMode(e.target.value)}>
-            <option value="from">Nonaktif mulai bulan</option>
-            <option value="only">Nonaktif hanya bulan</option>
-          </select>
-          <select className="h-8 rounded-md border border-line bg-white px-2" value={month} onChange={(e) => setMonth(e.target.value)}>
-            {months.map((m) => (
-              <option key={m} value={m}>
-                {monthLabel(m)}
-              </option>
-            ))}
-          </select>
-          <Button size="sm" variant="outline" onClick={() => onOff({ mode, month })}>
-            Terapkan
-          </Button>
-        </div>
+        <>
+          {/* Centang = brand nonaktif di bulan itu; boleh beberapa bulan, tidak harus berurutan. Langsung tersimpan. */}
+          <div className="space-y-1">
+            <div className="text-[11px] text-muted">Nonaktif hanya bulan (centang bulan yang dinonaktifkan)</div>
+            <div className="flex flex-wrap gap-2">
+              {months.map((m) => {
+                const byFrom = !!from && m >= from
+                const checked = byFrom || only.includes(m)
+                return (
+                  <label
+                    key={m}
+                    className={cn(
+                      'flex h-9 cursor-pointer items-center gap-2 rounded-md border px-2.5 text-xs',
+                      checked ? 'border-amber-300 bg-amber-100 text-amber-800' : 'border-line bg-white',
+                      byFrom && 'cursor-default opacity-60',
+                    )}
+                    title={byFrom ? 'Sudah nonaktif lewat "mulai bulan"' : undefined}
+                  >
+                    <input
+                      type="checkbox"
+                      className="size-4 accent-amber-600"
+                      checked={checked}
+                      disabled={byFrom}
+                      onChange={(e) => onOff(e.target.checked ? { mode: 'only', month: m } : { remove: m })}
+                    />
+                    {monthLabel(m)}
+                  </label>
+                )
+              })}
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <span className="text-[11px] text-muted">Nonaktif mulai bulan</span>
+            <select className="h-8 rounded-md border border-line bg-white px-2" value={month} onChange={(e) => setMonth(e.target.value)}>
+              {months.map((m) => (
+                <option key={m} value={m}>
+                  {monthLabel(m)}
+                </option>
+              ))}
+            </select>
+            <Button size="sm" variant="outline" onClick={() => onOff({ mode: 'from', month })}>
+              Terapkan
+            </Button>
+          </div>
+        </>
       )}
     </div>
   )
@@ -357,8 +389,8 @@ export function ManagePanel({ deck, updateSales, addSales, setSalesPhoto, rename
       <TidyAll deck={deck} setSalesPhoto={setSalesPhoto} />
       <p className="rounded-xl bg-black/5 p-3 text-xs text-muted">
         Nonaktif per bulan: di bulan itu kolom brand hilang dari grafik, tidak ikut total dan persen, dan tidak diberi peringatan. Angka yang
-        sudah diisi tetap tersimpan. Klik tanda di bawah nama brand untuk mengaktifkannya lagi. Untuk menonaktifkan sales (tidak bisa masuk),
-        pakai tab Akses.
+        sudah diisi tetap tersimpan. Hilangkan centang (atau klik tanda di bawah nama brand) untuk mengaktifkannya lagi. Untuk menonaktifkan
+        sales (tidak bisa masuk), pakai tab Akses.
       </p>
       <div className="space-y-2">
         {(deck.sales || []).map((s) => (
