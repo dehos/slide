@@ -343,7 +343,7 @@ function sales(slide, deck) {
     ...brands.map((b, i) => {
       const act = months.map((_, j) => j).filter((j) => !brandOff(b, months[j]))
       const chars = Math.max(3, ...act.flatMap((j) => [compact(per[j].cells[i].t).length, per[j].cells[i].g > 0 ? compact(per[j].cells[i].g).length : 0]))
-      return ((cw - 0.5) / Math.max(act.length, 1) - 0.05) / (chars * 0.0075)
+      return ((cw - 0.5) / Math.max(months.length, 1) - 0.05) / (chars * 0.0075)
     }),
   )
   const lineSize = Math.max(7.5, Math.floor(fitLine * 2) / 2)
@@ -361,7 +361,9 @@ function sales(slide, deck) {
     if (!cells.some((c) => c.t != null)) {
       els.push(text(`empty-${i}`, innerX, 3.6, innerW, 0.3, 'Belum ada omzet', { size: 10, color: C.muted, align: 'center', valign: 'middle' }))
     }
-    const gw = innerW / Math.max(act.length, 1)
+    // Lebar kolom selalu mengikuti jumlah bulan penuh (tidak dilebarkan saat ada bulan nonaktif); kolom yang aktif diletakkan di tengah kartu.
+    const gw = innerW / Math.max(months.length, 1)
+    const offG = (innerW - act.length * gw) / 2
     const bw = Math.max(0.14, gw) // batang selebar kolom: antar bulan menempel tanpa celah
     const pillSize = 10
     const pillH = 0.24
@@ -369,7 +371,7 @@ function sales(slide, deck) {
     const stagger = 4 * pillSize * 0.0078 + 0.2 > gw * 0.92
     const yOf = (v) => base - (maxV > 0 ? (v / maxV) * plotH : 0)
     cells.forEach((c, j) => {
-      const x0 = innerX + gw * j
+      const x0 = innerX + offG + gw * j
       const bx = x0 + (gw - bw) / 2
       els.push(text(`mo-${i}-${j}`, x0, base + 0.1, gw, 0.22, shortMonth(months[act[j]]), { size: 10, bold: true, color: '3F4650', align: 'center' }))
 
