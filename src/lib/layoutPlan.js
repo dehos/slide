@@ -42,17 +42,20 @@ function fillCover(base, deck) {
 // Setelah baris-baris itu, Yoga menambah satu pesan penutup: chat diam 10 detik, lalu Yoga mengetik dan pesannya tampil.
 const PANTUN = {
   judul: 'Pantun Akhir Tahun',
-  pengirim: ['Indah', 'Barkah', 'Mas R', 'Mia'],
-  susulan: { sales: 'Yoga', teks: 'Mari pulang marilah pulang bersama sama', jeda: 10000 },
+  // Pengirim dicari lewat id sales (tetap sama walau namanya diganti admin); nama hanya cadangan bila id tidak ada.
+  pengirim: [{ id: 'zq505wc', name: 'Indah' }, { id: '93mzy7i', name: 'Barkah' }, { id: 'z7medda', name: 'Mas R' }, { id: 'qyaxvct', name: 'Mia' }],
+  susulan: { id: 'oac0rjp', sales: 'Yoga', teks: 'Mari pulang marilah pulang bersama sama', jeda: 10000 },
 }
 function closingChat(slide, deck, opts) {
   const base = baseLayout(slide, deck, opts)
   const lines = String(deck.closing?.sub || '').split('\n').map((l) => l.trim()).filter(Boolean)
   if (!lines.length) return base
   const year = Number(String(deck.range?.to || '').slice(0, 4)) || new Date().getFullYear()
-  const senders = PANTUN.pengirim.map(
-    (n) => (deck.sales || []).find((x) => String(x.name || '').trim().toLowerCase() === n.toLowerCase()) || { id: `pantun-${n}`, name: n },
-  )
+  const cari = (id, name) =>
+    (deck.sales || []).find((x) => x.id === id) ||
+    (deck.sales || []).find((x) => String(x.name || '').trim().toLowerCase() === name.toLowerCase()) ||
+    { id: `pantun-${name}`, name }
+  const senders = PANTUN.pengirim.map((p) => cari(p.id, p.name))
   const rencana = lines.map((teks, i) => ({
     id: `pantun-${i}`,
     sales: senders[i % senders.length].name,
@@ -60,7 +63,7 @@ function closingChat(slide, deck, opts) {
     at: new Date(year, 11, 31, 23, 55 + i).toISOString(),
   }))
   const { susulan } = PANTUN
-  const yoga = (deck.sales || []).find((x) => String(x.name || '').trim().toLowerCase() === susulan.sales.toLowerCase()) || { id: 'pantun-yoga', name: susulan.sales }
+  const yoga = cari(susulan.id, susulan.sales)
   rencana.push({ id: 'pantun-susulan', sales: yoga.name, teks: susulan.teks, at: new Date(year, 11, 31, 23, 55 + lines.length).toISOString() })
   const plan = baseLayout({ kind: 'plan', key: 'plan', no: slide.no }, { ...deck, sales: [...senders, yoga], rencana, planExpanded: true, planCols: 1, planFontKey: 'pt-bubble', planBoxKey: 'pt-kartu', planOvKey: slide.key }, opts)
   const dx = W - 0.45 - chatCard(deck, 'pt-kartu').w - 0.45
