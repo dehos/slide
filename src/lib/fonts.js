@@ -49,6 +49,7 @@ export const FONT_GROUPS = [
     title: 'Slide Sales',
     roles: [
       role('brand', 'Nama brand', 14, ['sales'], /^bn-\d+$/),
+      role('brand-persen', 'Persen capaian di samping nama brand', 16, ['sales'], /^bt-\d+$/),
       role('bulan', 'Nama bulan di grafik', 10, ['sales'], /^mo-/),
       role('persen-bar', 'Persen capaian di atas batang', 10, ['sales'], /^lb-/),
       role('omzet', 'Omzet per bulan di bawah batang', 10, ['sales'], /^om-/),

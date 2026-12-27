@@ -356,7 +356,7 @@ function sales(slide, deck) {
     // Bulan tempat brand ini dinonaktifkan admin tidak punya kolom.
     const act = months.map((_, j) => j).filter((j) => !brandOff(b, months[j]))
     const cells = act.map((j) => per[j].cells[i])
-    // Hasil keseluruhan brand ini (semua bulan), dua baris sederhana: "NAMA 100%" (persen 2 pt lebih besar dari nama) lalu
+    // Hasil keseluruhan brand ini (semua bulan), dua baris sederhana: "NAMA ..... 100%" (persen rata kanan) lalu
     // "50 jt dari 50 jt" (abu-abu kecil, seukuran target bulanan di dasar kartu). Persen hanya dari omzet yang ber-target.
     let tT = 0
     let tG = 0
@@ -373,14 +373,12 @@ function sales(slide, deck) {
     })
     const bPct = tG > 0 ? tT / tG : null
     const pctTxt = bPct != null ? `${Math.round(bPct * 100)}%${isOver(bPct) ? ' ▲' : ''}` : ''
-    // Ukuran nama dikecilkan (maksimal 14 pt, minimal 10 pt) bila nama dan persen tidak muat sebaris; persen selalu nama + 2 pt.
-    let nameSize = 14
-    const rowW = (n) => (b.name.length * 0.68 * n + (pctTxt ? 0.5 * n + pctTxt.length * 0.62 * (n + 2) : 0)) / 72
-    while (nameSize > 10 && rowW(nameSize) > innerW) nameSize -= 0.5
-    els.push(text(`bn-${i}`, innerX, 1.92, innerW, 0.3, b.name, { size: nameSize, bold: true, color: C.green, valign: 'middle' }))
+    // Nama brand selalu 14 pt dan persen 16 pt di semua slide. Persen rata kanan di ujung kartu (tidak bergantung pada
+    // perkiraan panjang nama); nama yang panjang turun ke baris berikutnya, keduanya rata bawah.
+    const pw = pctTxt ? (pctTxt.length * 0.62 * 16) / 72 + 0.1 : 0
+    els.push(text(`bn-${i}`, innerX, 1.79, innerW - (pw ? pw + 0.06 : 0), 0.45, b.name, { size: 14, bold: true, color: C.green, valign: 'bottom' }))
     if (pctTxt) {
-      const px = innerX + (b.name.length * 0.68 * nameSize + 0.5 * nameSize) / 72
-      els.push(text(`bt-${i}`, px, 1.92, Math.max(innerX + innerW - px, 0.4), 0.3, pctTxt, { size: nameSize + 2, bold: true, color: pctTone(bPct), valign: 'middle' }))
+      els.push(text(`bt-${i}`, innerX + innerW - pw, 1.79, pw, 0.45, pctTxt, { size: 16, bold: true, color: pctTone(bPct), align: 'right', valign: 'bottom' }))
     }
     els.push(text(`bs-${i}`, innerX, 2.24, innerW, 0.22, bPct != null ? `${compact(tT)} dari ${compact(tG)}` : nAll ? `${compact(tAll)} · tanpa target` : 'belum ada omzet', { size: lineSize, color: bPct != null ? '5B636D' : nAll ? '1E5AA8' : C.muted }))
     const maxV = Math.max(0, ...cells.map((c) => Math.max(c.t || 0, c.g || 0)))

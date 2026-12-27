@@ -444,7 +444,7 @@ function renderEl(e, lite, cls, z) {
       style={{
         ...box,
         display: 'flex',
-        alignItems: e.valign === 'middle' ? 'center' : 'flex-start',
+        alignItems: e.valign === 'middle' ? 'center' : e.valign === 'bottom' ? 'flex-end' : 'flex-start',
         justifyContent: JUSTIFY[e.align || 'left'],
         fontSize: `${(e.size / 960) * 100}cqw`,
         lineHeight: 1.2,

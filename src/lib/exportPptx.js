@@ -379,7 +379,7 @@ export async function exportPptx(deck) {
           color: e.color,
           bold: !!e.bold,
           align: e.align || 'left',
-          valign: e.valign === 'middle' ? 'middle' : 'top',
+          valign: e.valign === 'middle' ? 'middle' : e.valign === 'bottom' ? 'bottom' : 'top',
           margin: 0,
           fit: 'none',
           objectName,
