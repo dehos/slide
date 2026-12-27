@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { brandOff, monthLabel, monthsInRange } from '../lib/deckModel'
-import { mirrorPhoto, readPhotoFile } from '../lib/salesPhoto'
+import { mirrorPhoto, needsTidy, readPhotoFile, tidyPhoto } from '../lib/salesPhoto'
 import { Button } from './ui/button'
 import { Input } from './ui/input'
 
@@ -223,6 +223,40 @@ function SalesBlock({ s, photo, months, updateSales, setSalesPhoto, onGoto }) {
   )
 }
 
+// Sekali klik: semua foto yang ukurannya belum sama dengan foto lama dipotong, diperkecil, dan dipudarkan bagian bawahnya.
+function TidyAll({ deck, setSalesPhoto }) {
+  const [msg, setMsg] = useState('')
+  const [busy, setBusy] = useState(false)
+  const run = async () => {
+    setBusy(true)
+    setMsg('')
+    let n = 0
+    let failed = 0
+    for (const s of deck.sales || []) {
+      const src = deck.photos?.[s.id]
+      if (!src) continue
+      try {
+        if (!(await needsTidy(src))) continue
+        setSalesPhoto(s.id, await tidyPhoto(src))
+        n++
+      } catch {
+        failed++
+      }
+    }
+    setBusy(false)
+    setMsg(`${n ? `${n} foto disamakan.` : 'Semua foto sudah sama.'}${failed ? ` ${failed} foto gagal diproses.` : ''}`)
+  }
+  return (
+    <div className="space-y-1.5 rounded-2xl border border-line bg-white p-3">
+      <Button size="sm" variant="outline" disabled={busy} onClick={run}>
+        {busy ? 'Memproses…' : 'Samakan semua foto'}
+      </Button>
+      <p className="text-[11px] text-muted">Menyamakan ukuran dan gradasi bawah foto yang baru diunggah dengan foto lainnya.</p>
+      {msg && <p className="text-xs text-brand">{msg}</p>}
+    </div>
+  )
+}
+
 export function ManagePanel({ deck, updateSales, addSales, setSalesPhoto, onGoto }) {
   const months = monthsInRange(deck.range?.from, deck.range?.to)
   const [name, setName] = useState('')
@@ -258,6 +292,7 @@ export function ManagePanel({ deck, updateSales, addSales, setSalesPhoto, onGoto
           </p>
         )}
       </div>
+      <TidyAll deck={deck} setSalesPhoto={setSalesPhoto} />
       <p className="rounded-xl bg-black/5 p-3 text-xs text-muted">
         Nonaktif per bulan: di bulan itu kolom brand hilang dari grafik, tidak ikut total dan persen, dan tidak diberi peringatan. Angka yang
         sudah diisi tetap tersimpan. Klik tanda di bawah nama brand untuk mengaktifkannya lagi. Untuk menonaktifkan sales (tidak bisa masuk),
