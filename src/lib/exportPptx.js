@@ -53,13 +53,13 @@ function roundedPath(g, x, y, w, h, rt, rb) {
   g.closePath()
 }
 
-// Gambar batang (PNG transparan, 240 piksel per inci agar tajam). Bayangan ikut digambar, jadi gambar
+// Gambar batang (PNG transparan, 144 piksel per inci = tajam di layar 1080p, ukuran file kecil). Bayangan ikut digambar, jadi gambar
 // dibuat lebih besar dari batangnya sebesar BAR_PAD (dipakai lagi saat menempatkan gambar).
 const barCache = new Map()
 function barData(e) {
   const key = `${e.kind}|${e.color}|${Math.round(e.w * 1000)}|${Math.round(e.h * 1000)}`
   if (barCache.has(key)) return barCache.get(key)
-  const S = 240
+  const S = 144
   const cv = document.createElement('canvas')
   cv.width = Math.ceil((e.w + 2 * BAR_PAD.x) * S)
   cv.height = Math.ceil((e.h + BAR_PAD.top + BAR_PAD.bottom) * S)
@@ -84,7 +84,7 @@ function barData(e) {
     g.restore()
     roundedPath(g, x, y, w, h, r.top, r.bottom)
     g.strokeStyle = 'rgba(255, 255, 255, 0.6)'
-    g.lineWidth = 1.5
+    g.lineWidth = (1.5 * S) / 240
     g.stroke()
   } else {
     // Batang modern: gradasi tegak, kilau tipis di kiri, cahaya berwarna di bawah (sama dengan web).
