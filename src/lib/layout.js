@@ -302,7 +302,7 @@ function sales(slide, deck) {
   const nb = brands.length
   const els = [...backdrop(slide), ...chrome(slide)]
   els.push(runsText('!!title', 0.8, 0.62, 8.4, 0.65, twoTone(s.name), { size: 30 }))
-  const sub = `${rangeLabel(deck.range)}${slide.pages > 1 ? ` · halaman ${slide.page + 1} dari ${slide.pages}` : ''} · garis putus-putus = target`
+  const sub = `${rangeLabel(deck.range)}${slide.pages > 1 ? ` · halaman ${slide.page + 1} dari ${slide.pages}` : ''} · abu-abu = target`
   els.push(text('sub', 0.8, 1.27, 8.4, 0.3, sub, { size: 12, color: C.muted }))
 
   // Data per bulan per brand. Aturan: bulan skip diabaikan, target hanya dihitung bila omzet bulan itu terisi.
@@ -322,8 +322,16 @@ function sales(slide, deck) {
   const gapC = 0.15
   const cardY = 1.75
   const cardH = 4.45
-  const base = 5.4
-  const plotH = 2.2
+  // Tinggi batang mengikuti PERSEN capaian (bukan omzet mentah), jadi jalur target (abu-abu, 100%) sama tinggi di semua kartu
+  // dan brand mudah dibandingkan. Batang dipotong di capPct (maksimal 150%, atau capaian tertinggi bila lebih rendah) dan diberi
+  // tanda putus di puncaknya. Bila target tiap bulan sama, target ditulis sekali di bawah header kartu dan baris target di bawah
+  // bulan dibuang; bila berbeda, baris target tetap ada.
+  const gsOf = (i) => per.flatMap((pm) => (pm.cells[i].t != null && pm.cells[i].g > 0 ? [pm.cells[i].g] : []))
+  const isFlat = (gs) => gs.length === 0 || Math.max(...gs) - Math.min(...gs) <= Math.max(...gs) * 0.01
+  const flatAll = brands.every((_, i) => isFlat(gsOf(i)))
+  const capPct = Math.min(1.5, Math.max(1, ...per.flatMap((pm) => pm.cells.map((c) => c.pct || 0))))
+  const base = flatAll ? 5.55 : 5.4
+  const plotH = base - 3.35
   // Satu brand: kartunya selebar satu kartu pada tampilan 3 brand dan diletakkan di tengah area (bukan melebar penuh).
   // Slide gabungan (1-2 brand): kartu brand + kartu Kesimpulan berjajar dengan lebar yang sama seperti tampilan 3 brand.
   // Kartu Kesimpulan sengaja lebih lebar daripada kartu brand supaya kalimatnya lega dan hurufnya besar.
@@ -346,7 +354,7 @@ function sales(slide, deck) {
       return ((cw - 0.5) / Math.max(months.length, 1) - 0.05) / (chars * 0.0075)
     }),
   )
-  const lineSize = Math.max(7.5, Math.floor(fitLine * 2) / 2)
+  const lineSize = Math.max(9, Math.floor(fitLine * 2) / 2)
   brands.forEach((b, i) => {
     const cx0 = areaX + offX + i * (cw + gapC)
     const innerX = cx0 + 0.25
@@ -381,7 +389,12 @@ function sales(slide, deck) {
       els.push(text(`bt-${i}`, innerX + innerW - pw, 1.79, pw, 0.45, pctTxt, { size: 16, bold: true, color: pctTone(bPct), align: 'right', valign: 'bottom' }))
     }
     els.push(text(`bs-${i}`, innerX, 2.24, innerW, 0.22, bPct != null ? `${compact(tT)} dari ${compact(tG)}` : nAll ? `${compact(tAll)} · tanpa target` : 'belum ada omzet', { size: lineSize, color: bPct != null ? '5B636D' : nAll ? '1E5AA8' : C.muted }))
-    const maxV = Math.max(0, ...cells.map((c) => Math.max(c.t || 0, c.g || 0)))
+    const gsB = cells.filter((c) => c.t != null && c.g > 0).map((c) => c.g)
+    const gMax = Math.max(0, ...gsB)
+    const flatTarget = gsB.length > 0 && isFlat(gsB)
+    if (flatTarget && flatAll) els.push(text(`bg-${i}`, innerX, 2.46, innerW, 0.22, `target ${compact(gMax)} per bulan`, { size: lineSize, color: '5B636D' }))
+    const targetH = plotH / capPct
+    const maxT = Math.max(0, ...cells.map((c) => c.t || 0))
     if (!cells.some((c) => c.t != null)) {
       els.push(text(`empty-${i}`, innerX, 3.6, innerW, 0.3, 'Belum ada omzet', { size: 10, color: C.muted, align: 'center', valign: 'middle' }))
     }
@@ -389,32 +402,35 @@ function sales(slide, deck) {
     const gw = innerW / Math.max(months.length, 1)
     const offG = (innerW - act.length * gw) / 2
     const bw = Math.max(0.14, gw) // batang selebar kolom: antar bulan menempel tanpa celah
-    const pillSize = 11
-    const pillH = 0.27
+    const pillSize = 12
+    const pillH = 0.29
     // Bila pil (kira-kira selebar "100%") hampir selebar jarak antar bulan, pil bulan ganjil dinaikkan satu baris.
     const stagger = 4 * pillSize * 0.0078 + 0.2 > gw * 0.92
-    const yOf = (v) => base - (maxV > 0 ? (v / maxV) * plotH : 0)
-    // Target sama di semua bulan: satu garis putus-putus sepanjang grafik. Target berbeda: garis pendek di tiap batang.
-    const gs = cells.filter((c) => c.t != null && c.g > 0).map((c) => c.g)
-    const gMax = Math.max(0, ...gs)
-    const flatTarget = gs.length > 0 && gMax - Math.min(...gs) <= gMax * 0.01
     cells.forEach((c, j) => {
       const x0 = innerX + offG + gw * j
       const bx = x0 + (gw - bw) / 2
       els.push(text(`mo-${i}-${j}`, x0, base + 0.08, gw, 0.22, shortMonth(months[act[j]]), { size: 10, bold: true, color: '3F4650', align: 'center' }))
 
       if (c.t == null) {
-        els.push(text(`lb-${i}-${j}`, x0, base - 0.26, gw, pillH, '—', { size: pillSize, color: C.muted, align: 'center', valign: 'middle' }))
+        els.push(text(`lb-${i}-${j}`, x0, base - 0.26, gw, pillH, '—', { size: pillSize, color: 'B5BBB7', align: 'center', valign: 'middle' }))
         return
       }
-      const hT = Math.max(base - yOf(c.t), 0.03)
-      let topY = base - hT
+      let hT
+      let hG = 0
       if (c.g > 0) {
-        const hG = Math.max(base - yOf(c.g), 0.03)
+        hG = targetH
+        hT = Math.max(Math.min(c.pct, capPct) * targetH, 0.03)
+      } else if (gsB.length) {
+        hT = Math.max(Math.min(c.t / gMax, capPct) * targetH, 0.03) // tanpa target di bulan ini: pakai skala target brand
+      } else {
+        hT = Math.max(maxT > 0 ? (c.t / maxT) * plotH * 0.9 : 0, 0.03) // brand tanpa target: skala omzet sendiri
+      }
+      const topY = base - Math.max(hT, hG)
+      if (c.g > 0) {
         els.push(bar(`tr-${i}-${j}`, bx, base - hG, bw, hG, 'track', 'DDE3DF'))
         els.push(bar(`bar-${i}-${j}`, bx, base - hT, bw, hT, 'solid', pctFill(c.pct)))
-        if (!flatTarget) els.push(rect(`tg-${i}-${j}`, bx - 0.02, base - hG - 0.013, bw + 0.04, 0.026, { fill: '1F2937', alpha: 0.75 }))
-        topY = base - Math.max(hT, hG)
+        if (c.pct > 1 && c.pct <= capPct) els.push(rect(`tg-${i}-${j}`, bx + 0.03, base - hG - 0.01, bw - 0.06, 0.02, { fill: 'FFFFFF', alpha: 0.85 }))
+        if (c.pct > capPct) els.push(rect(`cp-${i}-${j}`, bx, base - hT + 0.12, bw, 0.035, { fill: 'FFFFFF', alpha: 0.9 }))
       } else {
         els.push(bar(`bar-${i}-${j}`, bx, base - hT, bw, hT, 'flat', 'A9AFAB'))
       }
@@ -426,14 +442,8 @@ function sales(slide, deck) {
       els.push(text(`lb-${i}-${j}`, x0 + gw / 2 - pw / 2, py, pw, pillH, txt, { size: pillSize, color: look.ink, align: 'center', valign: 'middle' }))
 
       els.push(text(`om-${i}-${j}`, x0, base + 0.34, gw, 0.22, compact(c.t), { size: lineSize, bold: true, color: C.ink, align: 'center' }))
-      if (c.g > 0) els.push(text(`ts-${i}-${j}`, x0, base + 0.55, gw, 0.22, compact(c.g), { size: lineSize, color: '5B636D', align: 'center' }))
+      if (c.g > 0 && !flatAll) els.push(text(`ts-${i}-${j}`, x0, base + 0.55, gw, 0.22, compact(c.g), { size: lineSize, color: '5B636D', align: 'center' }))
     })
-    if (flatTarget) {
-      const ty = yOf(gMax) - 0.013
-      for (let k = 0, dx = innerX; dx < innerX + innerW - 0.03; k++, dx += 0.17) {
-        els.push(rect(`tl-${i}-${k}`, dx, ty, Math.min(0.1, innerX + innerW - dx), 0.026, { fill: '1F2937', alpha: 0.7 }))
-      }
-    }
   })
 
   // ===== Kartu Kesimpulan di samping kartu grafik (slide gabungan 1-2 brand) =====
