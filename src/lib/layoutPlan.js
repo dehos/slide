@@ -9,6 +9,7 @@ import { monthLabel as monthLabelY, monthsInRange, buildSlides } from './deckMod
 import { planMessages } from './chat'
 import { applyFonts, chatCard } from './fonts'
 import { applyLayoutOv, kidsOf } from './layoutOv'
+import { rapikanGrafik } from './grafikRapi'
 // Slide tidak menampilkan tahun pada label bulan.
 const monthLabel = (key) => monthLabelY(key, false)
 
@@ -140,6 +141,7 @@ export function layoutSlide(slide, deck, opts) {
   const out = baseLayout(slide, slide.kind === 'plan' ? { ...deck, rencana: planMessages(deck), planExpanded: true } : deck, opts)
   // Slide Masukan (saran) memakai aturan font yang sama dengan slide Rencana (peran font 'sa-*' terdaftar untuk jenis 'plan').
   const fontSlide = slide.kind === 'saran' ? { ...slide, kind: 'plan' } : slide
-  const fonted = applyFonts(rapikanTeks(slide.kind === 'cover' ? fillCover(out, deck) : out), fontSlide, deck)
+  const rapi = rapikanTeks(slide.kind === 'cover' ? fillCover(out, deck) : out)
+  const fonted = applyFonts(slide.kind === 'sales' ? rapikanGrafik(rapi) : rapi, fontSlide, deck)
   return applyLayoutOv(pullMoved(fonted, slide, deck, opts), slide, deck)
 }
