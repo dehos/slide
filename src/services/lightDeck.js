@@ -1,6 +1,7 @@
 import { supabase } from '../lib/supabase'
 import { cacheGet, cachePut } from '../lib/assetCache'
 import { fetchDeckPublic } from './deckService'
+import { rememberBase } from '../lib/merge'
 
 // Pemuatan dua tahap supaya slide tampil cepat di HP.
 // Tahap 1: deck tanpa foto dan logo (sekitar 20 KB, bukan beberapa MB). Fungsi database lp_deck_publik_ringan.
@@ -10,9 +11,10 @@ import { fetchDeckPublic } from './deckService'
 
 export async function fetchDeckLight() {
   const { data, error } = await supabase.rpc('lp_deck_publik_ringan')
-  if (!error && data) return { photos: {}, logos: {}, logosMono: {}, ...data }
   // Cadangan: bila fungsi ringan belum ada di database, pakai deck lengkap seperti sebelumnya.
-  return fetchDeckPublic()
+  const deck = !error && data ? { photos: {}, logos: {}, logosMono: {}, ...data } : await fetchDeckPublic()
+  rememberBase(deck)
+  return deck
 }
 
 async function fetchAssets() {

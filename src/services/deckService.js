@@ -1,4 +1,5 @@
 import { supabase, SUPABASE_KEY, SUPABASE_URL } from '../lib/supabase'
+import { markSaved, mergeSales } from '../lib/merge'
 
 // Semua akses memakai objek dan fungsi database yang sudah dipakai aplikasi Presentasi Dhouse.
 // Tabel: public.lp_deck (satu baris, id 'utama'). Tidak ada perubahan skema.
@@ -61,6 +62,12 @@ export async function currentAdminEmail() {
 }
 
 export async function logoutAdmin() {
+  // Tunggu simpan yang sedang berjalan. Bila gagal, admin tetap masuk supaya perubahan tidak hilang.
+  try {
+    await pending
+  } catch (e) {
+    if (!window.confirm('Perubahan gagal disimpan. Tetap keluar dan buang perubahan?')) throw e
+  }
   await supabase.auth.signOut()
 }
 
@@ -73,11 +80,20 @@ export async function saveAsSales(name, pass, item) {
 
 // Admin: ambil data terbaru, ganti hanya bagian yang diubah, lalu tulis kembali
 // (supaya perubahan orang lain, foto, logo, dan field lain tidak tertimpa).
-export async function saveAsAdmin({ sales, top, photos = {} }) {
+let pending = null
+export function saveAsAdmin(change) {
+  pending = writeAsAdmin(change)
+  return pending
+}
+
+async function writeAsAdmin({ sales, top, photos = {} }) {
   const { data: row, error } = await supabase.from('lp_deck').select('data').eq('id', 'utama').single()
   if (error) throw error
   const d = { ...row.data }
-  d.sales = (d.sales || []).map((s) => sales.find((x) => x.id === s.id) || s)
+  d.sales = (d.sales || []).map((s) => {
+    const mine = sales.find((x) => x.id === s.id)
+    return mine ? mergeSales(mine, s) : s
+  })
   // Sales baru (dibuat admin di aplikasi ini) ditambahkan di akhir daftar.
   for (const x of sales) if (!d.sales.some((s) => s.id === x.id)) d.sales.push(x)
   Object.assign(d, top)
@@ -89,11 +105,15 @@ export async function saveAsAdmin({ sales, top, photos = {} }) {
       else delete d.photos[id]
     }
   }
-  const { error: e2 } = await supabase
+  const { data: written, error: e2 } = await supabase
     .from('lp_deck')
     .update({ data: d, updated_at: new Date().toISOString() })
     .eq('id', 'utama')
+    .select('id')
   if (e2) throw e2
+  // Tanpa izin (sesi habis) database tidak memberi error, hanya tidak mengubah apa pun.
+  if (!written?.length) throw new Error('Simpan ditolak oleh database.')
+  markSaved(sales)
 }
 
 // Riwayat aktivitas (tabel lp_activity). Hanya admin yang boleh membaca (RLS lp_activity_select).
