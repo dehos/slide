@@ -3,6 +3,15 @@ import { fetchRencana, renameSalesDb, saveAsAdmin, saveAsSales } from '../servic
 import { fetchDeckLight, loadAssets } from '../services/lightDeck'
 import { supabase } from '../lib/supabase'
 import { fillNewMonths } from '../lib/fillMonths'
+import { markSaved, mergeSales } from '../lib/merge'
+import { offerUndo } from '../components/UndoBar'
+
+// Data sales terbaru sebelum sales menyimpan, supaya perubahan admin tidak tertimpa. Gagal = simpan ditunda.
+async function latestSales() {
+  const { data, error } = await supabase.rpc('lp_deck_publik_ringan')
+  if (error || !data?.sales) throw error || new Error('Data terbaru belum bisa diambil.')
+  return data.sales
+}
 
 // Catatan canvasing (hanya baca). Gagal memuatnya tidak boleh menghalangi presentasi.
 const fetchCanvas = () => supabase.rpc('lp_canvas_publik').then(({ data }) => data || [], () => [])
@@ -124,9 +133,13 @@ export function useDeck(session) {
           photos: Object.fromEntries(photos),
         })
       } else {
+        const latest = salesIds.length ? await latestSales() : []
         for (const id of salesIds) {
           const item = d.sales.find((s) => s.id === id)
-          if (item) await saveAsSales(sess.name, sess.pass, item)
+          if (!item) continue
+          const theirs = latest.find((s) => s.id === id)
+          await saveAsSales(sess.name, sess.pass, theirs ? mergeSales(item, theirs) : item)
+          markSaved([item])
         }
       }
       setStatus(dirty.current.sales.size || dirty.current.top.size || dirty.current.photos.size ? 'dirty' : 'saved')
@@ -149,13 +162,53 @@ export function useDeck(session) {
     })
   }, [])
 
+  // Tawarkan "Urungkan" bila satu perubahan menghapus brand atau mengisi beberapa target sekaligus.
+  // Hanya bagian itu yang dikembalikan, ketikan sesudahnya tetap ada.
+  const watchUndo = useCallback(
+    (id, fn) => {
+      const before = deckRef.current?.sales.find((s) => s.id === id)
+      if (!before) return
+      const after = fn(before)
+      const patch = (change) => {
+        apply((d) => ({ ...d, sales: d.sales.map((s) => (s.id === id ? change(s) : s)) }))
+        dirty.current.sales.add(id)
+        schedule()
+      }
+      const gone = (before.brands || []).filter((b) => !(after.brands || []).some((x) => x.id === b.id))
+      if (gone.length) {
+        const at = before.brands.indexOf(gone[0])
+        offerUndo(`Brand ${gone[0].name} dihapus`, () =>
+          patch((s) => ({ ...s, brands: [...s.brands.slice(0, at), gone[0], ...s.brands.slice(at)] })),
+        )
+        return
+      }
+      const cells = []
+      for (const [mk, row] of Object.entries(after.data || {}))
+        for (const [bid, c] of Object.entries(row)) {
+          const old = before.data?.[mk]?.[bid]?.target
+          if (c.target !== old) cells.push({ mk, bid, old, now: c.target })
+        }
+      if (cells.length < 2) return
+      offerUndo(`${cells.length} target terisi otomatis`, () =>
+        patch((s) => {
+          const data = { ...s.data }
+          for (const { mk, bid, old, now } of cells)
+            if (data[mk]?.[bid]?.target === now) data[mk] = { ...data[mk], [bid]: { ...data[mk][bid], target: old || '' } }
+          return { ...s, data }
+        }),
+      )
+    },
+    [apply, schedule],
+  )
+
   const updateSales = useCallback(
     (id, fn) => {
+      watchUndo(id, fn)
       apply((d) => ({ ...d, sales: d.sales.map((s) => (s.id === id ? fn(s) : s)) }))
       dirty.current.sales.add(id)
       schedule()
     },
-    [apply, schedule],
+    [apply, schedule, watchUndo],
   )
 
   // Admin: tambah sales baru (disimpan ke deck bersama lewat saveAsAdmin).
@@ -170,7 +223,9 @@ export function useDeck(session) {
 
   // Admin: ganti atau hapus (src = null) foto satu sales.
   const setSalesPhoto = useCallback(
-    (id, src) => {
+    function setPhoto(id, src) {
+      const old = deckRef.current?.photos?.[id]
+      if (!src && old) offerUndo('Foto dihapus', () => setPhoto(id, old))
       photoEdits.current.set(id, src)
       dirty.current.photos.set(id, src)
       apply((d) => ({ ...d, photos: withPhotos(d.photos, [[id, src]]) }))
