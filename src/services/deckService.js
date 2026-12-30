@@ -80,10 +80,22 @@ export async function saveAsSales(name, pass, item) {
 
 // Admin: ambil data terbaru, ganti hanya bagian yang diubah, lalu tulis kembali
 // (supaya perubahan orang lain, foto, logo, dan field lain tidak tertimpa).
+// Simpan yang datang saat simpan lain berjalan mengantre. Bila yang di depan gagal, antreannya ikut gagal.
 let pending = null
+let running = false
 export function saveAsAdmin(change) {
-  pending = writeAsAdmin(change)
-  return pending
+  const prev = running ? pending : null
+  const job = (async () => {
+    await prev
+    await writeAsAdmin(change)
+  })()
+  pending = job
+  running = true
+  const done = () => {
+    if (pending === job) running = false
+  }
+  job.then(done, done)
+  return job
 }
 
 async function writeAsAdmin({ sales, top, photos = {} }) {

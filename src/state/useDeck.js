@@ -43,6 +43,7 @@ export function useDeck(session) {
   const photoEdits = useRef(new Map()) // foto yang diubah di sesi ini (id -> dataURL atau null), menimpa foto yang datang menyusul
   const timer = useRef(null)
   const saving = useRef(false)
+  const leaving = useRef(null) // sesi sales yang keluar saat simpan masih berjalan
   const flushRef = useRef(() => {})
   const loadId = useRef(0)
 
@@ -110,10 +111,12 @@ export function useDeck(session) {
     timer.current = setTimeout(() => flushRef.current(), delay)
   }, [])
 
-  flushRef.current = async () => {
-    const sess = sessionRef.current
+  flushRef.current = async (now, as) => {
+    const sess = as || sessionRef.current
     if (!sess) return
-    if (saving.current) {
+    // Keluar (now): admin langsung mengantre di belakang simpan yang berjalan; sales menyusul setelahnya.
+    if (saving.current && !(now && sess.role === 'admin')) {
+      if (now) leaving.current = sess
       schedule(500)
       return
     }
@@ -151,6 +154,9 @@ export function useDeck(session) {
       schedule(6000)
     } finally {
       saving.current = false
+      const next = leaving.current
+      leaving.current = null
+      if (next) flushRef.current(true, next)
     }
   }
 
@@ -260,7 +266,7 @@ export function useDeck(session) {
 
   const saveNow = useCallback(() => {
     clearTimeout(timer.current)
-    flushRef.current()
+    flushRef.current(true)
   }, [])
 
   useEffect(() => {
