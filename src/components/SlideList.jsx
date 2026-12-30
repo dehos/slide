@@ -35,6 +35,15 @@ export function SlideList({ slides, deck, index, onSelect, variant = 'rail' }) {
           </span>
         </button>
       ))}
+      <details className={cn('rounded-xl border border-line p-2 text-xs text-muted', grid && 'col-span-full')}>
+        <summary className="cursor-pointer font-medium">Cara pakai</summary>
+        <ul className="mt-2 list-disc space-y-1 pl-4">
+          <li>Sales: tekan Masuk, lalu isi angka di slide brand Anda. Simpan berjalan otomatis; tunggu “Tersimpan” sebelum menutup halaman.</li>
+          <li>Rencana: buka slide Rencana untuk menulis pesan.</li>
+          <li>Salah hapus brand atau foto: tekan “Urungkan” dalam 10 detik.</li>
+          <li>Admin: tombol Admin untuk sales dan brand, “Atur tampilan” untuk tata letak, PPTX untuk mengunduh.</li>
+        </ul>
+      </details>
     </div>
   )
 }
