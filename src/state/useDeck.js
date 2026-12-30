@@ -96,7 +96,7 @@ export function useDeck(session) {
   }, [refreshRencana])
 
   const schedule = useCallback((delay = 1200) => {
-    setStatus('dirty')
+    setStatus((s) => (s === 'error' ? s : 'dirty')) // peringatan gagal tetap tampil sampai berhasil
     clearTimeout(timer.current)
     timer.current = setTimeout(() => flushRef.current(), delay)
   }, [])
@@ -115,7 +115,7 @@ export function useDeck(session) {
     if (!d || (!salesIds.length && !topKeys.length && !photos.length)) return
     dirty.current = { sales: new Set(), top: new Set(), photos: new Map() }
     saving.current = true
-    setStatus('saving')
+    setStatus((s) => (s === 'error' ? s : 'saving'))
     try {
       if (sess.role === 'admin') {
         await saveAsAdmin({

@@ -67,6 +67,7 @@ export default function App() {
   const [adminOpen, setAdminOpen] = useState(false)
   const [presenting, setPresenting] = useState(false)
   const [exporting, setExporting] = useState(false)
+  const [exportFailed, setExportFailed] = useState(false)
   const [focus, setFocus] = useState(false) // desktop: sembunyikan daftar slide dan panel agar kanvas lebih besar
 
   useEffect(() => {
@@ -143,8 +144,12 @@ export default function App() {
 
   async function download() {
     setExporting(true)
+    setExportFailed(false)
     try {
       await exportPptx(deck)
+    } catch (e) {
+      console.error(e)
+      setExportFailed(true)
     } finally {
       setExporting(false)
     }
@@ -188,7 +193,17 @@ export default function App() {
   // Saat "Atur tampilan" menyala, panel di samping slide berisi pengaturan tata letak, bukan isian data.
   const side = editing ? <LayoutToolbar slide={slide} slides={slides} deck={deck} updateTop={updateTop} /> : panel
 
+  const alert = (text, action, onClick) => (
+    <div role="alert" className="flex items-center gap-3 border-b border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+      <span className="min-w-0 flex-1">{text}</span>
+      <Button variant="outline" size="sm" onClick={onClick}>
+        {action}
+      </Button>
+    </div>
+  )
+
   const header = (
+    <>
     <header className="flex items-center gap-2 border-b border-line bg-ivory px-3 py-2">
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5">
@@ -251,6 +266,15 @@ export default function App() {
         </Button>
       )}
     </header>
+      {session &&
+        status === 'error' &&
+        alert(
+          'Perubahan belum tersimpan, dicoba lagi otomatis. Periksa koneksi. Bila tetap gagal, masuk lagi dan jangan tutup halaman ini.',
+          'Masuk lagi',
+          () => setLoginOpen(true),
+        )}
+      {session?.role === 'admin' && exportFailed && alert('File PPTX gagal dibuat.', 'Coba lagi', download)}
+    </>
   )
 
   // Slide sebesar mungkin di ruang yang tersedia (lebar dan tinggi dibatasi, rasio 16:9).
